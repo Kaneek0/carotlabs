@@ -960,7 +960,11 @@ export default function ScenarioGuideTab({
         variant="panel"
         defaultOpen={false}
       >
-        <div className="overflow-x-auto">
+        <div className="sm:hidden text-2xs font-semibold text-ink-muted mb-2 flex items-center justify-between">
+          <span>Deslize horizontalmente para ver todas as colunas</span>
+          <span aria-hidden="true">→</span>
+        </div>
+        <div className="overflow-x-auto pb-1">
           <table className="w-full min-w-[660px] text-left border-collapse text-xs">
             <thead>
               <tr className="border-b border-line text-2xs text-ink-secondary uppercase">

@@ -117,41 +117,35 @@ export default function InventoryTab({
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
-            <Button
+            <button
               type="button"
-              variant="secondary"
-              size="md"
               aria-label="Adicionar Umas"
               onClick={() => openAddModal('uma')}
-              className="bg-sakura-bg text-sakura border-sakura/70 border-b-sakura hover:bg-sakura-solid hover:text-sakura-on"
+              className="inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-extrabold rounded-pill border border-b-[3px] bg-sakura-bg text-sakura border-sakura/80 border-b-sakura hover:bg-sakura-solid hover:text-sakura-on transition-all duration-150 ease-out hover:-translate-y-[1px] active:translate-y-0 active:scale-[0.98] shadow-paper whitespace-nowrap"
             >
               <Plus className="w-4 h-4 stroke-[2.75]" />
               <span>Umas</span>
-            </Button>
+            </button>
 
-            <Button
+            <button
               type="button"
-              variant="tertiary"
-              size="md"
               aria-label="Adicionar Cartas"
               onClick={() => openAddModal('card')}
-              className="bg-sky-bg text-sky border-[1.5px] border-sky/70 border-b-sky hover:bg-sky-solid hover:text-sky-on"
+              className="inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-extrabold rounded-pill border border-b-[3px] bg-sky-bg text-sky border-sky/80 border-b-sky hover:bg-sky-solid hover:text-sky-on transition-all duration-150 ease-out hover:-translate-y-[1px] active:translate-y-0 active:scale-[0.98] shadow-paper whitespace-nowrap"
             >
               <Plus className="w-4 h-4 stroke-[2.75]" />
               <span>Cartas</span>
-            </Button>
+            </button>
 
-            <Button
+            <button
               type="button"
-              variant="tertiary"
-              size="md"
               aria-label="Adicionar Parentes"
               onClick={openAddParentModal}
-              className="bg-stat-group-bg text-stat-group-text border-[1.5px] border-stat-group-text/70 border-b-stat-group-text hover:opacity-90"
+              className="inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-extrabold rounded-pill border border-b-[3px] bg-stat-group-bg text-stat-group-text border-stat-group-text/80 border-b-stat-group-text hover:opacity-90 transition-all duration-150 ease-out hover:-translate-y-[1px] active:translate-y-0 active:scale-[0.98] shadow-paper whitespace-nowrap"
             >
               <Plus className="w-4 h-4 stroke-[2.75]" />
               <span>Parentes</span>
-            </Button>
+            </button>
           </div>
         </div>
       </div>

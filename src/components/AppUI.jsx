@@ -248,64 +248,7 @@ export default function AppUI() {
 
   const lastMainTabRef = useRef('inventory');
   const arenaDetailRef = useRef(null);
-  const mobileNavRef = useRef(null);
-  const [mobileNavFade, setMobileNavFade] = useState({ left: false, right: false });
   const syncedInitialFitRef = useRef(false);
-
-  const updateMobileNavFade = useCallback(() => {
-    const el = mobileNavRef.current;
-    if (!el) return;
-    const maxScroll = el.scrollWidth - el.clientWidth;
-    setMobileNavFade({
-      left: el.scrollLeft > 4,
-      right: maxScroll > 4 && el.scrollLeft < maxScroll - 4,
-    });
-  }, []);
-
-  useEffect(() => {
-    if (!isRepoReady) return undefined;
-    updateMobileNavFade();
-    const el = mobileNavRef.current;
-    if (!el) return undefined;
-
-    const ro =
-      typeof ResizeObserver !== 'undefined' ? new ResizeObserver(updateMobileNavFade) : null;
-    if (ro) ro.observe(el);
-    window.addEventListener('resize', updateMobileNavFade);
-
-    return () => {
-      if (ro) ro.disconnect();
-      window.removeEventListener('resize', updateMobileNavFade);
-    };
-  }, [isRepoReady, updateMobileNavFade]);
-
-  useEffect(() => {
-    if (!isRepoReady) return undefined;
-    const el = mobileNavRef.current;
-    if (!el) return undefined;
-    const activeEl = el.querySelector('[aria-current="page"]');
-    if (activeEl && typeof activeEl.scrollIntoView === 'function') {
-      const prefersReducedMotion =
-        typeof window !== 'undefined' &&
-        typeof window.matchMedia === 'function' &&
-        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      activeEl.scrollIntoView({
-        inline: 'center',
-        block: 'nearest',
-        behavior: prefersReducedMotion ? 'auto' : 'smooth',
-      });
-    }
-    const frameId =
-      typeof requestAnimationFrame === 'function'
-        ? requestAnimationFrame(updateMobileNavFade)
-        : null;
-    updateMobileNavFade();
-    return () => {
-      if (frameId !== null && typeof cancelAnimationFrame === 'function') {
-        cancelAnimationFrame(frameId);
-      }
-    };
-  }, [isRepoReady, ui.activeTab, updateMobileNavFade]);
 
   useEffect(() => {
     if (!isRepoReady || syncedInitialFitRef.current) return;
@@ -634,12 +577,10 @@ export default function AppUI() {
           </div>
         </div>
 
-        <div className="relative lg:hidden border-t border-line bg-subsurface">
+        <div className="lg:hidden border-t border-line bg-subsurface">
           <nav
-            ref={mobileNavRef}
             aria-label="Navegação mobile"
-            onScroll={updateMobileNavFade}
-            className="tracen-no-scrollbar px-3 py-1.5 flex items-center gap-1.5 overflow-x-auto snap-x snap-proximity scroll-px-3"
+            className="px-2 py-1.5 grid grid-cols-5 gap-1"
           >
             {NAV_ITEMS.map((tab) => {
               const Icon = tab.icon;
@@ -650,30 +591,18 @@ export default function AppUI() {
                   type="button"
                   aria-current={active ? 'page' : undefined}
                   onClick={() => setActiveTab(tab.id)}
-                  className={`snap-start min-h-[40px] px-3 py-2 rounded-control text-xs font-bold whitespace-nowrap flex items-center gap-1.5 transition-colors shrink-0 border-b-[3px] ${
+                  className={`min-h-[44px] sm:min-h-[40px] px-1 sm:px-2.5 py-1.5 rounded-control text-2xs sm:text-xs font-bold flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 transition-colors border-b-[3px] min-w-0 ${
                     active
                       ? 'bg-surface text-turf border-turf-solid'
                       : 'bg-transparent text-ink-secondary border-transparent hover:text-ink hover:bg-surface'
                   }`}
                 >
                   <Icon className="w-3.5 h-3.5 shrink-0" />
-                  <span>{tab.label}</span>
+                  <span className="truncate max-w-full leading-tight">{tab.label}</span>
                 </button>
               );
             })}
           </nav>
-          {mobileNavFade.left && (
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-y-0 left-0 w-8 tracen-scroll-fade-left"
-            />
-          )}
-          {mobileNavFade.right && (
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-y-0 right-0 w-8 tracen-scroll-fade-right"
-            />
-          )}
         </div>
       </header>
 

@@ -241,7 +241,7 @@ export default function BuildDeckWorkspace({
               </span>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
               {Array.isArray(ratioPresets) && ratioPresets.length > 0 && onSelectRatioPreset && (
                 <Button
                   type="button"

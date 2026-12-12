@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { ArrowLeftRight, Plus, RotateCcw, Search, TrendingUp, X } from 'lucide-react';
 import { UmaAvatar } from '../GameVisuals';
 import { getAptitudeBadgeStyle } from '../gameVisualHelpers';
@@ -202,17 +203,21 @@ export default function ArenaLineupSection({
       </SectionDrawer>
 
       {/* POP-UP DE TROCA DE CAVALINHA POR DISTÂNCIA */}
-      {swapTarget && activeSwapDivision && handleSwapArenaSlotUma && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={`Trocar Cavalinha — ${activeSwapDivision.title}`}
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setSwapTarget(null);
-          }}
-          className="fixed inset-0 tracen-modal-backdrop flex justify-center items-center p-2.5 sm:p-4 z-50"
-        >
-          <div className="bg-raised border border-line border-t-4 border-t-turf-solid rounded-card max-w-4xl w-full max-h-[88dvh] flex flex-col overflow-hidden shadow-paper">
+      {swapTarget &&
+        activeSwapDivision &&
+        handleSwapArenaSlotUma &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Trocar Cavalinha — ${activeSwapDivision.title}`}
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setSwapTarget(null);
+            }}
+            className="fixed inset-0 tracen-modal-backdrop flex justify-center items-center p-2.5 sm:p-4 z-[60]"
+          >
+            <div className="bg-surface border border-line-strong border-t-4 border-t-turf-solid rounded-card max-w-4xl w-full max-h-[88dvh] flex flex-col overflow-hidden shadow-paper">
             <div className="p-3.5 sm:p-4 border-b border-line space-y-2.5 shrink-0">
               <div className="flex items-start justify-between gap-2.5">
                 <div className="min-w-0 flex-1 space-y-0.5">
@@ -405,8 +410,9 @@ export default function ArenaLineupSection({
               )}
             </div>
           </div>
-        </div>
-      )}
+        </div>,
+          document.body
+        )}
 
       {/* 5 DIVISÕES DE PISTA */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">

@@ -280,7 +280,7 @@ export function UmaAwakeningSkillsList({ master, potentialLevel, compact = false
                   : 'bg-subsurface border-line text-ink-muted opacity-75'
               }`}
             >
-              <div className="flex items-center gap-1.5 min-w-0">
+              <div className="flex items-start gap-1.5 min-w-0">
                 <span
                   className={`text-2xs font-mono font-bold px-1.5 py-0.5 rounded-chip shrink-0 ${
                     unlocked
@@ -294,7 +294,9 @@ export function UmaAwakeningSkillsList({ master, potentialLevel, compact = false
                 >
                   Lv{sk.potentialLevel}
                 </span>
-                <span className="truncate font-semibold">{sk.skillName}</span>
+                <span className="line-clamp-2 break-words font-semibold leading-tight">
+                  {sk.skillName}
+                </span>
               </div>
               {evo && (
                 <div className="text-2xs font-extrabold uma-skill-evo-label line-clamp-2 break-words pl-0.5">

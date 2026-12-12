@@ -128,9 +128,9 @@ export default function InventoryUmasTray({
         <button
           type="button"
           onClick={() => setIsUmasTrayOpen(true)}
-          className="w-full px-3 pb-3 pt-2 sm:px-5 sm:pb-4 border-t border-line flex items-center justify-between gap-3 text-left hover:bg-surface-hover transition-colors"
+          className="w-full px-3 pb-3 pt-2 sm:px-5 sm:pb-4 border-t border-line flex items-center justify-between gap-2 sm:gap-3 text-left hover:bg-surface-hover transition-colors"
         >
-          <div className="flex items-center gap-2 overflow-hidden min-w-0 flex-1">
+          <div className="flex items-center gap-1.5 sm:gap-2 overflow-hidden min-w-0 flex-1">
             {ownedUmas.slice(0, 10).map((u, idx) => {
               const m = repo.getUma(u.umaId);
               return (
@@ -153,28 +153,29 @@ export default function InventoryUmasTray({
               <span className="text-xs text-ink-muted">Nenhuma cavalinha cadastrada.</span>
             )}
           </div>
-          <span className="text-xs font-semibold text-ink-secondary shrink-0">
-            Clique para expandir
+          <span className="text-xs font-semibold text-ink-secondary shrink-0 whitespace-nowrap">
+            <span className="hidden sm:inline">Clique para expandir</span>
+            <span className="sm:hidden">Expandir</span>
           </span>
         </button>
       ) : (
         <div className="px-3 pb-3 pt-3 sm:px-5 sm:pb-5 border-t border-line space-y-4">
           <div className="flex flex-wrap items-center gap-2 p-2 rounded-control bg-subsurface/60 border border-line">
             <div className="relative min-w-0 w-full sm:w-auto sm:flex-1 sm:min-w-[200px]">
-              <Search className="w-3.5 h-3.5 text-ink-muted absolute left-3 top-2.5 pointer-events-none" />
+              <Search className="w-3.5 h-3.5 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <Input
                 type="text"
                 value={inventoryUmaSearch}
                 onChange={(e) => setInventoryUmaSearch(e.target.value)}
                 placeholder="Buscar cavalinha, título ou skill..."
-                className="bg-surface pl-8 pr-7 py-1.5 text-xs focus:border-sakura"
+                className="h-9 bg-surface pl-8 pr-7 py-0 text-xs focus:border-sakura"
               />
               {inventoryUmaSearch && (
                 <button
                   type="button"
                   onClick={() => setInventoryUmaSearch('')}
                   aria-label="Limpar busca de Umas"
-                  className="absolute right-2 top-2 text-ink-muted hover:text-ink"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-ink-muted hover:text-ink"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -185,7 +186,7 @@ export default function InventoryUmasTray({
               value={inventoryUmaStarFilter}
               onChange={(e) => setInventoryUmaStarFilter(e.target.value)}
               aria-label="Filtrar Umas por estrelas"
-              className="w-auto bg-surface px-2.5 py-1.5 text-xs font-bold focus:border-sakura"
+              className="w-auto h-9 bg-surface px-2.5 text-xs font-bold focus:border-sakura"
             >
               <option value="ALL">Todas ★</option>
               {[1, 2, 3, 4, 5].map((s) => (
@@ -218,10 +219,10 @@ export default function InventoryUmasTray({
                         );
                       }
                     }}
-                    className={`px-3 py-1.5 rounded-control border text-xs font-bold transition-colors ${
+                    className={`h-9 px-3 rounded-control border text-xs font-bold inline-flex items-center transition-colors ${
                       allVisibleSelected
                         ? 'bg-sakura-bg border-sakura text-sakura'
-                        : 'bg-subsurface border-line-strong text-ink-secondary hover:border-sakura'
+                        : 'bg-surface border-line-strong text-sakura/90 hover:border-sakura hover:bg-sakura-bg/40'
                     }`}
                   >
                     {allVisibleSelected

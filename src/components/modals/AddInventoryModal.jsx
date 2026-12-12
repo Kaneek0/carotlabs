@@ -487,17 +487,17 @@ export default function AddInventoryModal({
                 selectableCards.length > 0 &&
                 selectableCards.every((c) => selectedAddIds.includes(c.id));
               return (
-                <div className="flex items-center justify-between gap-2">
-                  <label className="text-2xs font-bold text-ink-secondary uppercase">
+                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                  <label className="text-2xs font-bold text-ink-secondary uppercase whitespace-nowrap">
                     Catálogo ({displayedMasterCards.length}{' '}
                     {displayedMasterCards.length === 1 ? 'carta' : 'cartas'})
                   </label>
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 shrink-0">
                     <button
                       type="button"
                       disabled={selectableCards.length === 0 || allSelectableChosen}
                       onClick={selectAllFilteredInModal}
-                      className={`text-2xs font-bold transition-colors ${
+                      className={`text-2xs font-bold whitespace-nowrap transition-colors ${
                         selectableCards.length === 0 || allSelectableChosen
                           ? 'text-ink-muted opacity-50 cursor-not-allowed'
                           : 'text-sky hover:opacity-80'
@@ -505,12 +505,12 @@ export default function AddInventoryModal({
                     >
                       Selecionar visíveis
                     </button>
-                    <span className="text-line-strong text-2xs">·</span>
+                    <span className="text-line-strong text-2xs" aria-hidden="true">·</span>
                     <button
                       type="button"
                       disabled={selectedAddIds.length === 0}
                       onClick={clearModalSelection}
-                      className={`text-2xs font-bold transition-colors ${
+                      className={`text-2xs font-bold whitespace-nowrap transition-colors ${
                         selectedAddIds.length === 0
                           ? 'text-ink-muted opacity-50 cursor-not-allowed'
                           : 'text-ink-secondary hover:text-ink'

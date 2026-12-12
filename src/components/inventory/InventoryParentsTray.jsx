@@ -144,9 +144,9 @@ export default function InventoryParentsTray({
         <button
           type="button"
           onClick={() => setIsParentsTrayOpen(true)}
-          className="w-full px-3 pb-3 pt-2 sm:px-5 sm:pb-4 border-t border-line flex items-center justify-between gap-3 text-left hover:bg-surface-hover transition-colors"
+          className="w-full px-3 pb-3 pt-2 sm:px-5 sm:pb-4 border-t border-line flex items-center justify-between gap-2 sm:gap-3 text-left hover:bg-surface-hover transition-colors"
         >
-          <div className="flex items-center gap-2 overflow-hidden min-w-0 flex-1">
+          <div className="flex items-center gap-1.5 sm:gap-2 overflow-hidden min-w-0 flex-1">
             {ownedParents.slice(0, 10).map((p, idx) => {
               const m = repo.getUma(p.umaId);
               return (
@@ -171,28 +171,29 @@ export default function InventoryParentsTray({
               </span>
             )}
           </div>
-          <span className="text-xs font-semibold text-ink-secondary shrink-0">
-            Clique para expandir
+          <span className="text-xs font-semibold text-ink-secondary shrink-0 whitespace-nowrap">
+            <span className="hidden sm:inline">Clique para expandir</span>
+            <span className="sm:hidden">Expandir</span>
           </span>
         </button>
       ) : (
         <div className="px-3 pb-3 pt-3 sm:px-5 sm:pb-5 border-t border-line space-y-4">
           <div className="flex flex-wrap items-center gap-2 p-2 rounded-control bg-subsurface/60 border border-line">
             <div className="relative min-w-0 w-full sm:w-auto sm:flex-1 sm:min-w-[200px]">
-              <Search className="w-3.5 h-3.5 text-ink-muted absolute left-3 top-2.5 pointer-events-none" />
+              <Search className="w-3.5 h-3.5 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <Input
                 type="text"
                 value={inventoryParentSearch}
                 onChange={(e) => setInventoryParentSearch(e.target.value)}
                 placeholder="Buscar parente, spark azul, pink, white ou nota..."
-                className="bg-surface pl-8 pr-7 py-1.5 text-xs focus:border-stat-group-text"
+                className="h-9 bg-surface pl-8 pr-7 py-0 text-xs focus:border-stat-group-text"
               />
               {inventoryParentSearch && (
                 <button
                   type="button"
                   onClick={() => setInventoryParentSearch('')}
                   aria-label="Limpar busca de parentes"
-                  className="absolute right-2 top-2 text-ink-muted hover:text-ink"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-ink-muted hover:text-ink"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -203,7 +204,7 @@ export default function InventoryParentsTray({
               value={inventoryParentBlueFilter}
               onChange={(e) => setInventoryParentBlueFilter(e.target.value)}
               aria-label="Filtrar parentes por Blue Spark"
-              className="w-auto bg-surface px-2.5 py-1.5 text-xs font-bold focus:border-stat-group-text"
+              className="w-auto h-9 bg-surface px-2.5 text-xs font-bold focus:border-stat-group-text"
             >
               <option value="ALL">Todos Blue Sparks</option>
               {['Speed', 'Stamina', 'Power', 'Guts', 'Wisdom'].map((stat) => (
@@ -217,7 +218,7 @@ export default function InventoryParentsTray({
               value={inventoryParentSourceFilter}
               onChange={(e) => setInventoryParentSourceFilter(e.target.value)}
               aria-label="Filtrar parentes por origem"
-              className="w-auto bg-surface px-2.5 py-1.5 text-xs font-bold focus:border-stat-group-text"
+              className="w-auto h-9 bg-surface px-2.5 text-xs font-bold focus:border-stat-group-text"
             >
               <option value="ALL">Todas Origens</option>
               <option value="owned">Meu Legado</option>
@@ -247,10 +248,10 @@ export default function InventoryParentsTray({
                         );
                       }
                     }}
-                    className={`px-3 py-1.5 rounded-control border text-xs font-bold transition-colors ${
+                    className={`h-9 px-3 rounded-control border text-xs font-bold inline-flex items-center transition-colors ${
                       allVisibleSelected
                         ? 'bg-stat-group-bg border-stat-group-text text-stat-group-text'
-                        : 'bg-subsurface border-line-strong text-ink-secondary hover:border-stat-group-text'
+                        : 'bg-surface border-line-strong text-stat-group-text/90 hover:border-stat-group-text hover:bg-stat-group-bg/40'
                     }`}
                   >
                     {allVisibleSelected

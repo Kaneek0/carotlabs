@@ -1398,8 +1398,8 @@ export default function CompareCardsPanel({
                     </div>
                   </div>
 
-                  <div className="w-full sm:w-auto sm:shrink-0 flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 border-t border-line pt-2 sm:border-t-0 sm:pt-0">
-                    <div className="flex items-center gap-2.5 sm:gap-3 text-center text-2xs tabular-nums">
+                  <div className="w-full sm:w-auto sm:shrink-0 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 border-t border-line pt-2.5 sm:border-t-0 sm:pt-0">
+                    <div className="grid grid-cols-3 sm:flex sm:items-center gap-2 sm:gap-3 text-center text-2xs tabular-nums">
                       <div>
                         <div className="text-ink-muted font-bold">Treino</div>
                         <div className="font-black text-gold-text">
@@ -1420,7 +1420,7 @@ export default function CompareCardsPanel({
                       </div>
                     </div>
 
-                    <div className="flex flex-row sm:flex-col gap-1.5 sm:gap-1 shrink-0">
+                    <div className="grid grid-cols-2 sm:flex sm:flex-col gap-1.5 sm:gap-1 shrink-0">
                       <button
                         type="button"
                         onClick={() => setCompareCard1(item.cardId)}

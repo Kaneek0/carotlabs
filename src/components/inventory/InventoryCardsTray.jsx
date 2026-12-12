@@ -111,7 +111,7 @@ export default function InventoryCardsTray({
                   inventoryCardTypeFilter !== 'ALL';
                 openBulkEditCardsModal(hasFilter ? 'filtered' : 'all');
               }}
-              className="px-3 py-1.5 rounded-control bg-sky-bg border border-sky/60 hover:bg-sky-solid hover:text-sky-on hover:border-sky-solid text-xs font-bold text-sky flex items-center gap-1.5 transition-colors"
+              className="px-3 py-1.5 rounded-control bg-surface border border-sky/70 hover:bg-sky-bg hover:border-sky text-xs font-bold text-sky flex items-center gap-1.5 transition-colors"
             >
               <Edit3 className="w-3.5 h-3.5" /> Editar todas ({ownedCards.length})
             </button>
@@ -156,9 +156,9 @@ export default function InventoryCardsTray({
         <button
           type="button"
           onClick={() => setIsCardsTrayOpen(true)}
-          className="w-full px-3 pb-3 pt-2 sm:px-5 sm:pb-4 border-t border-line flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5 text-left hover:bg-surface-hover transition-colors"
+          className="w-full px-3 pb-3 pt-2 sm:px-5 sm:pb-4 border-t border-line flex items-center justify-between gap-2 sm:gap-3 text-left hover:bg-surface-hover transition-colors"
         >
-          <div className="flex items-center gap-2 overflow-hidden min-w-0 flex-1">
+          <div className="flex items-center gap-1.5 sm:gap-2 overflow-hidden min-w-0 flex-1">
             {ownedCards.slice(0, 10).map((c, idx) => {
               const m = repo.getSupportCard(c.cardId);
               return (
@@ -186,28 +186,29 @@ export default function InventoryCardsTray({
               <span className="text-xs text-ink-muted">Nenhuma carta cadastrada.</span>
             )}
           </div>
-          <span className="text-xs font-semibold text-ink-secondary shrink-0">
-            Clique para expandir
+          <span className="text-xs font-semibold text-ink-secondary shrink-0 whitespace-nowrap">
+            <span className="hidden sm:inline">Clique para expandir</span>
+            <span className="sm:hidden">Expandir</span>
           </span>
         </button>
       ) : (
         <div className="px-3 pb-3 pt-3 sm:px-5 sm:pb-5 border-t border-line space-y-4">
           <div className="flex flex-wrap items-center gap-2 p-2 rounded-control bg-subsurface/60 border border-line">
             <div className="relative min-w-0 w-full sm:w-auto sm:flex-1 sm:min-w-[200px]">
-              <Search className="w-3.5 h-3.5 text-ink-muted absolute left-3 top-2.5 pointer-events-none" />
+              <Search className="w-3.5 h-3.5 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <Input
                 type="text"
                 value={inventoryCardSearch}
                 onChange={(e) => setInventoryCardSearch(e.target.value)}
                 placeholder="Buscar carta ou título..."
-                className="bg-surface pl-8 pr-7 py-1.5 text-xs focus:border-sky"
+                className="h-9 bg-surface pl-8 pr-7 py-0 text-xs focus:border-sky"
               />
               {inventoryCardSearch && (
                 <button
                   type="button"
                   onClick={() => setInventoryCardSearch('')}
                   aria-label="Limpar busca de cartas"
-                  className="absolute right-2 top-2 text-ink-muted hover:text-ink"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-ink-muted hover:text-ink"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -218,7 +219,7 @@ export default function InventoryCardsTray({
               value={inventoryCardRarityFilter}
               onChange={(e) => setInventoryCardRarityFilter(e.target.value)}
               aria-label="Filtrar cartas por raridade"
-              className="w-auto bg-surface px-2.5 py-1.5 text-xs font-bold focus:border-sky"
+              className="w-auto h-9 bg-surface px-2.5 text-xs font-bold focus:border-sky"
             >
               <option value="ALL">Raridade</option>
               <option value="SSR">SSR</option>
@@ -230,7 +231,7 @@ export default function InventoryCardsTray({
               value={inventoryCardTypeFilter}
               onChange={(e) => setInventoryCardTypeFilter(e.target.value)}
               aria-label="Filtrar cartas por tipo"
-              className="w-auto bg-surface px-2.5 py-1.5 text-xs font-bold focus:border-sky"
+              className="w-auto h-9 bg-surface px-2.5 text-xs font-bold focus:border-sky"
             >
               <option value="ALL">Todos Tipos</option>
               {['Speed', 'Stamina', 'Power', 'Guts', 'Wisdom', 'Friend', 'Group'].map((t) => (
@@ -263,10 +264,10 @@ export default function InventoryCardsTray({
                         );
                       }
                     }}
-                    className={`px-3 py-1.5 rounded-control border text-xs font-bold transition-colors ${
+                    className={`h-9 px-3 rounded-control border text-xs font-bold inline-flex items-center transition-colors ${
                       allVisibleSelected
                         ? 'bg-sky-bg border-sky text-sky'
-                        : 'bg-subsurface border-line-strong text-ink-secondary hover:border-sky'
+                        : 'bg-surface border-line-strong text-sky/90 hover:border-sky hover:bg-sky-bg/40'
                     }`}
                   >
                     {allVisibleSelected
