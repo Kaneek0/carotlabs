@@ -37,14 +37,14 @@ npm run check:contrast    # Verifica contraste WCAG AA (>= 4,5:1) nos temas clar
 npm run check:style-debt  # Valida limites de !important e ausência de classes legadas/hex arbitrários
 npm run check:images      # Valida URLs de imagens do catálogo (adicione -- --network para testar HTTP)
 npm run check:bundle      # Verifica orçamento de tamanho do JS inicial em dist/
-npm run test:visual       # Gera capturas visuais (375px, 768px, 1280px) via @playwright/test
+npm run test:visual       # Gera capturas visuais nos quatro temas via Playwright
 npm run sync:data         # Sincroniza base local de Umas/cartas a partir das fontes da comunidade
 npm run build:skill-meta  # Gera src/data/skill_meta.json a partir dos metadados de skills
 npm run build             # Gera o bundle de produção em dist/
 npm run preview           # Pré-visualiza o build de produção
 ```
 
-> Para rodar `npm run test:visual` em uma máquina nova, instale o navegador do Playwright uma vez com `npx playwright install chromium`. O script permanece fora do CI para manter o pipeline rápido.
+> Para rodar `npm run test:visual` em uma máquina nova, instale o navegador do Playwright uma vez com `npx playwright install chromium`. O script permanece fora do CI para manter o pipeline rápido. Use `npm run test:visual -- --mobile` para checar o layout em 320, 360 e 390 px. O script confirma o tema ativo antes de cada captura e usa o ID do tema no nome do arquivo: `tracen`, `midnight`, `obsidian` ou `abyss`.
 
 ## Fontes de dados e atribuição
 

@@ -1,7 +1,8 @@
 import { mkdirSync, existsSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { spawn } from 'node:child_process';
-import { chromium } from '@playwright/test';
+import { chromium, expect } from '@playwright/test';
+import { THEME_MODES, THEME_STORAGE_KEY } from '../src/hooks/useTheme.js';
 
 const args = new Set(process.argv.slice(2));
 const UPDATE = args.has('--update');
@@ -48,16 +49,16 @@ async function launchBrowser() {
   }
 }
 
+async function expectTheme(page, theme) {
+  await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+}
+
 async function setTheme(page, theme) {
-  const wantDark = theme === 'dark';
-  await page.emulateMedia({ colorScheme: wantDark ? 'dark' : 'light' });
-  await page.evaluate((nextTheme) => {
-    const dark = nextTheme === 'dark';
-    localStorage.setItem('umaoptima_theme', nextTheme);
-    document.documentElement.classList.toggle('dark', dark);
+  await page.evaluate(({ key, mode }) => {
+    localStorage.setItem(key, mode);
     window.dispatchEvent(new Event('carotlabs-theme-sync'));
-  }, theme);
-  await page.waitForTimeout(200);
+  }, { key: THEME_STORAGE_KEY, mode: theme });
+  await expectTheme(page, theme);
 }
 
 async function selectTabByLabels(page, labels) {
@@ -222,7 +223,7 @@ async function verifySwapPanelLayout(page, { saveSwap360 = false } = {}) {
 
   for (const vp of widths) {
     await page.setViewportSize({ width: vp.width, height: vp.height });
-    await setTheme(page, 'light');
+    await setTheme(page, THEME_MODES[0]);
     await selectTabByLabels(page, ['Simulador']);
     await page.waitForTimeout(450);
 
@@ -371,11 +372,11 @@ async function verifySwapPanelLayout(page, { saveSwap360 = false } = {}) {
           }
         });
         await page.waitForTimeout(200);
-        await captureTo(page, 'mobile-360-swap-panel-light.png');
-        await setTheme(page, 'dark');
-        await page.waitForTimeout(200);
-        await captureTo(page, 'mobile-360-swap-panel-dark.png');
-        await setTheme(page, 'light');
+        for (const theme of THEME_MODES) {
+          await setTheme(page, theme);
+          await captureTo(page, 'mobile-360-swap-panel', theme);
+        }
+        await setTheme(page, THEME_MODES[0]);
       }
     }
 
@@ -404,7 +405,7 @@ async function verifyUmaStatsLayout(page, { saveBaselines = false } = {}) {
     await selectTabByLabels(page, ['Inventário']);
     await page.waitForTimeout(350);
 
-    for (const theme of ['light', 'dark']) {
+    for (const theme of THEME_MODES) {
       await setTheme(page, theme);
       await page.evaluate((name) => {
         if (name === 'desktop-1280') {
@@ -478,17 +479,18 @@ async function verifyUmaStatsLayout(page, { saveBaselines = false } = {}) {
       }
 
       if (saveBaselines) {
-        await captureTo(page, `${cfg.name}-${theme}.png`);
+        await captureTo(page, cfg.name, theme);
       }
     }
 
-    console.log(`[umaStats ${cfg.width}x${cfg.height}] OK: 5 linhas sem estouro nos 2 temas.`);
+    console.log(`[umaStats ${cfg.width}x${cfg.height}] OK: 5 linhas sem estouro nos ${THEME_MODES.length} temas.`);
   }
 }
 
-async function captureTo(page, fileName) {
-  const filePath = resolve(OUT_DIR, fileName);
-  await page.screenshot({ path: filePath, timeout: 20000 });
+async function captureTo(page, name, theme) {
+  await expectTheme(page, theme);
+  const filePath = resolve(OUT_DIR, `${name}-${theme}.png`);
+  await page.screenshot({ path: filePath, timeout: 20000, animations: 'disabled' });
   if (!existsSync(filePath) || statSync(filePath).size < 1000) {
     throw new Error(`Captura inválida ou vazia: ${filePath}`);
   }
@@ -509,7 +511,10 @@ try {
   }
 
   browser = await launchBrowser();
-  const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const context = await browser.newContext({
+    viewport: { width: 1280, height: 800 },
+    colorScheme: 'dark',
+  });
   const page = await context.newPage();
 
   await page.goto(TARGET_URL, { waitUntil: 'networkidle' });
@@ -520,25 +525,23 @@ try {
   }
 
   if (!INVENTORY_ONLY && !ONLY_MOBILE) {
-    // Matriz oficial: 375px, 768px e 1280px nos temas claro (Dia) e escuro (Noite)
-    const captures = [
-      { name: 'mobile-375-light.png', width: 375, height: 812, theme: 'light' },
-      { name: 'mobile-375-dark.png', width: 375, height: 812, theme: 'dark' },
-      { name: 'tablet-768-light.png', width: 768, height: 1024, theme: 'light' },
-      { name: 'tablet-768-dark.png', width: 768, height: 1024, theme: 'dark' },
-      { name: 'desktop-1280-light.png', width: 1280, height: 800, theme: 'light' },
-      { name: 'desktop-1280-dark.png', width: 1280, height: 800, theme: 'dark' },
+    const captureViewports = [
+      { name: 'mobile-375', width: 375, height: 812 },
+      { name: 'tablet-768', width: 768, height: 1024 },
+      { name: 'desktop-1280', width: 1280, height: 800 },
     ];
 
-    for (const cap of captures) {
-      await page.setViewportSize({ width: cap.width, height: cap.height });
-      await setTheme(page, cap.theme);
-      await page.waitForTimeout(250);
-      await captureTo(page, cap.name);
+    for (const vp of captureViewports) {
+      await page.setViewportSize({ width: vp.width, height: vp.height });
+      for (const theme of THEME_MODES) {
+        await setTheme(page, theme);
+        await page.waitForTimeout(250);
+        await captureTo(page, vp.name, theme);
+      }
     }
 
     if (INCLUDE_TABS) {
-      // Aba Build (Simulador) nos 3 viewports oficiais (375, 768, 1280) em claro e escuro
+      // Aba Build (Simulador) nos 3 viewports oficiais (375, 768, 1280) nos quatro temas
       await selectTabByLabels(page, ['Simulador']);
       await page.waitForTimeout(500);
       const buildViewports = [
@@ -548,10 +551,10 @@ try {
       ];
       for (const vp of buildViewports) {
         await page.setViewportSize({ width: vp.width, height: vp.height });
-        for (const theme of ['light', 'dark']) {
+        for (const theme of THEME_MODES) {
           await setTheme(page, theme);
           await page.waitForTimeout(200);
-          await captureTo(page, `tab-build${vp.suffix}-${theme}.png`);
+          await captureTo(page, `tab-build${vp.suffix}`, theme);
         }
       }
 
@@ -564,10 +567,10 @@ try {
       for (const tab of tabCaptures) {
         await selectTabByLabels(page, tab.labels);
         await page.waitForTimeout(500);
-        for (const theme of ['light', 'dark']) {
+        for (const theme of THEME_MODES) {
           await setTheme(page, theme);
           await page.waitForTimeout(200);
-          await captureTo(page, `tab-${tab.id}-${theme}.png`);
+          await captureTo(page, `tab-${tab.id}`, theme);
         }
       }
     }
@@ -644,7 +647,7 @@ try {
 
     for (const vp of mobileViewports) {
       await page.setViewportSize({ width: vp.width, height: vp.height });
-      for (const theme of ['light', 'dark']) {
+      for (const theme of THEME_MODES) {
         await setTheme(page, theme);
         for (const tab of mobileTabs) {
           await tab.navigate();
@@ -667,7 +670,7 @@ try {
           const shouldSaveBaseline =
             vp.width === 360 || !UPDATE || tab.id === 'build' || tab.id === 'compare';
           if (shouldSaveBaseline) {
-            await captureTo(page, `mobile-${vp.width}-${tab.id}-${theme}.png`);
+            await captureTo(page, `mobile-${vp.width}-${tab.id}`, theme);
           }
         }
       }
