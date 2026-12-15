@@ -1,7 +1,7 @@
 import { mkdirSync, existsSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { spawn } from 'node:child_process';
-import { chromium } from '@playwright/test';
+import { chromium, expect } from '@playwright/test';
 
 const args = new Set(process.argv.slice(2));
 const UPDATE = args.has('--update');
@@ -10,6 +10,8 @@ const AUDIT_MOBILE = args.has('--audit-mobile');
 const SKIP_MOBILE = args.has('--no-mobile');
 const ONLY_MOBILE = args.has('--mobile');
 const INVENTORY_ONLY = args.has('--inventory-only');
+const THEME_PICKER_ONLY = args.has('--themes');
+const SWAP_HEADERS_ONLY = args.has('--swap-headers');
 const BASE_DIR = resolve(process.cwd(), 'docs/visual-baselines');
 const OUT_DIR = UPDATE ? BASE_DIR : resolve(BASE_DIR, 'latest');
 const URL_ARG = process.argv.find((a) => a.startsWith('--url='));
@@ -495,23 +497,169 @@ async function captureTo(page, fileName) {
   console.log(`Capturado: ${filePath}`);
 }
 
-let previewProc = null;
-let browser = null;
 
-try {
-  if (SHOULD_START_PREVIEW) {
-    previewProc = spawn(
-      process.execPath,
-      [resolve(process.cwd(), 'node_modules/vite/bin/vite.js'), 'preview', '--host', '127.0.0.1', '--port', '4173'],
-      { stdio: 'ignore' }
-    );
-    await waitForServer(TARGET_URL);
+async function verifySwappedBayHeaders(page) {
+  await page.addInitScript(() => {
+    const cards = ['card_30028', 'card_30101', 'card_30134', 'card_30010', 'card_30137',
+      'card_30114', 'card_30020', 'card_30086', 'card_30017'];
+    localStorage.setItem('umaoptima_owned_umas', JSON.stringify([{ umaId: 'uma_100701', starUnlock: 3, potentialLevel: 5 }]));
+    localStorage.setItem('umaoptima_owned_cards', JSON.stringify(cards.map((cardId) => ({ cardId, uncapLevel: 4 }))));
+  });
+  for (const width of [320, 360, 768, 1280]) {
+    await page.setViewportSize({ width, height: 850 });
+    await page.goto(TARGET_URL, { waitUntil: 'domcontentloaded' });
+    await page.getByRole('navigation').getByRole('button', { name: 'Simulador', exact: true })
+      .filter({ visible: true }).first().click({ timeout: 15000 });
+    await page.getByTestId('btn-auto-recommend-deck').click({ timeout: 15000 });
+
+    for (const bay of [3, 6]) {
+      const open = page.getByRole('button', { name: 'Abrir troca de carta na Baia ' + bay, exact: true });
+      const undo = page.getByRole('button', { name: 'Voltar carta original na Baia ' + bay, exact: true });
+      const initial = await open.evaluate((button) => button.closest('.deck-bay-header').getBoundingClientRect().height);
+      await open.click();
+      await page.getByTestId('deck-swap-drawer-' + bay).getByRole('button', { name: 'Usar', exact: true }).first().click();
+      await undo.waitFor({ state: 'visible' });
+      const check = async (trigger) => trigger.evaluate((button) => {
+        const header = button.parentElement.parentElement;
+        const tile = button.closest('[data-testid="build-deck-bays-grid"] > div');
+        const bounds = tile.getBoundingClientRect();
+        const headerBounds = header.getBoundingClientRect();
+        const actions = button.parentElement.getBoundingClientRect();
+        const compact = parseFloat(getComputedStyle(tile).width) -
+          parseFloat(getComputedStyle(tile).paddingLeft) - parseFloat(getComputedStyle(tile).paddingRight) -
+          parseFloat(getComputedStyle(tile).borderLeftWidth) - parseFloat(getComputedStyle(tile).borderRightWidth) < 288;
+        const overflow = [...header.querySelectorAll('button')].map((control) => {
+          const rect = control.getBoundingClientRect();
+          return Math.max(rect.right - bounds.right, rect.right - headerBounds.right, headerBounds.left - rect.left);
+        });
+        return { overflow, height: headerBounds.height, actionsWidth: actions.width, headerWidth: headerBounds.width, compact };
+      });
+      const assertAlignment = (result, stage) => {
+        if (result.overflow.some((n) => n > 1) || Math.abs(result.height - initial) > 1 ||
+          (result.compact && Math.abs(result.actionsWidth - result.headerWidth) > 1)) {
+          throw Error(width + ' px, baia ' + bay + ' ' + stage + ': ' + JSON.stringify({ initial, ...result }));
+        }
+      };
+      assertAlignment(await check(open), 'após troca');
+      await open.click();
+      const close = page.getByRole('button', { name: 'Fechar troca de carta na Baia ' + bay, exact: true });
+      assertAlignment(await check(close), 'com troca aberta');
+      await close.click();
+      await undo.click();
+      await undo.waitFor({ state: 'detached' });
+      assertAlignment(await check(open), 'após desfazer');
+    }
+    console.log('[swapHeaders] ' + width + ' px: troca e restauração nas baias 3 e 6 sem estouro.');
   }
+}
 
-  browser = await launchBrowser();
-  const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
-  const page = await context.newPage();
 
+async function verifyThemePicker(page) {
+  const themes = ['tracen', 'midnight', 'obsidian', 'abyss'];
+  const errors = [];
+  const root = page.locator('html');
+  const picker = page.getByRole('button', { name: /^Aparência:/ });
+  const panel = page.getByRole('group', { name: 'Aparência', exact: true });
+  page.on('pageerror', (error) => errors.push(error.message));
+
+  for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }, { width: 1280, height: 800 }]) {
+    await page.setViewportSize(viewport);
+    await page.goto(TARGET_URL, { waitUntil: 'domcontentloaded' });
+    await picker.waitFor();
+    const colors = new Set();
+    const wordmarkColors = new Set();
+    const iconFilters = new Set();
+    for (const id of themes) {
+      const previous = await root.getAttribute('data-theme');
+      await picker.focus();
+      await page.keyboard.press('Enter');
+      await expect(panel).toBeVisible();
+      await expect(panel.locator('button[aria-pressed="true"]')).toBeFocused();
+      await expect(panel.getByRole('button')).toHaveCount(themes.length);
+
+      const box = await panel.boundingBox();
+      if (!box || box.x < 0 || box.x + box.width > viewport.width + 1 || box.y + box.height > viewport.height + 1) {
+        throw new Error(`Seletor saiu da tela em ${viewport.width}px (${JSON.stringify(box)}).`);
+      }
+
+      const computed = await panel.locator('.theme-swatch').evaluateAll((swatches) =>
+        swatches.map((swatch) => getComputedStyle(swatch).backgroundColor)
+      );
+      if (new Set(computed).size !== themes.length) throw new Error('As prévias não mostram quatro paletas distintas.');
+      const selected = panel.getByRole('button').filter({ has: page.locator(`.theme-swatch[data-theme="${id}"]`) });
+      await selected.focus();
+      await page.keyboard.press('Space');
+      await expect(panel).toBeHidden();
+      await expect(picker).toBeFocused();
+      await expect(root).toHaveAttribute('data-theme', id);
+      if (previous !== id) {
+        await page.waitForFunction((theme) => localStorage.getItem('umaoptima_theme') === theme, id);
+      }
+      colors.add(await root.evaluate((html) => getComputedStyle(html).getPropertyValue('--theme-accent').trim()));
+      const marks = await page.locator('.uma-brand-wordmark').evaluateAll((wordmarks) =>
+        wordmarks.map((wordmark) =>
+          ['carot', 'labs'].map((part) => getComputedStyle(wordmark.querySelector(`[data-brand-part="${part}"]`)).fill)
+        )
+      );
+      if (marks.length !== 2 || marks[0].join() !== marks[1].join() || marks[0][0] === marks[0][1]) {
+        throw new Error(`Cabeçalho e rodapé sem a mesma dupla de cores do logotipo (${id}).`);
+      }
+      wordmarkColors.add(marks[0].join());
+      const icons = await page.locator('img.uma-brand-carrot').evaluateAll((elements) =>
+        elements.map((icon) => ({
+          loaded: icon.complete && icon.naturalWidth > 0,
+          filter: getComputedStyle(icon).filter,
+        }))
+      );
+      if (icons.length !== 2 || icons.some(({ loaded, filter }) => !loaded || !filter.includes('saturate'))
+        || icons[0].filter !== icons[1].filter) {
+        throw new Error(`Cenouras do cabeçalho e rodapé sem o mesmo filtro (${id}).`);
+      }
+      iconFilters.add(icons[0].filter);
+
+      const fits = await root.evaluate((html) => html.scrollWidth <= html.clientWidth);
+      if (!fits) throw new Error(`Página com rolagem horizontal em ${viewport.width}px / ${id}.`);
+    }
+    if (colors.size !== themes.length) throw new Error('A navegação não tem quatro acentos distintos.');
+    if (wordmarkColors.size !== themes.length) throw new Error('O logotipo não muda nos quatro temas.');
+    await expect(page.locator('header img.uma-brand-carrot')).toBeVisible();
+    await expect(page.locator('.uma-brand-emblem')).toHaveCount(0);
+    if (iconFilters.size !== themes.length) throw new Error('A cenoura não acompanha os quatro temas.');
+
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await expect(picker).toHaveAccessibleName('Aparência: Abismo Profundo');
+    await expect(root).toHaveAttribute('data-theme', 'abyss');
+    await picker.click();
+    await expect(panel).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(panel).toBeHidden();
+    await expect(picker).toBeFocused();
+
+    const nav = page.getByRole('navigation', { name: viewport.width < 1024 ? 'Navegação mobile' : 'Navegação principal' });
+    const tabs = ['Simulador', 'Team Trials', 'Cenários'];
+    for (const tab of tabs) {
+      const destination = nav.getByRole('button', { name: tab, exact: true });
+      await destination.click();
+      await expect(destination).toHaveAttribute('aria-current', 'page');
+      await picker.click();
+      await expect(panel).toBeVisible();
+      await panel.getByRole('button').filter({ hasText: 'Noite no Tracen' }).click();
+      await expect(destination).toHaveAttribute('aria-current', 'page');
+      await expect(root).toHaveAttribute('data-theme', 'tracen');
+    }
+
+    await picker.click();
+    await expect(panel).toBeVisible();
+    await page.locator('.theme-track-line').click();
+    await expect(panel).toBeHidden();
+    await page.getByRole('button', { name: 'CarotLabs: voltar ao inventário' }).click();
+    await expect(nav.getByRole('button', { name: 'Inventário', exact: true })).toHaveAttribute('aria-current', 'page');
+    console.log(`[themes] ${viewport.width}px: 4 prévias e logotipos, teclado, persistência e navegação OK.`);
+  }
+  if (errors.length) throw new Error(errors.join('\n'));
+}
+
+async function runVisualChecks(page) {
   await page.goto(TARGET_URL, { waitUntil: 'networkidle' });
   await page.waitForTimeout(600);
 
@@ -713,6 +861,28 @@ try {
       ? 'Baselines visuais atualizados em docs/visual-baselines/.'
       : 'Capturas visuais salvas em docs/visual-baselines/latest/.'
   );
+}
+
+let previewProc = null;
+let browser = null;
+
+try {
+  if (SHOULD_START_PREVIEW) {
+    previewProc = spawn(
+      process.execPath,
+      [resolve(process.cwd(), 'node_modules/vite/bin/vite.js'), 'preview', '--host', '127.0.0.1', '--port', '4173'],
+      { stdio: 'ignore' }
+    );
+    await waitForServer(TARGET_URL);
+  }
+
+  browser = await launchBrowser();
+  const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const page = await context.newPage();
+
+  if (THEME_PICKER_ONLY) await verifyThemePicker(page);
+  else if (SWAP_HEADERS_ONLY) await verifySwappedBayHeaders(page);
+  else await runVisualChecks(page);
 } finally {
   if (browser) {
     await browser.close();

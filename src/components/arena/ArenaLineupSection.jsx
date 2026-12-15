@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowLeftRight, Plus, RotateCcw, Search, TrendingUp, X } from 'lucide-react';
+import { ArrowLeftRight, RotateCcw, Search, TrendingUp, X } from 'lucide-react';
 import { UmaAvatar } from '../GameVisuals';
 import { getAptitudeBadgeStyle } from '../gameVisualHelpers';
 import SectionDrawer from '../SectionDrawer';
@@ -38,6 +38,19 @@ export default function ArenaLineupSection({
   const [swapTarget, setSwapTarget] = useState(null); // { divisionKey, slotIndex, currentUmaId }
   const [swapSearch, setSwapSearch] = useState('');
   const [swapFilter, setSwapFilter] = useState('ALL');
+  const [divisionKey, setDivisionKey] = useState(null);
+  const [manualSetup, setManualSetup] = useState(false);
+  const [guideUmaId, setGuideUmaId] = useState(null);
+  const activeDivision = divisionSections.find((sec) => sec.key === divisionKey) ||
+    divisionSections.find((sec) => arenaTeam?.divisions?.[sec.key]?.length > 0) || divisionSections[0];
+  const activeSlots = arenaTeam?.divisions?.[activeDivision.key] || [];
+  const nextOpenSlot = [1, 2, 3].find((slotIndex) => !activeSlots.some((s) => s.slotIndex === slotIndex));
+  const guideOpen = guideUmaId != null && selectedArenaSlot?.umaInstance.umaId === guideUmaId;
+  const openGuide = (umaId) => {
+    setGuideUmaId(umaId);
+    setArenaSelectedUmaId(umaId);
+    requestAnimationFrame(() => arenaDetailRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }));
+  };
 
   useEffect(() => {
     if (!swapTarget) return undefined;
@@ -150,58 +163,6 @@ export default function ArenaLineupSection({
   };
   return (
     <div className="space-y-4">
-      <SectionDrawer
-        variant="panel"
-        defaultOpen={false}
-        icon={<TrendingUp className="w-4 h-4 text-sakura" />}
-        title="Selecionar Posição de Corrida (Todas as Cavalinhas)"
-        subtitle="Escolha a posição para todas ou ajuste individualmente em cada card abaixo"
-        summary={
-          customStyleCount > 0
-            ? `${customStyleCount} personalizada${customStyleCount > 1 ? 's' : ''}`
-            : 'Auto (Otimizado)'
-        }
-        accentClass="text-sakura"
-      >
-        <div className="flex flex-wrap items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => handleApplyAllArenaStyles('AUTO')}
-            className={`px-3 py-1.5 rounded-control text-2xs font-bold border transition-all ${
-              customStyleCount === 0
-                ? 'bg-sakura-solid text-sakura-on border-sakura'
-                : 'bg-subsurface text-ink-secondary border-line-strong hover:border-line-strong'
-            }`}
-          >
-            Auto (Otimizado)
-          </button>
-          {styleOptions.map((opt) => {
-            const allMatch =
-              ownedUmas.length > 0 &&
-              ownedUmas.every((u) => arenaStyleOverrides[u.umaId] === opt.id);
-            return (
-              <button
-                key={opt.id}
-                type="button"
-                onClick={() => handleApplyAllArenaStyles(opt.id)}
-                className={`px-3 py-1.5 rounded-control text-2xs font-bold border transition-colors ${
-                  allMatch
-                    ? 'bg-turf-solid border-turf-solid text-turf-on'
-                    : 'bg-subsurface border-line text-ink-secondary hover:border-line-strong'
-                }`}
-              >
-                Todas: {opt.label}
-              </button>
-            );
-          })}
-          {customStyleCount > 0 && (
-            <span className="text-2xs font-bold px-2.5 py-1 rounded-control bg-sakura-bg text-sakura border border-sakura">
-              {customStyleCount} personalizada{customStyleCount > 1 ? 's' : ''}
-            </span>
-          )}
-        </div>
-      </SectionDrawer>
-
       {/* POP-UP DE TROCA DE CAVALINHA POR DISTÂNCIA */}
       {swapTarget &&
         activeSwapDivision &&
@@ -414,209 +375,147 @@ export default function ArenaLineupSection({
           document.body
         )}
 
-      {/* 5 DIVISÕES DE PISTA */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
-        {divisionSections.map((sec) => {
-          const slots = arenaTeam?.divisions?.[sec.key] || [];
-          return (
-            <Panel key={sec.key} accent={sec.accent} className="overflow-hidden flex flex-col">
-              <div className="bg-subsurface border-b border-line text-ink px-3 py-2 flex justify-between items-center">
-                <h3 className="font-extrabold text-xs sm:text-sm">{sec.title}</h3>
-                <span className="text-2xs bg-surface border border-line text-ink-secondary px-2 py-0.5 rounded-chip font-bold">
-                  {slots.length}/3 Vagas
-                </span>
-              </div>
 
-              <div className="p-2.5 space-y-2 flex-1">
-                {slots.length === 0 ? (
-                  <Panel variant="subpanel" className="text-xs text-ink-muted py-4 text-center">
-                    Nenhuma cavalinha alocada
-                  </Panel>
-                ) : (
-                  slots.map((slot) => {
-                    const master = repo.getUma(slot.umaInstance.umaId);
-                    const isSelected =
-                      selectedArenaSlot?.umaInstance.umaId === slot.umaInstance.umaId;
-                    const ownedCardThumbs = (slot.recommendedDeck || [])
-                      .filter((c) => !c.isRental)
-                      .slice(0, 3);
-                    const topSkills = (slot.prioritySkills || [])
-                      .filter((sk) => sk.sourceType !== 'unique')
-                      .slice(0, 2);
-                    const currentOverride = arenaStyleOverrides[slot.umaInstance.umaId] || 'AUTO';
-
-                    return (
-                      <div
-                        key={slot.slotIndex}
-                        className={`w-full text-left p-2.5 rounded-control border transition-all space-y-1.5 ${
-                          isSelected
-                            ? 'bg-sakura-bg border-sakura ring-1 ring-sakura/30 shadow-paper'
-                            : 'bg-subsurface border-line hover:border-line-strong'
-                        }`}
-                      >
-                        <button
-                          type="button"
-                          aria-pressed={isSelected}
-                          onClick={() => setArenaSelectedUmaId(slot.umaInstance.umaId)}
-                          className="w-full text-left flex justify-between items-center gap-2 rounded-control cursor-pointer"
-                        >
-                          <div className="flex items-center gap-2 min-w-0">
-                            <span className="text-2xs font-black text-ink-muted w-4 shrink-0">
-                              #{slot.slotIndex}
-                            </span>
-                            <UmaAvatar
-                              master={master}
-                              size="xs"
-                              starLevel={slot.umaInstance.starUnlock}
-                              potentialLevel={slot.umaInstance.potentialLevel}
-                            />
-                            <div className="min-w-0">
-                              <div
-                                title={master?.name || slot.umaInstance.umaId}
-                                className="font-extrabold text-xs sm:text-sm text-ink truncate leading-tight"
-                              >
-                                {master?.name || slot.umaInstance.umaId}
-                              </div>
-                              <div className="text-2xs flex flex-wrap items-center gap-1 mt-0.5">
-                                <span className="font-bold px-1.5 py-0.5 rounded-chip border bg-surface border-line text-ink-secondary leading-none">
-                                  {styleLabelMap[slot.assignedStyle] || slot.assignedStyle}
-                                </span>
-                                {slot.isStyleOverridden && (
-                                  <span className="font-black px-1.5 py-0.5 rounded-chip bg-sakura-solid text-sakura-on leading-none">
-                                    Manual
-                                  </span>
-                                )}
-                                <span className="px-1.5 py-0.5 rounded-chip bg-turf-bg text-turf font-extrabold whitespace-nowrap leading-none">
-                                  Afinidade {slot.suitabilityScore}%
-                                </span>
-                                <span
-                                  className={`px-1 py-0.5 rounded-chip border font-bold leading-none ${getAptitudeBadgeStyle(
-                                    slot.surfaceRank
-                                  )}`}
-                                >
-                                  {slot.surface} {slot.surfaceRank}
-                                </span>
-                                <span
-                                  className={`px-1 py-0.5 rounded-chip border font-bold leading-none ${getAptitudeBadgeStyle(
-                                    slot.distanceRank
-                                  )}`}
-                                >
-                                  {slot.distance} {slot.distanceRank}
-                                </span>
-                              </div>
-                            </div>
-                          </div>
-
-                          <div className="text-right shrink-0">
-                            <div className="text-xs font-black text-gold-text tabular-nums leading-tight">
-                              {slot.estimatedScore.toLocaleString()}
-                            </div>
-                            <div className="text-2xs text-ink-muted font-semibold tabular-nums leading-tight">
-                              Deck {slot.deckScore}
-                            </div>
-                          </div>
-                        </button>
-
-                        <div className="flex items-center justify-between gap-1.5 pt-1 border-t border-line">
-                          <span className="text-2xs font-bold text-ink-secondary shrink-0">
-                            Posição:
-                          </span>
-                          <div className="flex items-center gap-1.5 min-w-0 flex-1 justify-end">
-                            <Select
-                              value={currentOverride}
-                              onChange={(e) => {
-                                handleSetArenaUmaStyle(slot.umaInstance.umaId, e.target.value);
-                                setArenaSelectedUmaId(slot.umaInstance.umaId);
-                              }}
-                              aria-label={`Posição de ${master?.name || slot.umaInstance.umaId}`}
-                              className="px-2 py-0.5 text-2xs font-bold focus:border-sakura flex-1 min-w-0 max-w-[165px] truncate whitespace-nowrap"
-                            >
-                              <option value="AUTO">Auto (Ideal)</option>
-                              {styleOptions.map((opt) => (
-                                <option key={opt.id} value={opt.id}>
-                                  {opt.label} ({master?.styleAptitude?.[opt.id] || 'G'})
-                                </option>
-                              ))}
-                            </Select>
-
-                            {handleSwapArenaSlotUma && (
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  openSwapForSlot(sec.key, slot.slotIndex, slot.umaInstance.umaId)
-                                }
-                                aria-label={`Trocar cavalinha da vaga #${slot.slotIndex} de ${sec.title}`}
-                                className={`px-2 py-1 rounded-control border text-2xs font-extrabold inline-flex items-center gap-1 transition-colors shrink-0 ${
-                                  swapTarget?.divisionKey === sec.key &&
-                                  swapTarget?.slotIndex === slot.slotIndex
-                                    ? 'bg-turf-solid text-turf-on border-turf'
-                                    : 'bg-surface border-line-strong text-ink-secondary hover:border-turf hover:text-ink'
-                                }`}
-                              >
-                                <ArrowLeftRight className="w-3 h-3" />
-                                <span>Trocar</span>
-                              </button>
-                            )}
-                          </div>
-                        </div>
-
-                        {(ownedCardThumbs.length > 0 || topSkills.length > 0) && (
-                          <div className="pt-1 border-t border-line space-y-0.5">
-                            {ownedCardThumbs.length > 0 && (
-                              <div
-                                className="text-2xs text-sky font-semibold truncate"
-                                title={ownedCardThumbs
-                                  .map((c) => repo.getSupportCard(c.cardId)?.name)
-                                  .filter(Boolean)
-                                  .join(', ')}
-                              >
-                                Cartas:{' '}
-                                {ownedCardThumbs
-                                  .map((c) => repo.getSupportCard(c.cardId)?.name)
-                                  .filter(Boolean)
-                                  .join(', ')}
-                              </div>
-                            )}
-                            {topSkills.length > 0 && (
-                              <div
-                                className="text-2xs text-gold-text font-semibold truncate"
-                                title={topSkills.map((sk) => sk.skillName).join(' · ')}
-                              >
-                                Skills: {topSkills.map((sk) => sk.skillName).join(' · ')}
-                              </div>
-                            )}
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })
-                )}
-
-                {handleSwapArenaSlotUma && slots.length < 3 && (ownedUmas || []).length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => openSwapForSlot(sec.key, slots.length + 1, null)}
-                    className="w-full py-2 px-3 rounded-control border border-dashed border-line-strong bg-subsurface/60 hover:border-turf hover:bg-surface text-2xs font-extrabold text-ink-secondary hover:text-turf inline-flex items-center justify-center gap-1.5 transition-colors"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    <span>Escalar cavalinha (Vaga #{slots.length + 1})</span>
+      {arenaTeam || manualSetup ? (
+        <Panel className="p-3 sm:p-4 space-y-3" data-testid="arena-lineup-focus">
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Divisão da escalação">
+            {divisionSections.map((sec) => {
+              const count = arenaTeam?.divisions?.[sec.key]?.length || 0;
+              const label = sec.surface === 'Dirt' ? 'Dirt' : sec.distance;
+              return (
+                <button key={sec.key} type="button" aria-pressed={activeDivision.key === sec.key}
+                  onClick={() => { setDivisionKey(sec.key); setGuideUmaId(null); }}
+                  className={`min-h-[40px] rounded-control border px-2.5 text-xs font-bold ${activeDivision.key === sec.key
+                    ? 'border-turf bg-turf-bg text-turf' : 'border-line bg-subsurface text-ink-secondary'}`}>
+                  {label} <span className="ml-0.5 font-mono opacity-75">{count}/3</span>
+                </button>
+              );
+            })}
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-1.5 border-t border-line pt-3">
+            <h3 className="font-extrabold text-sm text-ink">{activeDivision.title}</h3>
+            <span className="text-xs text-ink-secondary">{activeSlots.length}/3 vagas</span>
+          </div>
+          <ul className="divide-y divide-line">
+            {activeSlots.map((slot) => {
+              const umaId = slot.umaInstance.umaId;
+              const master = repo.getUma(umaId);
+              return (
+                <li key={slot.slotIndex} className="flex items-center gap-2 py-2 min-w-0">
+                  <button type="button" onClick={() => openGuide(umaId)}
+                    aria-label={'Ver guia de ' + (master?.name || umaId)}
+                    aria-expanded={guideUmaId === umaId}
+                    className="flex flex-1 items-center gap-2 text-left min-w-0 min-h-[40px] rounded-control hover:bg-subsurface">
+                    <UmaAvatar master={master} size="xs" starLevel={slot.umaInstance.starUnlock}
+                      potentialLevel={slot.umaInstance.potentialLevel} />
+                    <span className="min-w-0">
+                      <span className="block text-sm font-extrabold text-ink truncate">{master?.name || umaId}</span>
+                      <span className="block text-2xs text-ink-secondary">
+                        {styleLabelMap[slot.assignedStyle] || slot.assignedStyle}{slot.isStyleOverridden ? ' · Manual' : ''}
+                      </span>
+                    </span>
                   </button>
-                )}
-              </div>
-            </Panel>
-          );
-        })}
-      </div>
+                  {handleSwapArenaSlotUma && (
+                    <button type="button" onClick={() => openSwapForSlot(activeDivision.key, slot.slotIndex, umaId)}
+                      aria-label={'Trocar cavalinha da vaga #' + slot.slotIndex + ' de ' + activeDivision.title}
+                      className="min-h-[40px] rounded-control border border-line px-2.5 text-xs font-bold text-ink-secondary hover:border-turf">
+                      Trocar
+                    </button>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+          {activeSlots.length === 0 && <p className="text-xs text-ink-secondary">Nenhuma Uma escalada nesta divisão.</p>}
+          {handleSwapArenaSlotUma && nextOpenSlot && ownedUmas.length > 0 && (
+            <button type="button" onClick={() => openSwapForSlot(activeDivision.key, nextOpenSlot)}
+              className="min-h-[40px] w-full rounded-control border border-dashed border-line-strong text-xs font-bold text-ink-secondary hover:border-turf">
+              Escalar Uma na vaga {nextOpenSlot}
+            </button>
+          )}
+        </Panel>
+      ) : (
+        <Panel variant="subpanel" className="px-4 py-4 text-xs text-ink-secondary space-y-2">
+          <p>Clique em <strong className="text-ink">Otimizar Time</strong> para montar uma escalação usando seu inventário.</p>
+          {ownedUmas.length > 0 && (
+            <button type="button" onClick={() => setManualSetup(true)}
+              className="min-h-[40px] rounded-control border border-line px-3 font-bold text-ink-secondary hover:border-turf">
+              Montar manualmente
+            </button>
+          )}
+        </Panel>
+      )}
 
-      {/* GUIA COMPLETO DA CAVALINHA SELECIONADA */}
-      {selectedGuideNode}
+      {guideOpen && (
+        <div className="space-y-2" data-testid="arena-open-guide">
+          <div className="flex justify-end">
+            <button type="button" onClick={() => setGuideUmaId(null)}
+              className="min-h-[40px] rounded-control border border-line px-3 text-xs font-bold text-ink-secondary">
+              Fechar guia
+            </button>
+          </div>
+          {selectedGuideNode}
+        </div>
+      )}
+
+      <SectionDrawer
+        variant="panel"
+        defaultOpen={false}
+        icon={<TrendingUp className="w-4 h-4 text-sakura" />}
+        title="Posição de corrida para todo o time"
+        subtitle="Para ajustar só uma Uma, abra o guia dela."
+        summary={
+          customStyleCount > 0
+            ? `${customStyleCount} personalizada${customStyleCount > 1 ? 's' : ''}`
+            : 'Auto (Otimizado)'
+        }
+        accentClass="text-sakura"
+      >
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => handleApplyAllArenaStyles('AUTO')}
+            className={`px-3 py-1.5 rounded-control text-2xs font-bold border transition-all ${
+              customStyleCount === 0
+                ? 'bg-sakura-solid text-sakura-on border-sakura'
+                : 'bg-subsurface text-ink-secondary border-line-strong hover:border-line-strong'
+            }`}
+          >
+            Auto (Otimizado)
+          </button>
+          {styleOptions.map((opt) => {
+            const allMatch =
+              ownedUmas.length > 0 &&
+              ownedUmas.every((u) => arenaStyleOverrides[u.umaId] === opt.id);
+            return (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => handleApplyAllArenaStyles(opt.id)}
+                className={`px-3 py-1.5 rounded-control text-2xs font-bold border transition-colors ${
+                  allMatch
+                    ? 'bg-turf-solid border-turf-solid text-turf-on'
+                    : 'bg-subsurface border-line text-ink-secondary hover:border-line-strong'
+                }`}
+              >
+                Todas: {opt.label}
+              </button>
+            );
+          })}
+          {customStyleCount > 0 && (
+            <span className="text-2xs font-bold px-2.5 py-1 rounded-control bg-sakura-bg text-sakura border border-sakura">
+              {customStyleCount} personalizada{customStyleCount > 1 ? 's' : ''}
+            </span>
+          )}
+        </div>
+      </SectionDrawer>
 
       {/* RANKING GERAL DAS SUAS CAVALINHAS */}
       {bestUmasRanking.length > 0 && (
         <SectionDrawer
           variant="panel"
           defaultOpen={false}
-          title={`Ranking Geral das Suas Cavalinhas no Team Trials (${bestUmasRanking.length})`}
+          title="Ranking do seu inventário"
           subtitle="Todas as Umas do seu inventário ordenadas pelo potencial de pontos na Arena"
           summary={`${bestUmasRanking.length} Umas`}
           accentClass="text-sakura"
@@ -625,7 +524,7 @@ export default function ArenaLineupSection({
             {bestUmasRanking.map((item, idx) => {
               const currentOverride = arenaStyleOverrides[item.umaInstance.umaId] || 'AUTO';
               const isSelected =
-                selectedArenaSlot?.umaInstance.umaId === item.umaInstance.umaId;
+                guideOpen && guideUmaId === item.umaInstance.umaId;
               return (
                 <div
                   key={item.umaInstance.umaId}
@@ -640,13 +539,7 @@ export default function ArenaLineupSection({
                   <button
                     type="button"
                     aria-pressed={isSelected}
-                    onClick={() => {
-                      setArenaSelectedUmaId(item.umaInstance.umaId);
-                      arenaDetailRef.current?.scrollIntoView({
-                        behavior: 'smooth',
-                        block: 'start',
-                      });
-                    }}
+                    onClick={() => openGuide(item.umaInstance.umaId)}
                     className="w-full text-left flex items-center justify-between gap-2.5 rounded-control cursor-pointer"
                   >
                     <div className="flex items-center gap-2.5 min-w-0">

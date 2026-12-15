@@ -1,0 +1,319 @@
+{
+  "term": "2026-12-14",
+  "collectedOn": "2026-12-15",
+  "region": "Global",
+  "teams": 100,
+  "sourceUrl": "https://umas.gg/team-trials?view=meta",
+  "divisions": {
+    "turfShort": [
+      {
+        "umaId": "uma_105101",
+        "teams": 40,
+        "style": "Late Surger"
+      },
+      {
+        "umaId": "uma_103802",
+        "teams": 36,
+        "style": "Pace Chaser"
+      },
+      {
+        "umaId": "uma_102602",
+        "teams": 35,
+        "style": "Front Runner"
+      },
+      {
+        "umaId": "uma_108701",
+        "teams": 33,
+        "style": "Front Runner"
+      },
+      {
+        "umaId": "uma_101801",
+        "teams": 31,
+        "style": "Late Surger"
+      },
+      {
+        "umaId": "uma_100201",
+        "teams": 21,
+        "style": "Front Runner"
+      },
+      {
+        "umaId": "uma_104101",
+        "teams": 17,
+        "style": "Pace Chaser"
+      },
+      {
+        "umaId": "uma_104201",
+        "teams": 17,
+        "style": "Late Surger"
+      },
+      {
+        "umaId": "uma_106101",
+        "teams": 17,
+        "style": "Late Surger"
+      },
+      {
+        "umaId": "uma_100502",
+        "teams": 13,
+        "style": "Pace Chaser"
+      },
+      {
+        "umaId": "uma_102801",
+        "teams": 10,
+        "style": "Pace Chaser"
+      },
+      {
+        "umaId": "uma_103801",
+        "teams": 10,
+        "style": "Pace Chaser"
+      }
+    ],
+    "turfMile": [
+      {
+        "umaId": "uma_106501",
+        "teams": 38,
+        "style": "Pace Chaser"
+      },
+      {
+        "umaId": "uma_103102",
+        "teams": 30,
+        "style": "Front Runner"
+      },
+      {
+        "umaId": "uma_102202",
+        "teams": 25,
+        "style": "Pace Chaser"
+      },
+      {
+        "umaId": "uma_104001",
+        "teams": 25,
+        "style": "Late Surger"
+      },
+      {
+        "umaId": "uma_100201",
+        "teams": 19,
+        "style": "Front Runner"
+      },
+      {
+        "umaId": "uma_100501",
+        "teams": 16,
+        "style": "Pace Chaser"
+      },
+      {
+        "umaId": "uma_100401",
+        "teams": 13,
+        "style": "Front Runner"
+      },
+      {
+        "umaId": "uma_100601",
+        "teams": 11,
+        "style": "Late Surger"
+      },
+      {
+        "umaId": "uma_101101",
+        "teams": 11,
+        "style": "Late Surger"
+      },
+      {
+        "umaId": "uma_100801",
+        "teams": 9,
+        "style": "Late Surger"
+      },
+      {
+        "umaId": "uma_101802",
+        "teams": 8,
+        "style": "Pace Chaser"
+      },
+      {
+        "umaId": "uma_102602",
+        "teams": 8,
+        "style": "Front Runner"
+      }
+    ],
+    "turfMedium": [
+      {
+        "umaId": "uma_106802",
+        "teams": 71,
+        "style": "Front Runner"
+      },
+      {
+        "umaId": "uma_100301",
+        "teams": 23,
+        "style": "Pace Chaser"
+      },
+      {
+        "umaId": "uma_101401",
+        "teams": 21,
+        "style": "Pace Chaser"
+      },
+      {
+        "umaId": "uma_103701",
+        "teams": 21,
+        "style": "Late Surger"
+      },
+      {
+        "umaId": "uma_102402",
+        "teams": 20,
+        "style": "Late Surger"
+      },
+      {
+        "umaId": "uma_100702",
+        "teams": 18,
+        "style": "End Closer"
+      },
+      {
+        "umaId": "uma_105802",
+        "teams": 15,
+        "style": "Pace Chaser"
+      },
+      {
+        "umaId": "uma_107101",
+        "teams": 9,
+        "style": "Pace Chaser"
+      },
+      {
+        "umaId": "uma_102602",
+        "teams": 8,
+        "style": "Front Runner"
+      },
+      {
+        "umaId": "uma_103102",
+        "teams": 8,
+        "style": "Front Runner"
+      },
+      {
+        "umaId": "uma_101701",
+        "teams": 7,
+        "style": "Late Surger"
+      },
+      {
+        "umaId": "uma_103201",
+        "teams": 7,
+        "style": "Pace Chaser"
+      }
+    ],
+    "turfLong": [
+      {
+        "umaId": "uma_104501",
+        "teams": 50,
+        "style": "Pace Chaser"
+      },
+      {
+        "umaId": "uma_101502",
+        "teams": 32,
+        "style": "Front Runner"
+      },
+      {
+        "umaId": "uma_106702",
+        "teams": 25,
+        "style": "Late Surger"
+      },
+      {
+        "umaId": "uma_100702",
+        "teams": 23,
+        "style": "End Closer"
+      },
+      {
+        "umaId": "uma_101303",
+        "teams": 14,
+        "style": "Pace Chaser"
+      },
+      {
+        "umaId": "uma_101602",
+        "teams": 13,
+        "style": "Pace Chaser"
+      },
+      {
+        "umaId": "uma_102602",
+        "teams": 13,
+        "style": "Front Runner"
+      },
+      {
+        "umaId": "uma_106401",
+        "teams": 13,
+        "style": "Front Runner"
+      },
+      {
+        "umaId": "uma_105701",
+        "teams": 12,
+        "style": "End Closer"
+      },
+      {
+        "umaId": "uma_100902",
+        "teams": 10,
+        "style": "Front Runner"
+      },
+      {
+        "umaId": "uma_107401",
+        "teams": 10,
+        "style": "End Closer"
+      },
+      {
+        "umaId": "uma_102501",
+        "teams": 9,
+        "style": "Late Surger"
+      }
+    ],
+    "dirt": [
+      {
+        "umaId": "uma_109801",
+        "teams": 61,
+        "style": "Pace Chaser"
+      },
+      {
+        "umaId": "uma_101901",
+        "teams": 51,
+        "style": "Late Surger"
+      },
+      {
+        "umaId": "uma_105202",
+        "teams": 33,
+        "style": "Late Surger"
+      },
+      {
+        "umaId": "uma_100401",
+        "teams": 27,
+        "style": "Front Runner"
+      },
+      {
+        "umaId": "uma_104601",
+        "teams": 24,
+        "style": "Front Runner"
+      },
+      {
+        "umaId": "uma_101001",
+        "teams": 23,
+        "style": "Pace Chaser"
+      },
+      {
+        "umaId": "uma_100601",
+        "teams": 22,
+        "style": "Pace Chaser"
+      },
+      {
+        "umaId": "uma_101401",
+        "teams": 11,
+        "style": "Pace Chaser"
+      },
+      {
+        "umaId": "uma_101002",
+        "teams": 10,
+        "style": "Pace Chaser"
+      },
+      {
+        "umaId": "uma_104602",
+        "teams": 10,
+        "style": "Front Runner"
+      },
+      {
+        "umaId": "uma_101902",
+        "teams": 5,
+        "style": "Late Surger"
+      },
+      {
+        "umaId": "uma_104001",
+        "teams": 5,
+        "style": "Late Surger"
+      }
+    ]
+  }
+}

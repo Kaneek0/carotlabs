@@ -78,11 +78,11 @@ export default function ArenaSelectedGuide({
                 type="button"
                 onClick={() => {
                   setArenaMetaDivKey(selectedArenaSlot.divisionKey);
-                  setArenaSubTab('meta');
+                  setArenaSubTab('decks');
                 }}
                 className="px-3.5 py-2 rounded-control bg-sakura-bg hover:bg-sakura-bg border border-sakura text-xs font-bold text-sakura"
               >
-                {selectedArenaSlot.metaComparison.deckMetaPercent}% do Deck Meta →
+                Comparar deck
               </button>
             )}
             <Button
@@ -358,8 +358,8 @@ export default function ArenaSelectedGuide({
         {/* QUAIS CARTAS USAR */}
         <SectionDrawer
           variant="inline"
-          defaultOpen={true}
-          title="Quais Cartas Usar (6 Slots)"
+          defaultOpen={false}
+          title="Quais cartas usar"
           summary={selectedArenaSlot.ratioSummary}
           accentClass="text-sky"
         >

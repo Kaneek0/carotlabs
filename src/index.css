@@ -3,29 +3,23 @@
 @tailwind utilities;
 
 @layer base {
-  /* ==========================================================================
-     Temas Dark Confortáveis — CarotLabs
-     1. Noite no Tracen (tracen — padrão, floresta noturna profunda)
-     2. Meia-Noite Índigo (midnight — azul noturno profundo)
-     3. Obsidiana Âmbar (obsidian — grafite quente profundo)
-     ========================================================================== */
+  /* Paletas escuras: superfícies e identidade visual por tema. */
   :root,
-  html.dark,
-  html[data-theme='tracen'],
+  [data-theme='tracen'],
   .tracen-dark {
     color-scheme: dark;
 
     /* Superfícies, linhas e tintas (Noite no Tracen — floresta esmeralda noturna) */
-    --canvas: #0C1410;
-    --surface: #131F19;
-    --subsurface: #1A2922;
-    --surface-hover: #22352C;
-    --raised: #22352C;
-    --line: #2A4035;
-    --line-strong: #3C594B;
-    --ink: #EAE7DC;
-    --ink-secondary: #BCC8BC;
-    --ink-muted: #96A79A;
+    --canvas: #0A140F;
+    --surface: #11211A;
+    --subsurface: #192D23;
+    --surface-hover: #20392D;
+    --raised: #20392D;
+    --line: #2B4537;
+    --line-strong: #587A68;
+    --ink: #EFF4E8;
+    --ink-secondary: #C8D9CA;
+    --ink-muted: #A9C2B2;
     --scrim-ink: #EAE7DC;
     --scrim-pill: rgba(12, 20, 16, 0.84);
     --paper-shadow: 0 4px 14px -2px rgba(4, 8, 6, 0.44), 0 1px 3px rgba(4, 8, 6, 0.32);
@@ -88,22 +82,34 @@
     --scn-accent: #5DD694;
     --scn-accent-bg: #173B2A;
     --scn-accent-on: #0C1D14;
+
+    --theme-accent: #87E7B5;
+    --brand-carot: #FFC183;
+    --brand-labs: #92F0B8;
+    --brand-icon-saturation: 1.30;
+    --brand-icon-hue: 6deg;
+    --theme-highlight: #C6E583;
+    --theme-accent-bg: #153B29;
+    --theme-accent-on: #0B2017;
+    --theme-glow: 15%;
+    --theme-halo: 7%;
+    --theme-pattern: 5%;
   }
 
   /* Tema 2: Meia-Noite Índigo (safira noturno profundo e sereno) */
-  html[data-theme='midnight'] {
+  [data-theme='midnight'] {
     color-scheme: dark;
 
-    --canvas: #0B101C;
-    --surface: #121A2B;
-    --subsurface: #19243A;
-    --surface-hover: #22304D;
-    --raised: #22304D;
-    --line: #2B3B5C;
-    --line-strong: #3E537D;
-    --ink: #ECF0FA;
-    --ink-secondary: #BCC7DF;
-    --ink-muted: #98A8C6;
+    --canvas: #0B1020;
+    --surface: #131B31;
+    --subsurface: #1C2742;
+    --surface-hover: #253252;
+    --raised: #253252;
+    --line: #303D60;
+    --line-strong: #626F9D;
+    --ink: #F0F1FF;
+    --ink-secondary: #CDD4F0;
+    --ink-muted: #ABB8DD;
     --scrim-ink: #ECF0FA;
     --scrim-pill: rgba(11, 16, 28, 0.86);
 
@@ -160,22 +166,34 @@
     --scn-accent: #75BEFA;
     --scn-accent-bg: #193758;
     --scn-accent-on: #0B101C;
+
+    --theme-accent: #B9C4FF;
+    --brand-carot: #BCD0FF;
+    --brand-labs: #83E1FC;
+    --brand-icon-saturation: 1.37;
+    --brand-icon-hue: 15deg;
+    --theme-highlight: #79D8F6;
+    --theme-accent-bg: #253154;
+    --theme-accent-on: #141B35;
+    --theme-glow: 17%;
+    --theme-halo: 10%;
+    --theme-pattern: 4%;
   }
 
   /* Tema 3: Obsidiana Âmbar (grafite quente e bronze dourado) */
-  html[data-theme='obsidian'] {
+  [data-theme='obsidian'] {
     color-scheme: dark;
 
-    --canvas: #110F0E;
-    --surface: #1A1715;
-    --subsurface: #24201C;
-    --surface-hover: #2F2A24;
-    --raised: #2F2A24;
-    --line: #3E3730;
-    --line-strong: #554C42;
-    --ink: #F0EAE0;
-    --ink-secondary: #CCC2B5;
-    --ink-muted: #A99E91;
+    --canvas: #14100D;
+    --surface: #211914;
+    --subsurface: #2D231B;
+    --surface-hover: #382B21;
+    --raised: #382B21;
+    --line: #4B392B;
+    --line-strong: #84634B;
+    --ink: #FBF0E5;
+    --ink-secondary: #E0CBB8;
+    --ink-muted: #C4AA96;
     --scrim-ink: #F0EAE0;
     --scrim-pill: rgba(17, 15, 14, 0.86);
 
@@ -232,22 +250,34 @@
     --scn-accent: #F0BE5C;
     --scn-accent-bg: #45371E;
     --scn-accent-on: #110F0E;
+
+    --theme-accent: #FFD091;
+    --brand-carot: #FFE0AD;
+    --brand-labs: #F4AA77;
+    --brand-icon-saturation: 1.35;
+    --brand-icon-hue: -7deg;
+    --theme-highlight: #F3A674;
+    --theme-accent-bg: #432D1D;
+    --theme-accent-on: #2C1A0D;
+    --theme-glow: 16%;
+    --theme-halo: 9%;
+    --theme-pattern: 4%;
   }
 
   /* Tema 4: Abismo Profundo (OLED violeta-grafite profundo e acentos joia) */
-  html[data-theme='abyss'] {
+  [data-theme='abyss'] {
     color-scheme: dark;
 
-    --canvas: #08090E;
-    --surface: #0F1119;
-    --subsurface: #161924;
-    --surface-hover: #1F2333;
-    --raised: #1F2333;
-    --line: #292E42;
-    --line-strong: #3B425E;
-    --ink: #E8ECF5;
-    --ink-secondary: #B7C0D4;
-    --ink-muted: #93A0B8;
+    --canvas: #050507;
+    --surface: #0D0C12;
+    --subsurface: #15131D;
+    --surface-hover: #201C2A;
+    --raised: #201C2A;
+    --line: #30293D;
+    --line-strong: #6A5F7E;
+    --ink: #F4EFFA;
+    --ink-secondary: #D7CDE4;
+    --ink-muted: #B9AAC9;
     --scrim-ink: #E8ECF5;
     --scrim-pill: rgba(8, 9, 14, 0.88);
 
@@ -304,6 +334,18 @@
     --scn-accent: #F28AB6;
     --scn-accent-bg: #401E34;
     --scn-accent-on: #240C17;
+
+    --theme-accent: #DBBFFF;
+    --brand-carot: #E9D6FF;
+    --brand-labs: #F9AED8;
+    --brand-icon-saturation: 1.38;
+    --brand-icon-hue: -17deg;
+    --theme-highlight: #F1ACD1;
+    --theme-accent-bg: #312441;
+    --theme-accent-on: #23152F;
+    --theme-glow: 5%;
+    --theme-halo: 3%;
+    --theme-pattern: 0%;
   }
 
   /* ==========================================================================
@@ -387,7 +429,7 @@
   select:focus-visible,
   textarea:focus-visible,
   [tabindex]:focus-visible {
-    outline: 2px solid var(--sakura);
+    outline: 2px solid var(--theme-accent);
     outline-offset: 2px;
   }
 }
@@ -397,149 +439,83 @@
     image-rendering: pixelated;
   }
 
-  /* Fundo inspirado na UI do Umamusume (listras diagonais sutis + textura pontilhada + iluminação de estádio) */
+  /* Luz nas margens; a textura não compete com as cartas. */
   .uma-app-canvas {
     background-color: var(--canvas);
     background-image:
-      radial-gradient(
-        ellipse 58% 38% at 14% 0%,
-        color-mix(in srgb, var(--turf) 11%, transparent) 0%,
-        transparent 72%
-      ),
-      radial-gradient(
-        ellipse 48% 34% at 88% 10%,
-        color-mix(in srgb, var(--sakura) 7.5%, transparent) 0%,
-        transparent 70%
-      ),
-      radial-gradient(
-        ellipse 56% 32% at 52% 100%,
-        color-mix(in srgb, var(--gold) 6.5%, transparent) 0%,
-        transparent 74%
-      ),
-      radial-gradient(
-        color-mix(in srgb, var(--ink-muted) 9%, transparent) 1px,
-        transparent 1px
-      ),
-      repeating-linear-gradient(
-        -32deg,
-        transparent 0px,
-        transparent 34px,
-        color-mix(in srgb, var(--line) 22%, transparent) 34px,
-        color-mix(in srgb, var(--line) 22%, transparent) 35px,
-        transparent 35px,
-        transparent 70px,
-        color-mix(in srgb, var(--turf) 3.5%, transparent) 70px,
-        color-mix(in srgb, var(--turf) 3.5%, transparent) 80px
-      );
-    background-size:
-      100% 100%,
-      100% 100%,
-      100% 100%,
-      28px 28px,
-      auto;
-    background-attachment: fixed;
+      radial-gradient(ellipse 78% 34rem at 8% -9rem,
+        color-mix(in srgb, var(--theme-accent) var(--theme-glow), transparent), transparent 78%),
+      radial-gradient(ellipse 62% 30rem at 99% 6rem,
+        color-mix(in srgb, var(--theme-highlight) var(--theme-halo), transparent), transparent 78%),
+      repeating-linear-gradient(-32deg, transparent 0 43px,
+        color-mix(in srgb, var(--theme-accent) var(--theme-pattern), transparent) 43px 44px);
   }
 
-  html[data-theme='midnight'] .uma-app-canvas {
-    background-image:
-      radial-gradient(
-        ellipse 58% 38% at 14% 0%,
-        color-mix(in srgb, var(--sky) 12%, transparent) 0%,
-        transparent 72%
-      ),
-      radial-gradient(
-        ellipse 48% 34% at 88% 10%,
-        color-mix(in srgb, var(--turf) 7.5%, transparent) 0%,
-        transparent 70%
-      ),
-      radial-gradient(
-        ellipse 56% 32% at 52% 100%,
-        color-mix(in srgb, var(--sakura) 6.5%, transparent) 0%,
-        transparent 74%
-      ),
-      radial-gradient(
-        color-mix(in srgb, var(--ink-muted) 9%, transparent) 1px,
-        transparent 1px
-      ),
-      repeating-linear-gradient(
-        -32deg,
-        transparent 0px,
-        transparent 34px,
-        color-mix(in srgb, var(--line) 22%, transparent) 34px,
-        color-mix(in srgb, var(--line) 22%, transparent) 35px,
-        transparent 35px,
-        transparent 70px,
-        color-mix(in srgb, var(--sky) 3.5%, transparent) 70px,
-        color-mix(in srgb, var(--sky) 3.5%, transparent) 80px
-      );
+  html[data-theme='abyss'] .uma-app-ornaments {
+    display: none;
   }
 
-  html[data-theme='obsidian'] .uma-app-canvas {
-    background-image:
-      radial-gradient(
-        ellipse 58% 38% at 14% 0%,
-        color-mix(in srgb, var(--gold) 11%, transparent) 0%,
-        transparent 72%
-      ),
-      radial-gradient(
-        ellipse 48% 34% at 88% 10%,
-        color-mix(in srgb, var(--stat-stamina-text) 7.5%, transparent) 0%,
-        transparent 70%
-      ),
-      radial-gradient(
-        ellipse 56% 32% at 52% 100%,
-        color-mix(in srgb, var(--turf) 5.5%, transparent) 0%,
-        transparent 74%
-      ),
-      radial-gradient(
-        color-mix(in srgb, var(--ink-muted) 9%, transparent) 1px,
-        transparent 1px
-      ),
-      repeating-linear-gradient(
-        -32deg,
-        transparent 0px,
-        transparent 34px,
-        color-mix(in srgb, var(--line) 22%, transparent) 34px,
-        color-mix(in srgb, var(--line) 22%, transparent) 35px,
-        transparent 35px,
-        transparent 70px,
-        color-mix(in srgb, var(--gold) 3.5%, transparent) 70px,
-        color-mix(in srgb, var(--gold) 3.5%, transparent) 80px
-      );
+  .theme-track-line {
+    height: 3px;
+    background: linear-gradient(100deg, var(--theme-accent) 0 35%, var(--theme-highlight) 100%);
   }
 
-  html[data-theme='abyss'] .uma-app-canvas {
-    background-image:
-      radial-gradient(
-        ellipse 58% 38% at 14% 0%,
-        color-mix(in srgb, var(--sakura) 10%, transparent) 0%,
-        transparent 72%
-      ),
-      radial-gradient(
-        ellipse 48% 34% at 88% 10%,
-        color-mix(in srgb, var(--sky) 7.5%, transparent) 0%,
-        transparent 70%
-      ),
-      radial-gradient(
-        ellipse 56% 32% at 52% 100%,
-        color-mix(in srgb, var(--turf) 5.5%, transparent) 0%,
-        transparent 74%
-      ),
-      radial-gradient(
-        color-mix(in srgb, var(--ink-muted) 8.5%, transparent) 1px,
-        transparent 1px
-      ),
-      repeating-linear-gradient(
-        -32deg,
-        transparent 0px,
-        transparent 34px,
-        color-mix(in srgb, var(--line) 20%, transparent) 34px,
-        color-mix(in srgb, var(--line) 20%, transparent) 35px,
-        transparent 35px,
-        transparent 70px,
-        color-mix(in srgb, var(--sakura) 3.2%, transparent) 70px,
-        color-mix(in srgb, var(--sakura) 3.2%, transparent) 80px
-      );
+  html[data-theme='abyss'] .theme-track-line {
+    background: color-mix(in srgb, var(--theme-accent) 65%, var(--canvas));
+  }
+
+  .theme-nav-item[aria-current='page'] {
+    background-color: var(--theme-accent-bg);
+    color: var(--theme-accent);
+    border-color: var(--theme-accent);
+  }
+
+  .theme-nav-marker {
+    background-color: var(--theme-accent);
+  }
+
+  .theme-picker-panel {
+    inset-inline-end: -3rem;
+    width: min(18rem, calc(100vw - 1.5rem));
+    max-height: calc(100dvh - 4.5rem);
+    overflow-y: auto;
+  }
+
+  @media (min-width: 640px) {
+    .theme-picker-panel {
+      inset-inline-end: 0;
+    }
+  }
+
+  .theme-swatch {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 3px;
+    align-content: start;
+    padding: 5px;
+    width: 46px;
+    height: 34px;
+    border: 1px solid var(--line-strong);
+    background: var(--canvas);
+  }
+
+  .theme-swatch::before {
+    content: '';
+    grid-column: 1 / -1;
+    height: 3px;
+    border-radius: 3px;
+    background: linear-gradient(90deg, var(--theme-accent), var(--theme-highlight));
+  }
+
+  .theme-swatch > span {
+    height: 14px;
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    background: var(--surface);
+  }
+
+  .theme-swatch > span:last-child {
+    background: var(--raised);
   }
 
   .uma-bg-float {
@@ -554,7 +530,7 @@
 
   /* Cabeçalho limpo sem linhas horizontais com elevação sutil */
   .tracen-track-header {
-    background-color: color-mix(in srgb, var(--surface) 94%, transparent);
+    background-color: color-mix(in srgb, var(--surface) 97%, transparent);
     backdrop-filter: blur(10px);
     border-bottom: 1px solid var(--line);
     box-shadow: 0 4px 16px -4px rgba(0, 0, 0, 0.42);
@@ -805,37 +781,15 @@
     display: none;
   }
 
-  /* Contorno pixel art (stroke), sombreado limpo e saturação calibrada para combinar com carot/labs e os 4 temas */
   .uma-brand-carrot {
     image-rendering: pixelated;
-    filter: saturate(0.74) brightness(1.08) contrast(0.95) drop-shadow(1px 0 0 var(--canvas))
-      drop-shadow(-1px 0 0 var(--canvas)) drop-shadow(0 1px 0 var(--canvas))
-      drop-shadow(0 -1px 0 var(--canvas)) drop-shadow(0 3px 4px rgba(0, 0, 0, 0.5));
-  }
-
-  html[data-theme='midnight'] .uma-brand-carrot {
-    filter: saturate(0.72) brightness(1.09) contrast(0.94) hue-rotate(-3deg)
-      drop-shadow(1px 0 0 var(--canvas)) drop-shadow(-1px 0 0 var(--canvas))
-      drop-shadow(0 1px 0 var(--canvas)) drop-shadow(0 -1px 0 var(--canvas))
-      drop-shadow(0 3px 4px rgba(0, 0, 0, 0.5));
-  }
-
-  html[data-theme='obsidian'] .uma-brand-carrot {
-    filter: saturate(0.78) brightness(1.08) contrast(0.96)
-      drop-shadow(1px 0 0 var(--canvas)) drop-shadow(-1px 0 0 var(--canvas))
-      drop-shadow(0 1px 0 var(--canvas)) drop-shadow(0 -1px 0 var(--canvas))
-      drop-shadow(0 3px 4px rgba(0, 0, 0, 0.5));
-  }
-
-  html[data-theme='abyss'] .uma-brand-carrot {
-    filter: saturate(0.7) brightness(1.07) contrast(0.95) hue-rotate(-5deg)
-      drop-shadow(1px 0 0 var(--canvas)) drop-shadow(-1px 0 0 var(--canvas))
-      drop-shadow(0 1px 0 var(--canvas)) drop-shadow(0 -1px 0 var(--canvas))
-      drop-shadow(0 3px 4px rgba(0, 0, 0, 0.5));
+    filter: saturate(var(--brand-icon-saturation)) hue-rotate(var(--brand-icon-hue))
+      brightness(1.07) drop-shadow(1px 1px 0 var(--canvas))
+      drop-shadow(0 0 2px color-mix(in srgb, var(--brand-labs) 30%, transparent));
   }
 
   .uma-brand-wordmark {
-    filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.5));
+    overflow: visible;
   }
 }
 
@@ -868,4 +822,39 @@
 }
 ::-webkit-scrollbar-thumb:hover {
   background: var(--ink-muted);
+}
+
+/* The layout follows the bay's own width, not the page viewport. */
+.deck-bay-card {
+  container: deck-bay / inline-size;
+}
+
+.deck-bay-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.deck-bay-actions {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-columns: auto minmax(0, 1fr);
+}
+
+.deck-bay-swap {
+  grid-column: 2;
+}
+
+.deck-bay-actions > .deck-bay-swap:only-child {
+  grid-column: 1 / -1;
+}
+
+@container deck-bay (min-width: 18rem) {
+  .deck-bay-header {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+
+  .deck-bay-actions {
+    grid-column: auto;
+  }
 }

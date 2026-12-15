@@ -312,6 +312,7 @@ export function recommendSkillsForBuild({
   goalMode = 'career',
   targetStamina = null,
   opponentContext = null,
+  includeAllCandidates = false,
 }) {
   const surface =
     surfaceOverride ||
@@ -360,10 +361,11 @@ export function recommendSkillsForBuild({
     const mergedCardSources = Array.from(
       new Set([...(existing.cardSources || []), ...normalizedEntry.cardSources])
     );
-    if (
-      normalizedEntry.fitScore > existing.fitScore ||
-      (normalizedEntry.unlocked && !existing.unlocked)
-    ) {
+    const legacyWins = normalizedEntry.fitScore > existing.fitScore ||
+      (normalizedEntry.unlocked && !existing.unlocked);
+    const incomingWins = includeAllCandidates && normalizedEntry.unlocked !== existing.unlocked
+      ? normalizedEntry.unlocked : legacyWins;
+    if (incomingWins) {
       collected.set(entry.skillName, {
         ...normalizedEntry,
         sources: mergedSources,
@@ -400,6 +402,7 @@ export function recommendSkillsForBuild({
       fitScore: 120,
       priorityRank: 'S',
       sourceType: 'unique',
+      acquisition: 'unique',
       sources: ['Skill Única da Uma'],
       unlocked: true,
       reason: `Habilidade assinatura de ${uma.name}; sempre ativa sem custo extra na build.`,
@@ -437,7 +440,7 @@ export function recommendSkillsForBuild({
           opponentContext,
         })
       : null;
-    const bestFit = evoFit || fit;
+    const bestFit = includeAllCandidates ? (fit || evoFit) : (evoFit || fit);
     if (!bestFit) return;
 
     const unlocked = potentialLevel >= sk.potentialLevel;
@@ -458,6 +461,8 @@ export function recommendSkillsForBuild({
       evolvedSkills: matchedEvos,
       fitScore: adjustedScore,
       sourceType: 'awakening',
+      acquisition: unlocked ? 'awakening' : 'locked',
+      partialDistance: bestFit.isPartialDistance || (includeAllCandidates && !fit && Boolean(evoFit)),
       potentialRequired: sk.potentialLevel,
       sources: [`Awakening Lv${sk.potentialLevel}`],
       unlocked,
@@ -485,6 +490,8 @@ export function recommendSkillsForBuild({
       groupId: fit.groupId || null,
       fitScore: fit.fitScore + 2,
       sourceType: 'innate',
+      acquisition: 'innate',
+      partialDistance: fit.isPartialDistance,
       sources: ['Nativa da Uma'],
       unlocked: true,
       reason: withGoalNote(fit),
@@ -517,6 +524,8 @@ export function recommendSkillsForBuild({
         groupId: fit.groupId || null,
         fitScore: fit.fitScore + (deckItem.isRental ? 2 : 0),
         sourceType: 'card',
+        acquisition: 'hint',
+        partialDistance: fit.isPartialDistance,
         sources: [card.name],
         unlocked: true,
         reason: withGoalNote(fit),
@@ -549,6 +558,8 @@ export function recommendSkillsForBuild({
         groupId: fit.groupId || null,
         fitScore: expectedGoldScore,
         sourceType: 'card',
+        acquisition: goldStatus === 'guaranteed' ? 'event' : goldStatus.startsWith('rng_') ? 'rng' : 'unknownEvent',
+        partialDistance: fit.isPartialDistance,
         sources: [card.name],
         unlocked: true,
         reason: `${withGoalNote(fit)}${goldNote}`,
@@ -641,7 +652,7 @@ export function recommendSkillsForBuild({
   }
 
   return {
-    prioritySkills: finalSkills,
+    prioritySkills: includeAllCandidates ? ranked : finalSkills,
     inheritanceTips: inheritanceTips.slice(0, 3),
   };
 }

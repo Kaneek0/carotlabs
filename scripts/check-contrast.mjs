@@ -27,7 +27,7 @@ function hexToRgb(hex) {
 
 function relativeLuminance(hex) {
   const [r, g, b] = hexToRgb(hex).map((c) =>
-    c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4)
+    c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4)
   );
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
@@ -43,15 +43,15 @@ function contrastRatio(fg, bg) {
 const tracen = extractVarsFromBlock(/:root,[\s\S]*?\{([\s\S]*?)\n\s*\}/);
 const midnight = {
   ...tracen,
-  ...extractVarsFromBlock(/html\[data-theme='midnight'\]\s*\{([\s\S]*?)\n\s*\}/),
+  ...extractVarsFromBlock(/\[data-theme='midnight'\]\s*\{([\s\S]*?)\n\s*\}/),
 };
 const obsidian = {
   ...tracen,
-  ...extractVarsFromBlock(/html\[data-theme='obsidian'\]\s*\{([\s\S]*?)\n\s*\}/),
+  ...extractVarsFromBlock(/\[data-theme='obsidian'\]\s*\{([\s\S]*?)\n\s*\}/),
 };
 const abyss = {
   ...tracen,
-  ...extractVarsFromBlock(/html\[data-theme='abyss'\]\s*\{([\s\S]*?)\n\s*\}/),
+  ...extractVarsFromBlock(/\[data-theme='abyss'\]\s*\{([\s\S]*?)\n\s*\}/),
 };
 
 const SCENARIO_IDS = [
@@ -70,6 +70,13 @@ for (const id of SCENARIO_IDS) {
 }
 
 const BASE_PAIRS = [
+  ['logotipo carot sobre superfície', '--brand-carot', '--surface'],
+  ['logotipo labs sobre superfície', '--brand-labs', '--surface'],
+  ['logotipo carot sobre canvas', '--brand-carot', '--canvas'],
+  ['logotipo labs sobre canvas', '--brand-labs', '--canvas'],
+  ['acento de navegação sobre realce', '--theme-accent', '--theme-accent-bg'],
+  ['acento de navegação sobre superfície', '--theme-accent', '--surface'],
+  ['acento de controle sobre painel', '--theme-accent', '--raised'],
   ['ink sobre canvas', '--ink', '--canvas'],
   ['ink sobre surface', '--ink', '--surface'],
   ['ink sobre subsurface', '--ink', '--subsurface'],
@@ -124,6 +131,8 @@ const BASE_PAIRS = [
 ];
 
 const GRAPHICAL_PAIRS = [
+  ['foco de teclado sobre superfície', '--theme-accent', '--surface'],
+  ['foco de teclado sobre painel', '--theme-accent', '--raised'],
   ['segmento speed sobre surface (barra)', '--stat-speed-text', '--surface'],
   ['segmento stamina sobre surface (barra)', '--stat-stamina-text', '--surface'],
   ['segmento power sobre surface (barra)', '--stat-power-text', '--surface'],

@@ -19,6 +19,7 @@ import { formatUncapLabel, getSupportCardLevel } from '../gameVisualHelpers';
 import { evaluateCardGoldSkillsForBuild } from '../../engine/SkillRecommender';
 import { cardConflictsWithUsedChars, markCardCharsUsed } from '../../engine/cardScoring';
 import SectionDrawer from '../SectionDrawer';
+import { matchMetaDeckSlots } from '../../engine/metaCompare';
 import { Button, Panel, Pennant, formatStatLabel } from '../ui';
 
 const SWAP_TYPE_FILTERS = [
@@ -765,9 +766,9 @@ export default function BuildDeckWorkspace({
           return (
             <React.Fragment key={`slot-${bayNum}`}>
               <div
-                className={`relative p-3.5 rounded-card flex flex-col gap-2.5 transition-colors ${
+                className={`deck-bay-card relative min-w-0 p-3.5 rounded-card flex flex-col gap-2.5 transition-colors ${
                   isSwapOpen
-                    ? 'bg-surface border-2 border-turf shadow-paper'
+                    ? 'bg-surface border border-b-[3px] border-turf ring-1 ring-inset ring-turf shadow-paper'
                     : item.isRental
                       ? 'bg-surface border border-b-[3px] border-sakura/60 shadow-paper-pressed'
                       : item.isSwapped
@@ -776,7 +777,7 @@ export default function BuildDeckWorkspace({
                 }`}
               >
                 {/* Cabeçalho de Baia de Largada com número de peito circular */}
-                <div className="flex items-center justify-between gap-1.5 min-h-[28px] text-2xs font-bold border-b border-line pb-2">
+                <div className="deck-bay-header items-center gap-x-1.5 gap-y-1.5 text-2xs font-bold border-b border-line pb-2">
                   <span className="text-ink-secondary flex items-center gap-1.5 shrink-0">
                     <span
                       aria-label={`Baia ${bayNum}`}
@@ -797,33 +798,33 @@ export default function BuildDeckWorkspace({
                     </span>
                   </span>
 
-                  <div className="flex items-center gap-1 shrink-0 ml-auto">
-                    {item.isRental ? (
-                      <span
-                        title={`Carta de Empréstimo · MLB Lv${getSupportCardLevel(cardMaster?.rarity || 'SSR', 4, null).level}`}
-                        className="px-1.5 py-0.5 rounded-chip bg-sakura-bg text-sakura font-mono font-extrabold whitespace-nowrap"
-                      >
-                        EMPRÉSTIMO
-                      </span>
-                    ) : (
-                      <span
-                        title="Limit Break e Nível do seu inventário"
-                        className={`px-1.5 py-0.5 rounded-chip font-mono font-extrabold whitespace-nowrap ${
-                          item.uncapLevel === 4
-                            ? 'bg-gold-bg text-gold-text'
-                            : 'bg-sky-bg text-sky'
-                        }`}
-                      >
-                        {(() => {
-                          const { level } = getSupportCardLevel(
-                            cardMaster?.rarity || 'SR',
-                            item.uncapLevel,
-                            item.cardLevel
-                          );
-                          return `${formatUncapLabel(item.uncapLevel)} Lv${level}`;
-                        })()}
-                      </span>
-                    )}
+                  {item.isRental ? (
+                    <span
+                      title={`Carta de Empréstimo · MLB Lv${getSupportCardLevel(cardMaster?.rarity || 'SSR', 4, null).level}`}
+                      className="px-1.5 py-0.5 rounded-chip bg-sakura-bg text-sakura font-mono font-extrabold whitespace-nowrap"
+                    >
+                      EMPRÉSTIMO
+                    </span>
+                  ) : (
+                    <span
+                      title="Limit Break e Nível do seu inventário"
+                      className={`px-1.5 py-0.5 rounded-chip font-mono font-extrabold whitespace-nowrap ${
+                        item.uncapLevel === 4
+                          ? 'bg-gold-bg text-gold-text'
+                          : 'bg-sky-bg text-sky'
+                      }`}
+                    >
+                      {(() => {
+                        const { level } = getSupportCardLevel(
+                          cardMaster?.rarity || 'SR',
+                          item.uncapLevel,
+                          item.cardLevel
+                        );
+                        return `${formatUncapLabel(item.uncapLevel)} Lv${level}`;
+                      })()}
+                    </span>
+                  )}
+                  <div className="deck-bay-actions min-h-[40px] sm:min-h-[28px] min-w-0 items-stretch gap-1.5">
                     {(item.isSwapped || isManualMode) && (
                       <button
                         type="button"
@@ -834,7 +835,7 @@ export default function BuildDeckWorkspace({
                             ? `Remover carta da Baia ${bayNum}`
                             : `Voltar carta original na Baia ${bayNum}`
                         }
-                        className="min-h-[36px] min-w-[36px] sm:min-h-0 sm:min-w-0 p-1.5 sm:p-1 rounded-chip bg-surface border border-line text-sky hover:border-sky inline-flex items-center justify-center"
+                        className="w-10 sm:w-7 rounded-pill bg-surface border border-line text-sky hover:border-sky inline-flex items-center justify-center"
                       >
                         {isManualMode ? <X className="w-3 h-3" /> : <RotateCcw className="w-3 h-3" />}
                       </button>
@@ -859,7 +860,7 @@ export default function BuildDeckWorkspace({
                             setExpandedSwapSlot(srcIdx);
                           }
                         }}
-                        className={`min-h-[40px] sm:min-h-0 px-2.5 sm:px-2.5 py-1.5 sm:py-0.5 rounded-pill border flex items-center gap-1 transition-colors ${
+                        className={`deck-bay-swap px-2.5 min-w-0 rounded-pill border flex items-center justify-center gap-1 whitespace-nowrap transition-colors ${
                           isSwapOpen
                             ? 'bg-turf-bg border-turf text-turf font-extrabold'
                             : 'bg-surface border-line-strong text-ink hover:border-turf'
@@ -1017,11 +1018,6 @@ export default function BuildDeckWorkspace({
           .filter(([stat, gain]) => Number(gain) >= 10 && (statCounts[stat] || 0) > 0)
           .map(([stat, gain]) => `+${gain}% ${formatStatLabel(stat)}`);
 
-        const metaPct =
-          metaReferenceDeck?.deckScore > 0
-            ? Math.round((displayedDeckScore / metaReferenceDeck.deckScore) * 100)
-            : null;
-
         const strengths = [];
         if (hasLinkCard && linkCardName) {
           strengths.push(
@@ -1058,11 +1054,6 @@ export default function BuildDeckWorkspace({
         if (coveredRoles.length > 0) {
           strengths.push(
             `Cobre os papéis essenciais da corrida: ${coveredRoles.join(', ')}.`
-          );
-        }
-        if (metaPct !== null && metaPct >= 85) {
-          strengths.push(
-            `Forte aderência ao meta Global: atinge ${metaPct}% da pontuação do deck de referência MLB.`
           );
         }
 
@@ -1194,117 +1185,68 @@ export default function BuildDeckWorkspace({
           variant="inline"
           defaultOpen={false}
           icon={<Trophy className="w-4 h-4 text-gold-text" />}
-          title={`Referência do Meta & Lacunas (${metaComparison?.sourceLabel || metaReferenceDeck.sourceLabel || 'Referência ideal do app'})`}
-          subtitle="6 slots MLB de referência, o que você já possui no inventário e papéis/skills em falta"
-          summary={`${metaReferenceDeck.ratioSummary} · ${metaReferenceDeck.deckScore} pts · ${metaReferenceDeck.ownedCount}/6 no inventário`}
+          title="Meta × Seu deck"
+          subtitle="Compare a referência com as cartas que formam o seu deck atual."
+          summary={metaReferenceDeck.sourceLabel}
           accentClass="text-gold-text"
         >
-          <div className="space-y-3">
-            <Panel
-              variant="subpanel"
-              className="px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs"
-            >
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="font-black text-gold-text">
-                  {(metaComparison?.sourceLabel || metaReferenceDeck.sourceLabel || 'REFERÊNCIA IDEAL DO APP').toUpperCase()}
-                </span>
-                <span aria-hidden="true">·</span>
-                <span className="font-bold text-ink">{metaReferenceDeck.title}</span>
-                <span className="text-ink-secondary">({metaReferenceDeck.ratioSummary})</span>
-              </div>
-              <div className="flex flex-wrap items-center gap-3 font-bold font-mono tabular-nums">
-                <span className="text-gold-text">Meta: {metaReferenceDeck.deckScore} pts</span>
-                {hasAnyCardInDeck && (
-                  <span className="text-turf">
-                    Seu Deck: {displayedDeckScore} pts (
-                    {metaReferenceDeck.deckScore > 0
-                      ? Math.round((displayedDeckScore / metaReferenceDeck.deckScore) * 100)
-                      : 100}
-                    % da ref.)
-                  </span>
-                )}
-              </div>
+          <div className="space-y-3" data-testid="meta-deck-comparison">
+            <Panel variant="subpanel" className="px-3.5 py-2.5 space-y-1 text-xs">
+              <div className="font-black text-gold-text">{metaReferenceDeck.sourceLabel}</div>
+              <div className="font-bold text-ink">{metaReferenceDeck.title}</div>
+              <div className="text-ink-secondary">{metaReferenceDeck.ratioSummary}</div>
+              {metaReferenceDeck.source && (
+                <div className="text-ink-secondary">
+                  {metaReferenceDeck.source}
+                  {metaReferenceDeck.updatedAt ? ' · ' + metaReferenceDeck.updatedAt.split('-').reverse().join('/') : ''}
+                </div>
+              )}
+              {hasAnyCardInDeck && metaComparison && (
+                <div className="text-turf font-bold">
+                  {metaComparison.matchedKeyCards.length}/{metaReferenceDeck.cards.length} cartas da referência ·{' '}
+                  {metaComparison.matchedKeySkills.length} skills de referência presentes
+                </div>
+              )}
             </Panel>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
-              {metaReferenceDeck.cards.map((metaItem, idx) => {
-                const cardMaster = metaItem.master || repo.getSupportCard(metaItem.cardId);
-                const owned = metaItem.ownedInstance;
-                const ownedLbLabel = owned
-                  ? owned.uncapLevel === 4
-                    ? 'MLB'
-                    : `${owned.uncapLevel}LB`
-                  : null;
-                const cardStats = metaItem.cardStats || cardMaster?.effectsByLB?.['4'] || {};
-
-                return (
-                  <div
-                    key={`meta-${idx}-${metaItem.cardId}`}
-                    className={`p-3 rounded-card border flex flex-col gap-2 ${
-                      owned ? 'bg-turf-bg border-turf' : 'bg-gold-bg border-gold-solid'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-1 text-2xs font-bold">
-                      <span className="text-ink-muted flex items-center gap-1">
-                        <span>META {idx + 1}</span>
-                        {metaItem.isScenarioLink && (
-                          <span className="text-gold-text font-black">· LINK</span>
-                        )}
-                      </span>
-                      {owned ? (
-                        <span className="text-turf font-black">
-                          Você possui ({ownedLbLabel})
-                        </span>
-                      ) : (
-                        <span className="text-gold-text font-black">
-                          Não possui · Empréstimo
-                        </span>
-                      )}
-                    </div>
-
-                    <div className="flex gap-3 items-center">
-                      <SupportCardThumb master={cardMaster} size="sm" uncapLevel={4} />
-                      <div className="min-w-0 flex-1">
-                        {cardMaster?.title && (
-                          <div className="text-2xs text-sakura font-semibold truncate">
-                            [{cardMaster.title}]
-                          </div>
-                        )}
-                        <div className="font-extrabold text-sm text-ink truncate">
-                          {cardMaster?.name || metaItem.cardId}
-                        </div>
-                        <div className="text-2xs text-ink-secondary mt-0.5 flex items-center justify-between gap-1.5">
-                          <span className="flex items-center gap-1.5 min-w-0">
-                            {cardMaster?.cardType && (
-                              <SupportTypeIcon type={cardMaster.cardType} size="2xs" />
-                            )}
-                            <span className="break-words">
-                              {formatStatLabel(cardMaster?.cardType)} · {cardMaster?.rarity} MLB
-                            </span>
-                          </span>
-                          {metaItem.trainingScore > 0 && (
-                            <span className="text-2xs font-black text-gold-text tabular-nums shrink-0">
-                              {metaItem.trainingScore} pts
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-
-                    {renderCardGoldLine(cardMaster, metaItem.goldSummary)}
-
-                    <SupportCardStatsStrip
-                      master={cardMaster}
-                      stats={cardStats}
-                      uncapLevel={4}
-                      variant="chips"
-                      className="pt-1.5 border-t border-line mt-auto"
-                    />
-                  </div>
-                );
-              })}
+            <div className="grid grid-cols-2 gap-2 text-xs font-extrabold text-ink">
+              <h4>Deck de referência</h4>
+              <h4>Seu deck atual</h4>
             </div>
-
+            {matchMetaDeckSlots(metaReferenceDeck.cards, sixDeckSlots.map((card) => ({
+              ...card, master: card.master || (card.cardId ? repo.getSupportCard(card.cardId) : null),
+            }))).map(({ reference, player, match }) => {
+              const refMaster = reference.master || repo.getSupportCard(reference.cardId);
+              const playerMaster = player && (player.master || repo.getSupportCard(player.cardId));
+              return (
+                <div key={reference.cardId} className="grid grid-cols-2 gap-2">
+                  <div className="min-w-0 p-2 rounded-card border border-line bg-subsurface space-y-1">
+                    <SupportCardThumb master={refMaster} size="xs" uncapLevel={4} />
+                    <div className="text-xs font-extrabold text-ink break-words">{refMaster?.name || reference.cardId}</div>
+                    <div className="text-2xs text-ink-secondary break-words">
+                      {formatStatLabel(refMaster?.cardType)} · MLB{reference.isScenarioLink ? ' · Link' : ''}
+                    </div>
+                    <div className="text-2xs text-ink-secondary">
+                      {reference.ownedInstance ? 'No seu inventário: ' + formatUncapLabel(reference.ownedInstance.uncapLevel) : 'Fora do inventário'}
+                    </div>
+                  </div>
+                  <div className="min-w-0 p-2 rounded-card border border-line bg-subsurface space-y-1">
+                    {player ? (
+                      <>
+                        <SupportCardThumb master={playerMaster} size="xs" uncapLevel={player.uncapLevel} cardLevel={player.cardLevel} />
+                        <div className="text-xs font-extrabold text-ink break-words">{playerMaster?.name || player.cardId}</div>
+                        <div className="text-2xs text-ink-secondary break-words">
+                          {formatStatLabel(playerMaster?.cardType)} · {formatUncapLabel(player.uncapLevel)}{' '}
+                          {player.cardLevel != null ? '· Nv. ' + player.cardLevel : ''}
+                        </div>
+                        <div className="text-2xs font-bold text-turf break-words">
+                          {player.isRental ? 'Empréstimo' : 'Inventário'} · {match === 'exact' ? 'Mesma carta' : match === 'type' ? 'Mesmo tipo' : 'Outro tipo'}
+                        </div>
+                      </>
+                    ) : <div className="text-2xs text-ink-secondary">Sem carta para este slot</div>}
+                  </div>
+                </div>
+              );
+            })}
             {hasAnyCardInDeck &&
               (metaComparison?.missingRoles?.length > 0 ||
                 metaComparison?.missingKeySkills?.length > 0) && (

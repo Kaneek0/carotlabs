@@ -4,7 +4,7 @@ export function UmaBackgroundShapes() {
   return (
     <div
       aria-hidden="true"
-      className="fixed inset-0 pointer-events-none select-none overflow-hidden z-0"
+      className="uma-app-ornaments fixed inset-0 pointer-events-none select-none overflow-hidden z-0"
     >
       {/* Topo esquerdo: arcos concêntricos de pista + estrelas Tracen */}
       <svg
@@ -16,7 +16,7 @@ export function UmaBackgroundShapes() {
           cx="110"
           cy="110"
           r="180"
-          stroke="var(--turf)"
+          stroke="var(--theme-accent)"
           strokeOpacity="0.12"
           strokeWidth="1.5"
         />
@@ -24,7 +24,7 @@ export function UmaBackgroundShapes() {
           cx="110"
           cy="110"
           r="142"
-          stroke="var(--turf)"
+          stroke="var(--theme-accent)"
           strokeOpacity="0.1"
           strokeWidth="1"
           strokeDasharray="8 10"
@@ -33,20 +33,20 @@ export function UmaBackgroundShapes() {
           cx="110"
           cy="110"
           r="98"
-          stroke="var(--sky)"
+          stroke="var(--theme-highlight)"
           strokeOpacity="0.09"
           strokeWidth="1"
         />
         {/* Estrela de 4 pontas (brilho de corrida) */}
         <path
           d="M278 118l4 13 13 4-13 4-4 13-4-13-13-4 13-4 4-13z"
-          fill="var(--gold)"
+          fill="var(--theme-highlight)"
           fillOpacity="0.22"
           className="uma-bg-float"
         />
         <path
           d="M226 232l2.5 8 8 2.5-8 2.5-2.5 8-2.5-8-8-2.5 8-2.5 2.5-8z"
-          fill="var(--turf)"
+          fill="var(--theme-accent)"
           fillOpacity="0.2"
         />
       </svg>
@@ -65,7 +65,7 @@ export function UmaBackgroundShapes() {
           height="112"
           rx="14"
           transform="rotate(45 286 102)"
-          stroke="var(--sakura)"
+          stroke="var(--theme-accent)"
           strokeOpacity="0.14"
           strokeWidth="1.5"
         />
@@ -77,16 +77,16 @@ export function UmaBackgroundShapes() {
           height="68"
           rx="10"
           transform="rotate(45 286 102)"
-          fill="var(--sakura)"
+          fill="var(--theme-accent)"
           fillOpacity="0.05"
-          stroke="var(--sky)"
+          stroke="var(--theme-highlight)"
           strokeOpacity="0.12"
           strokeWidth="1"
         />
         {/* Chevrons de corrida estilo menu Umamusume */}
         <path
           d="M96 92l18 18-18 18M118 92l18 18-18 18M140 92l18 18-18 18"
-          stroke="var(--sky)"
+          stroke="var(--theme-highlight)"
           strokeOpacity="0.16"
           strokeWidth="2.5"
           strokeLinecap="round"
@@ -94,7 +94,7 @@ export function UmaBackgroundShapes() {
         />
         <path
           d="M198 228l3.5 11 11 3.5-11 3.5-3.5 11-3.5-11-11-3.5 11-3.5 3.5-11z"
-          fill="var(--sakura)"
+          fill="var(--theme-accent)"
           fillOpacity="0.22"
           className="uma-bg-float-slow"
         />
@@ -113,7 +113,7 @@ export function UmaBackgroundShapes() {
           height="74"
           rx="10"
           transform="rotate(45 83 105)"
-          stroke="var(--gold)"
+          stroke="var(--theme-highlight)"
           strokeOpacity="0.13"
           strokeWidth="1.4"
         />
@@ -124,11 +124,11 @@ export function UmaBackgroundShapes() {
           height="42"
           rx="6"
           transform="rotate(45 83 105)"
-          fill="var(--gold)"
+          fill="var(--theme-highlight)"
           fillOpacity="0.045"
         />
-        <circle cx="148" cy="186" r="4" fill="var(--turf)" fillOpacity="0.18" />
-        <circle cx="164" cy="172" r="2.5" fill="var(--sakura)" fillOpacity="0.2" />
+        <circle cx="148" cy="186" r="4" fill="var(--theme-accent)" fillOpacity="0.18" />
+        <circle cx="164" cy="172" r="2.5" fill="var(--theme-accent)" fillOpacity="0.2" />
       </svg>
 
       {/* Base direita: arco de pista + cluster de losangos e estrela dourada */}
@@ -141,7 +141,7 @@ export function UmaBackgroundShapes() {
           cx="350"
           cy="280"
           r="210"
-          stroke="var(--gold)"
+          stroke="var(--theme-highlight)"
           strokeOpacity="0.11"
           strokeWidth="1.5"
         />
@@ -149,7 +149,7 @@ export function UmaBackgroundShapes() {
           cx="350"
           cy="280"
           r="164"
-          stroke="var(--turf)"
+          stroke="var(--theme-accent)"
           strokeOpacity="0.1"
           strokeWidth="1.2"
           strokeDasharray="6 10"
@@ -161,13 +161,13 @@ export function UmaBackgroundShapes() {
           height="54"
           rx="8"
           transform="rotate(45 175 195)"
-          stroke="var(--turf)"
+          stroke="var(--theme-accent)"
           strokeOpacity="0.15"
           strokeWidth="1.4"
         />
         <path
           d="M236 128l4 12 12 4-12 4-4 12-4-12-12-4 12-4 4-12z"
-          fill="var(--gold)"
+          fill="var(--theme-highlight)"
           fillOpacity="0.22"
           className="uma-bg-float"
         />

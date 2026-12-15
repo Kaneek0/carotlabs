@@ -8,7 +8,7 @@ import React, {
   useRef,
   useCallback,
 } from 'react';
-import { X, Info, Palette, ChevronDown, Check } from 'lucide-react';
+import { X, Info } from 'lucide-react';
 
 import {
   analyzeUmaForRace,
@@ -17,7 +17,8 @@ import {
   compareTwoSkills,
 } from '../engine/SkillRecommender';
 import { useRepository } from '../hooks/useRepository';
-import { useTheme, THEME_META } from '../hooks/useTheme';
+import { useTheme } from '../hooks/useTheme';
+import ThemePicker from './ThemePicker';
 import { useArenaOverrides } from '../hooks/useArenaOverrides';
 import { useInventory } from '../hooks/useInventory';
 import { useTeamTrialsOptimizer } from '../hooks/useTeamTrialsOptimizer';
@@ -164,29 +165,7 @@ const NAV_ITEMS = [
 
 export default function AppUI() {
   const [statusBanner, setStatusBanner] = useState(null);
-  const { themeMode, themeMeta, setThemeMode } = useTheme();
-  const [isThemeMenuOpen, setIsThemeMenuOpen] = useState(false);
-  const themeMenuRef = useRef(null);
-
-  useEffect(() => {
-    if (!isThemeMenuOpen) return undefined;
-    const handlePointerDown = (event) => {
-      if (themeMenuRef.current && !themeMenuRef.current.contains(event.target)) {
-        setIsThemeMenuOpen(false);
-      }
-    };
-    const handleKeyDown = (event) => {
-      if (event.key === 'Escape') {
-        setIsThemeMenuOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handlePointerDown);
-    document.addEventListener('keydown', handleKeyDown);
-    return () => {
-      document.removeEventListener('mousedown', handlePointerDown);
-      document.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [isThemeMenuOpen]);
+  const { themeMode, setThemeMode } = useTheme();
   const { repo, engine, isRepoReady, isSyncing, dbMeta, refreshMeta, handleSyncRemote } =
     useRepository({ onStatus: setStatusBanner });
   const {
@@ -393,7 +372,7 @@ export default function AppUI() {
       <div className="min-h-screen uma-app-canvas text-ink flex flex-col font-sans">
         <h1 className="sr-only">CarotLabs — Otimizador de Builds para Uma Musume</h1>
         <header className="sticky top-0 z-40 tracen-track-header">
-          <div aria-hidden="true" className="h-1 w-full bg-turf-solid" />
+          <div aria-hidden="true" className="theme-track-line" />
           <div className="max-w-7xl mx-auto px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-4">
             <CarotLabsLogo size="md" />
             <div className="hidden lg:flex items-center gap-2">
@@ -438,12 +417,13 @@ export default function AppUI() {
     <div className="min-h-screen uma-app-canvas text-ink flex flex-col font-sans relative">
       <UmaBackgroundShapes />
       <header className="sticky top-0 z-40 tracen-track-header">
-        <div aria-hidden="true" className="h-1 w-full bg-turf-solid" />
+        <div aria-hidden="true" className="theme-track-line" />
         <div className="max-w-7xl mx-auto px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-4 lg:gap-8">
           <button
             type="button"
             onClick={() => setActiveTab('inventory')}
-            className="min-h-[40px] flex items-center shrink-0 text-left group rounded-control"
+            aria-label="CarotLabs: voltar ao inventário"
+            className="min-h-[40px] flex items-center shrink-0 text-left rounded-control"
           >
             <CarotLabsLogo size="md" />
           </button>
@@ -461,20 +441,20 @@ export default function AppUI() {
                   type="button"
                   aria-current={active ? 'page' : undefined}
                   onClick={() => setActiveTab(tab.id)}
-                  className={`relative h-full px-3.5 flex items-center gap-2 text-ui font-bold whitespace-nowrap shrink-0 transition-colors ${
+                  className={`theme-nav-item relative h-full px-3.5 flex items-center gap-2 text-ui font-bold whitespace-nowrap shrink-0 transition-colors ${
                     active
-                      ? 'bg-surface text-turf'
+                      ? ''
                       : 'text-ink-secondary hover:text-ink hover:bg-subsurface'
                   }`}
                 >
                   <Icon
                     className={`w-4 h-4 shrink-0 ${
-                      active ? 'text-turf' : 'text-ink-muted'
+                      active ? '' : 'text-ink-muted'
                     }`}
                   />
                   <span>{tab.label}</span>
                   {active && (
-                    <span className="absolute inset-x-0 bottom-0 h-[3px] bg-turf-solid" />
+                    <span className="theme-nav-marker absolute inset-x-0 bottom-0 h-[3px]" />
                   )}
                 </button>
               );
@@ -482,79 +462,7 @@ export default function AppUI() {
           </nav>
 
           <div className="flex items-center gap-2 shrink-0">
-            <div ref={themeMenuRef} className="relative">
-              <button
-                type="button"
-                aria-haspopup="menu"
-                aria-expanded={isThemeMenuOpen}
-                aria-label={`Tema escuro atual: ${themeMeta.label}. Clique para escolher outro tema`}
-                title={`Tema: ${themeMeta.label}`}
-                onClick={() => setIsThemeMenuOpen((prev) => !prev)}
-                className="min-h-[40px] min-w-[40px] sm:min-h-0 sm:min-w-0 sm:h-9 px-3 rounded-pill bg-surface border border-line-strong text-ink hover:bg-subsurface inline-flex items-center justify-center gap-1.5 text-xs font-bold whitespace-nowrap shrink-0 transition-colors"
-              >
-                <Palette className="w-4 h-4 text-turf shrink-0" />
-                <span className="hidden sm:inline">{themeMeta.shortLabel}</span>
-                <ChevronDown
-                  className={`w-3.5 h-3.5 text-ink-muted shrink-0 transition-transform duration-150 ${
-                    isThemeMenuOpen ? 'rotate-180' : ''
-                  }`}
-                />
-              </button>
-
-              {isThemeMenuOpen && (
-                <div
-                  role="menu"
-                  aria-label="Escolher tema escuro"
-                  className="absolute right-0 mt-2 w-60 rounded-card bg-raised border border-line-strong p-1.5 z-50 space-y-1 tracen-menu-pop"
-                >
-                  <div className="px-2.5 py-1 text-2xs font-bold uppercase tracking-wider text-ink-muted">
-                    Temas Escuros
-                  </div>
-                  {[
-                    { id: 'tracen', dotClass: 'bg-turf-solid' },
-                    { id: 'midnight', dotClass: 'bg-sky-solid' },
-                    { id: 'obsidian', dotClass: 'bg-gold-solid' },
-                    { id: 'abyss', dotClass: 'bg-sakura-solid' },
-                  ].map((opt) => {
-                    const meta = THEME_META[opt.id];
-                    const active = themeMode === opt.id;
-                    return (
-                      <button
-                        key={opt.id}
-                        type="button"
-                        role="menuitemradio"
-                        aria-checked={active}
-                        onClick={() => {
-                          setThemeMode(opt.id);
-                          setIsThemeMenuOpen(false);
-                        }}
-                        className={`w-full px-2.5 py-2 rounded-control text-left flex items-center justify-between gap-2 transition-colors ${
-                          active
-                            ? 'bg-surface text-ink border border-line-strong'
-                            : 'text-ink-secondary hover:bg-surface/70 hover:text-ink border border-transparent'
-                        }`}
-                      >
-                        <span className="flex items-center gap-2.5 min-w-0">
-                          <span
-                            aria-hidden="true"
-                            className={`w-3 h-3 rounded-pill shrink-0 ${opt.dotClass}`}
-                          />
-                          <span className="min-w-0">
-                            <span className="block text-xs font-extrabold text-ink leading-tight">
-                              {meta.label}
-                            </span>
-                            <span className="block text-2xs text-ink-muted leading-tight mt-0.5">
-                              {meta.description}
-                            </span>
-                          </span>
-                        </span>
-                        {active && <Check className="w-4 h-4 text-turf shrink-0" />}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
+            <ThemePicker themeMode={themeMode} onSelect={setThemeMode} />
 
             <button
               type="button"
@@ -591,9 +499,9 @@ export default function AppUI() {
                   type="button"
                   aria-current={active ? 'page' : undefined}
                   onClick={() => setActiveTab(tab.id)}
-                  className={`min-h-[44px] sm:min-h-[40px] px-1 sm:px-2.5 py-1.5 rounded-control text-2xs sm:text-xs font-bold flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 transition-colors border-b-[3px] min-w-0 ${
+                  className={`theme-nav-item min-h-[44px] sm:min-h-[40px] px-1 sm:px-2.5 py-1.5 rounded-control text-2xs sm:text-xs font-bold flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 transition-colors border-b-[3px] min-w-0 ${
                     active
-                      ? 'bg-surface text-turf border-turf-solid'
+                      ? ''
                       : 'bg-transparent text-ink-secondary border-transparent hover:text-ink hover:bg-surface'
                   }`}
                 >

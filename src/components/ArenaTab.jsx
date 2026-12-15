@@ -1,9 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { RotateCcw, Sparkles, Zap } from 'lucide-react';
-import { Panel, Button, ProgressTrack, Select, Tabs } from './ui';
+import { RotateCcw, Zap } from 'lucide-react';
+import { Panel, Button, Select, Tabs } from './ui';
 import ArenaLineupSection from './arena/ArenaLineupSection';
 import ArenaSelectedGuide from './arena/ArenaSelectedGuide';
 import ArenaMetaCompareTab from './arena/ArenaMetaCompareTab';
+import ArenaObservedLineup from './arena/ArenaObservedLineup';
 import { ArenaBestCardsTab, ArenaBestSkillsTab } from './arena/ArenaCardsAndSkillsTabs';
 
 const DIVISION_SECTIONS = [
@@ -253,6 +254,7 @@ export default function ArenaTab({
       : bestSkillsRanking.filter((sk) => sk.divisions.includes(arenaSkillDivFilter));
 
   const customStyleCount = Object.keys(arenaStyleOverrides).length;
+  const isAnalysis = ['analysis', 'decks', 'cards', 'skills'].includes(arenaSubTab);
 
   return (
     <div data-scenario={arenaScenarioId} className="space-y-4">
@@ -260,11 +262,10 @@ export default function ArenaTab({
       <div className="flex flex-wrap justify-between items-center gap-3 pb-2.5 tracen-scenario-underline">
         <div>
           <h2 className="text-xl sm:text-2xl font-display font-extrabold text-ink">
-            Otimizador de Team Trials (Class 5 / Class 6)
+            Team Trials
           </h2>
           <p className="text-ink-secondary text-xs sm:text-sm">
-            Recomenda suas melhores cavalinhas, cartas e habilidades e compara diretamente com os
-            decks e builds do Meta atual.
+            Monte seu time e compare com o meta Global.
           </p>
         </div>
 
@@ -306,14 +307,9 @@ export default function ArenaTab({
             </Button>
           )}
 
-          <Panel accent="gold" className="px-3 py-1 text-right">
-            <span className="text-2xs text-ink-muted uppercase font-bold block leading-tight">
-              Score ({allAssignedSlots.length}/15)
-            </span>
-            <span className="text-base font-black font-mono text-gold-text tabular-nums leading-tight">
-              {effectiveArenaTeam?.totalTeamScore?.toLocaleString() || 0} pts
-            </span>
-          </Panel>
+          {effectiveArenaTeam && (
+            <span className="text-xs text-ink-secondary">{allAssignedSlots.length}/15 vagas preenchidas</span>
+          )}
         </div>
       </div>
 
@@ -336,124 +332,53 @@ export default function ArenaTab({
         </Panel>
       )}
 
-      {/* COMPARATIVO COM REFERÊNCIA / META */}
-      {metaBenchmark &&
-        (() => {
-          const scoreDelta =
-            (Number(metaBenchmark.totalUserScore) || 0) -
-            (Number(metaBenchmark.metaTotalScore) || 0);
-          const pct = Number(metaBenchmark.overallMetaPercent) || 0;
-          const pctBadgeClass =
-            pct >= 90
-              ? 'bg-turf-bg border-turf/40 text-turf'
-              : pct >= 75
-                ? 'bg-gold-bg border-gold-solid/40 text-gold-text'
-                : 'bg-sakura-bg border-sakura/40 text-sakura';
-          const scenarioName = repo.getScenario(arenaScenarioId)?.name;
-          const refLabel =
-            metaBenchmark.sourceMode === 'explicit_meta' ? 'Meta MLB' : 'Ref. MLB';
-          const deltaLabel =
-            scoreDelta === 0
-              ? 'No nível da referência'
-              : scoreDelta > 0
-                ? `+${scoreDelta.toLocaleString()} pts acima da ref.`
-                : `${scoreDelta.toLocaleString()} pts da ref.`;
-
-          return (
-            <Panel scenarioId={arenaScenarioId} accent="scenario" className="p-3 sm:p-4 space-y-2.5">
-              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
-                <div className="space-y-0.5 min-w-0">
-                  <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-2xs font-extrabold uppercase tracking-wider">
-                    <span className="tracen-scenario-link">
-                      {metaBenchmark.sourceLabel || 'Referência ideal do app'}
-                    </span>
-                    {scenarioName && (
-                      <>
-                        <span aria-hidden="true" className="text-ink-muted">
-                          ·
-                        </span>
-                        <span className="text-ink-muted">{scenarioName}</span>
-                      </>
-                    )}
-                  </div>
-                  <div className="text-sm sm:text-base font-display font-extrabold text-ink leading-snug">
-                    {metaBenchmark.tierProjection}
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-3 gap-1.5 shrink-0">
-                  <div className="px-2.5 py-1.5 rounded-control bg-subsurface border border-line text-left sm:text-right">
-                    <span className="text-2xs text-ink-muted font-bold uppercase block whitespace-nowrap leading-tight">
-                      Seu Time
-                    </span>
-                    <span className="text-sm font-black font-mono text-ink tabular-nums whitespace-nowrap">
-                      {metaBenchmark.totalUserScore.toLocaleString()}
-                      <span className="text-2xs font-bold text-ink-muted ml-1">pts</span>
-                    </span>
-                  </div>
-
-                  <div className="px-2.5 py-1.5 rounded-control bg-subsurface border border-line text-left sm:text-right">
-                    <span className="text-2xs text-ink-muted font-bold uppercase block truncate leading-tight">
-                      {refLabel}
-                    </span>
-                    <span className="text-sm font-black font-mono text-gold-text tabular-nums whitespace-nowrap">
-                      {metaBenchmark.metaTotalScore.toLocaleString()}
-                      <span className="text-2xs font-bold text-ink-muted ml-1">pts</span>
-                    </span>
-                  </div>
-
-                  <div
-                    className={`px-2.5 py-1.5 rounded-control border text-left sm:text-right ${pctBadgeClass}`}
-                  >
-                    <span className="text-2xs font-bold uppercase block opacity-90 whitespace-nowrap leading-tight">
-                      Força vs Ref.
-                    </span>
-                    <span className="text-sm font-black font-mono tabular-nums whitespace-nowrap">
-                      {pct}%
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              <ProgressTrack
-                value={pct}
-                max={100}
-                label={`Progresso vs ${metaBenchmark.sourceLabel || 'Referência ideal do app'}`}
-                valueText={deltaLabel}
-              />
-            </Panel>
-          );
-        })()}
-
-      {arenaTeam?.recommendations && arenaTeam.recommendations.length > 0 && (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
-          {arenaTeam.recommendations.map((rec) => (
-            <Panel
-              key={rec}
-              accent="sakura"
-              className="px-3 py-2 flex items-start gap-2 text-xs text-ink-secondary font-medium"
-            >
-              <Sparkles className="w-3.5 h-3.5 text-sakura shrink-0 mt-0.5" />
-              <span>{rec}</span>
-            </Panel>
-          ))}
-        </div>
-      )}
-
-      {/* SUB-TABS TEAM TRIALS */}
       <Tabs
         ariaLabel="Seções do Team Trials"
-        value={arenaSubTab}
+        value={isAnalysis ? 'analysis' : arenaSubTab}
         onChange={setArenaSubTab}
         className="w-fit max-w-full"
         items={[
-          { id: 'lineup', label: 'Escalação & Decks', badge: `${allAssignedSlots.length}/15` },
+          { id: 'lineup', label: 'Escalação' },
           { id: 'meta', label: 'Meu Time vs Meta' },
-          { id: 'cards', label: 'Ranking de Cartas', badge: bestCardsRanking.length },
-          { id: 'skills', label: 'Ranking de Skills', badge: bestSkillsRanking.length },
+          { id: 'analysis', label: 'Análise' },
         ]}
       />
 
+      {isAnalysis && (
+        <Tabs
+          ariaLabel="Detalhes do Team Trials"
+          value={arenaSubTab}
+          onChange={setArenaSubTab}
+          className="w-fit max-w-full"
+          items={[
+            { id: 'analysis', label: 'Resumo' },
+            { id: 'decks', label: 'Comparar decks' },
+            { id: 'cards', label: 'Cartas' },
+            { id: 'skills', label: 'Skills' },
+          ]}
+        />
+      )}
+
+      {arenaSubTab === 'analysis' && (
+        <Panel variant="subpanel" className="p-3 sm:p-5 space-y-3">
+          <h3 className="text-sm font-extrabold text-ink">Resumo da otimização</h3>
+          {metaBenchmark ? (
+            <>
+              <p className="text-xs text-ink-secondary">
+                <strong className="text-ink">Seu time: {metaBenchmark.totalUserScore.toLocaleString('pt-BR')} pts.</strong>
+                {' '}Referência calculada: {metaBenchmark.metaTotalScore.toLocaleString('pt-BR')} pts
+                {' '}({metaBenchmark.overallMetaPercent}% da referência). Não é o ranking Global.
+              </p>
+              <p className="text-xs text-ink-secondary">{metaBenchmark.tierProjection}</p>
+              {arenaTeam?.recommendations?.length > 0 && (
+                <ul className="space-y-1.5 text-xs text-ink-secondary list-disc pl-4">
+                  {arenaTeam.recommendations.map((rec) => <li key={rec}>{rec}</li>)}
+                </ul>
+              )}
+            </>
+          ) : <p className="text-xs text-ink-secondary">Otimize o time para ver a análise do seu inventário.</p>}
+        </Panel>
+      )}
       {/* SUB-ABA 1: LINEUP */}
       {arenaSubTab === 'lineup' && (
         <ArenaLineupSection
@@ -497,8 +422,16 @@ export default function ArenaTab({
         />
       )}
 
-      {/* SUB-ABA 2: COMPARAR MEU DECK VS META ATUAL */}
-      {arenaSubTab === 'meta' && metaBenchmark && (
+      {arenaSubTab === 'meta' && (
+        <ArenaObservedLineup repo={repo} sections={DIVISION_SECTIONS} arenaTeam={arenaTeam}
+          ownedUmas={ownedUmas} styleLabelMap={STYLE_LABEL_MAP} />
+      )}
+
+      {/* Comparação dos decks com a referência teórica do motor. */}
+      {arenaSubTab === 'decks' && !metaBenchmark && (
+        <Panel variant="subpanel" className="p-3 text-xs text-ink-secondary">Otimize seu time para comparar os decks.</Panel>
+      )}
+      {arenaSubTab === 'decks' && metaBenchmark && (
         <ArenaMetaCompareTab
           repo={repo}
           arenaScenarioId={arenaScenarioId}

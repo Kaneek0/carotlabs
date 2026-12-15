@@ -1,5 +1,6 @@
 import metaWeights from '../data/meta_weights.json';
 import { formatDeckRatio } from '../data/deckRatios';
+import { scoreDeckComponents } from './deckScore';
 import {
   buildBuildParentRecommendations,
   evaluateCardGoldSkillsForBuild,
@@ -138,6 +139,24 @@ function generateFlexibleRatios(
   return Array.from(seen.values()).slice(0, 10);
 }
 
+function getCuratedReference(repo, { scenarioId, distance, style, goalMode, uma, surface }) {
+  const entry = findExplicitMetaEntry({ scenarioId, distance, style, goalMode,
+    umaId: uma.id, surface, exactContext: true });
+  const cards = (entry?.keyCardIds || []).map((id) => repo.getSupportCard(id));
+  if (cards.length !== 6 || new Set(entry.keyCardIds).size !== 6) return null;
+  const trained = getUmaCharacterKey(uma);
+  const used = new Set(trained ? [trained] : []);
+  if (cards.filter((c) => c?.cardType === 'Friend' || c?.cardType === 'Group').length > 1) return null;
+  if (!cards.every((card) => {
+    if (!card || cardConflictsWithUsedChars(card, used)) return false;
+    markCardCharsUsed(card, used);
+    return true;
+  })) return null;
+  const ratio = {};
+  for (const card of cards) ratio[card.cardType] = (ratio[card.cardType] || 0) + 1;
+  return { entry, cards, ratio };
+}
+
 export function assembleDeckFromStrategy({
   id,
   title,
@@ -165,6 +184,8 @@ export function assembleDeckFromStrategy({
   skipAlternatives = false,
   skipParents = false,
   metaGuideEntry = null,
+  lockedMetaOwned = [],
+  lockedMetaRentalId = null,
 }) {
   const searchCfg = metaWeights.deckSearch || {};
   const metaGuidanceCfg = searchCfg.metaGuidance || {};
@@ -240,7 +261,7 @@ export function assembleDeckFromStrategy({
     linkMaster && !cardConflictsWithUsedChars(linkMaster, umaCharSet)
   );
   const linkCardOwned = linkEligible ? ownedCardsById.get(scenario.linkCardId) : null;
-  const overrideRentalId = inventory.rentalCardOverride?.cardId || null;
+  const overrideRentalId = lockedMetaRentalId || inventory.rentalCardOverride?.cardId || null;
 
   const wantsLinkCard =
     rentalMode === 'link' ||
@@ -409,10 +430,25 @@ export function assembleDeckFromStrategy({
     ),
   });
 
-  const expandBeamForRatio = (targetOwnedCounts, reserveLinkCharKeys) => {
+  const expandBeamForRatio = (targetOwnedCounts, reserveLinkCharKeys, reserveSupport) => {
+    const remainingSlots = maxOwnedSlots - lockedMetaOwned.length;
+    const ownedUsedChars = new Set(umaCharSet);
+    const usedChars = new Set([...umaCharSet, ...reserveLinkCharKeys]);
+    let ownedHasSupport = false;
+    for (const card of lockedMetaOwned) {
+      if (cardConflictsWithUsedChars(card.master, usedChars)) return [];
+      markCardCharsUsed(card.master, usedChars);
+      markCardCharsUsed(card.master, ownedUsedChars);
+      ownedHasSupport ||= card.master.cardType === 'Friend' || card.master.cardType === 'Group';
+    }
+    const remainingCounts = { ...targetOwnedCounts };
+    for (const card of lockedMetaOwned) {
+      const type = card.master.cardType;
+      remainingCounts[type] = Math.max(0, (remainingCounts[type] || 0) - 1);
+    }
     // Constrói lista ordenada de tipos para preencher os `maxOwnedSlots`
     const desiredTypes = [];
-    const sortedEntries = Object.entries(targetOwnedCounts).sort(([a], [b]) => {
+    const sortedEntries = Object.entries(remainingCounts).sort(([a], [b]) => {
       const aSup = a === 'Friend' || a === 'Group' ? 1 : 0;
       const bSup = b === 'Friend' || b === 'Group' ? 1 : 0;
       return bSup - aSup;
@@ -422,27 +458,27 @@ export function assembleDeckFromStrategy({
         (cardType === 'Friend' || cardType === 'Group') && count > maxSupportCards
           ? maxSupportCards
           : count;
-      for (let i = 0; i < capped && desiredTypes.length < maxOwnedSlots; i += 1) {
+      for (let i = 0; i < capped && desiredTypes.length < remainingSlots; i += 1) {
         desiredTypes.push(cardType);
       }
     });
-    while (desiredTypes.length < maxOwnedSlots) {
+    while (desiredTypes.length < remainingSlots) {
       desiredTypes.push(null);
     }
 
     let beam = [
       {
-        cards: [],
-        usedIds: new Set(),
-        usedChars: new Set([...umaCharSet, ...reserveLinkCharKeys]),
-        ownedUsedChars: new Set(umaCharSet),
-        hasSupport: reserveLinkCharKeys.size > 0 && linkMaster && (linkMaster.cardType === 'Friend' || linkMaster.cardType === 'Group'),
-        ownedHasSupport: false,
+        cards: lockedMetaOwned,
+        usedIds: new Set(lockedMetaOwned.map((card) => card.instance.cardId)),
+        usedChars,
+        ownedUsedChars,
+        hasSupport: ownedHasSupport || reserveSupport,
+        ownedHasSupport,
         scoreApprox: 0,
       },
     ];
 
-    for (let step = 0; step < maxOwnedSlots; step += 1) {
+    for (let step = 0; step < remainingSlots; step += 1) {
       const targetType = desiredTypes[step];
       const nextStatesMap = new Map();
 
@@ -544,15 +580,18 @@ export function assembleDeckFromStrategy({
           delete ownedTarget[rentalCand.master.cardType];
         }
       }
+      const reserveRental = rentalCand && (lockedMetaRentalId || rentalCand.instance.cardId === scenario.linkCardId);
+      const reserveSupport = Boolean(reserveRental &&
+        (rentalCand.master.cardType === 'Friend' || rentalCand.master.cardType === 'Group'));
       const reserveChars =
-        rentalCand && rentalCand.instance.cardId === scenario.linkCardId
+        reserveRental
           ? new Set(getCardCharacterKeys(rentalCand.master))
           : new Set();
 
       const beamCacheKey = `${ratioSignature(ownedTarget)}|${Array.from(reserveChars).sort().join(',')}`;
       let ownedBeams = beamCache.get(beamCacheKey);
       if (!ownedBeams) {
-        ownedBeams = expandBeamForRatio(ownedTarget, reserveChars);
+        ownedBeams = expandBeamForRatio(ownedTarget, reserveChars, reserveSupport);
         beamCache.set(beamCacheKey, ownedBeams);
       }
       ownedBeams.slice(0, 3).forEach((beamState) => {
@@ -610,6 +649,7 @@ export function assembleDeckFromStrategy({
         if (evaluatedDeckSignatures.has(sig)) return;
         evaluatedDeckSignatures.add(sig);
 
+        if (lockedMetaRentalId && chosenRental?.instance.cardId !== lockedMetaRentalId) return;
         const allItems = chosenRental ? [...beamState.cards, chosenRental] : [...beamState.cards];
         const portfolio = analyzeDeckPortfolio({
           uma,
@@ -659,13 +699,10 @@ export function assembleDeckFromStrategy({
           linkPresentBonus +
           rentalPenaltyIfOwnedHighLb;
 
-        const deckScore = Math.round(
-          trainingSum +
-            synergySum * synergyDeckWeight +
-            portfolio.netAdjustment +
-            scenarioLinkBonus +
-            metaGuidanceBonus
-        );
+        const deckScore = scoreDeckComponents({
+          training: trainingSum, synergy: synergySum, coverage: portfolio.netAdjustment,
+          link: scenarioLinkBonus, meta: metaGuidanceBonus, synergyWeight: synergyDeckWeight,
+        });
 
         candidateDecks.push({
           ownedCards: beamState.cards,
@@ -911,9 +948,14 @@ export function assembleDeckFromStrategy({
       });
       const swappedTraining = swappedDeck.reduce((acc, c) => acc + (c.trainingScore || 0), 0);
       const swappedSynergy = swappedDeck.reduce((acc, c) => acc + (c.synergyScore || 0), 0);
-      const swappedScore = Math.round(
-        swappedTraining + swappedSynergy * synergyDeckWeight + swappedPortfolio.netAdjustment
-      );
+      const swapLinkMap = searchCfg.scenarioLinkDeckBonusByScenario || {};
+      const swapLink = scenario.linkCardId && swappedDeck.some((c) => c.cardId === scenario.linkCardId)
+        ? Number(swapLinkMap[scenario.id] ?? swapLinkMap.default ?? 120) : 0;
+      const swappedScore = scoreDeckComponents({
+        training: swappedTraining, synergy: swappedSynergy, coverage: swappedPortfolio.netAdjustment,
+        link: swapLink, meta: swappedDeck.reduce((sum, c) => sum + getMetaCardBonus(c.cardId), 0),
+        synergyWeight: synergyDeckWeight,
+      });
       const deltaPoints = swappedScore - bestCandidate.deckScore;
       alt.deckScoreDelta = deltaPoints;
 
@@ -933,6 +975,9 @@ export function assembleDeckFromStrategy({
       deckSwapCandidates.push(swapObj);
       return swapObj;
     });
+
+    alternatives.sort((a, b) => b.deckScoreDelta - a.deckScoreDelta);
+    cardTopSwaps.sort((a, b) => b.deltaPoints - a.deltaPoints);
 
     if (slotItem.explanation) {
       slotItem.explanation = {
@@ -957,13 +1002,10 @@ export function assembleDeckFromStrategy({
     (acc, c) => acc + getMetaCardBonus(c.cardId),
     0
   );
-  const totalDeckScore = Math.round(
-    totalTrainingScore +
-      totalSynergyScore * synergyDeckWeight +
-      portfolio.netAdjustment +
-      finalScenarioLinkBonus +
-      finalMetaGuidanceBonus
-  );
+  const totalDeckScore = scoreDeckComponents({
+    training: totalTrainingScore, synergy: totalSynergyScore, coverage: portfolio.netAdjustment,
+    link: finalScenarioLinkBonus, meta: finalMetaGuidanceBonus, synergyWeight: synergyDeckWeight,
+  });
 
   const actualRatioCounts = {};
   selectedDeck.forEach((c) => {
@@ -1653,6 +1695,44 @@ export function generateBestDecks(
     }),
   ];
 
+  const metaBuild = options.preferCurated && !inventory.rentalCardOverride
+    ? getCuratedReference(this.repo, { scenarioId, distance, style, goalMode, uma, surface })
+    : null;
+  let preferredDeck = null;
+  if (metaBuild) {
+    const ownedById = new Map(scoredUserCards.map((card) => [card.instance.cardId, card]));
+    const missing = metaBuild.cards.filter((card) => !ownedById.has(card.id));
+    // Even with all six owned, the game requires one rental. Keep the six IDs
+    // and spend the rental slot where MLB adds the most value to this deck.
+    const rentalOptions = missing.length ? missing : metaBuild.cards;
+    const plans = rentalOptions.map((rental) => ({
+      id: 'curated_inventory', title: metaBuild.entry.title, badge: 'META ADAPTADO',
+      description: 'Usa as cartas do meta no seu inventário e prioriza uma carta faltante no empréstimo.',
+      ratio: metaBuild.ratio, metaGuideEntry: metaBuild.entry,
+      scoredUserCards, scoredCatalogCards, scenario, uma, umaInstance, distance, style, surface,
+      inventory, goalMode, targetStamina, opponentContext, searchContext,
+      umaSuitabilityScore: umaSuitabilityBreakdown.totalScore, searchOverrides: strictArchetypeOverrides,
+      lockedMetaRentalId: rental.id,
+      lockedMetaOwned: metaBuild.cards.filter((card) => card.id !== rental.id)
+        .map((card) => ownedById.get(card.id)).filter(Boolean),
+    }));
+    const evaluated = plans.map((plan) => ({ plan, deck: this.assembleDeckFromStrategy({
+      ...plan, skipAlternatives: true, skipParents: true,
+    }) })).filter(({ plan, deck }) =>
+      deck.recommendedDeck.some((card) => card.isRental && card.cardId === plan.lockedMetaRentalId) &&
+      plan.lockedMetaOwned.every((own) => deck.recommendedDeck.some((card) =>
+        !card.isRental && card.cardId === own.instance.cardId
+      ))
+    ).sort((a, b) => b.deck.recommendedDeck.length - a.deck.recommendedDeck.length ||
+      b.deck.deckScore - a.deck.deckScore);
+    const best = evaluated[0];
+    const maxSlots = Math.max(...candidates.map((deck) => deck.recommendedDeck.length));
+    if (best && best.deck.recommendedDeck.length >= maxSlots) {
+      preferredDeck = this.assembleDeckFromStrategy({ ...best.plan, skipAlternatives, skipParents });
+      candidates.unshift(preferredDeck);
+    }
+  }
+
   const seenSignatures = new Set();
   const uniqueDecks = [];
   candidates.forEach((deck) => {
@@ -1671,6 +1751,8 @@ export function generateBestDecks(
   });
 
   uniqueDecks.sort((a, b) => {
+    if (preferredDeck && a.id === preferredDeck.id) return -1;
+    if (preferredDeck && b.id === preferredDeck.id) return 1;
     if (b.deckScore !== a.deckScore) return b.deckScore - a.deckScore;
     if (a.id === 'meta_primary') return -1;
     if (b.id === 'meta_primary') return 1;
@@ -1694,8 +1776,10 @@ export function generateBestDecks(
     goalMode,
     targetDistance: distance,
     targetStyle: style,
-    rankingMetric: 'deckScore',
-    rankingRule: 'Ordenado pelo Score Total (Treino + Sinergia ×0,9 + Cobertura)',
+    rankingMetric: preferredDeck ? 'curated_then_score' : 'deckScore',
+    rankingRule: preferredDeck
+      ? 'Meta adaptado ao inventário primeiro; demais opções por Score Total.'
+      : 'Ordenado pelo Score Total (Treino + Sinergia ×0,9 + Cobertura)',
     umaAptitudes: {
       surface,
       surfaceRank: uma.surfaceAptitude?.[surface] || 'G',
@@ -1775,6 +1859,29 @@ export function generateMetaReferenceDeck(
   const opponentContext = options?.opponentContext || null;
   const targetStats = computeTargetStatsForBuild({ scenario, distance, style, goalMode });
   const targetStamina = options?.targetStamina ?? targetStats.Stamina;
+
+  if (options.preferCurated) {
+    const curated = getCuratedReference(this.repo, { scenarioId, distance, style, goalMode, uma, surface });
+    if (curated) {
+      const { entry, cards: curatedCards, ratio } = curated;
+      const context = { distance, style, surface, uma, goalMode, scenarioId, targetStamina, opponentContext };
+      const cards = curatedCards.map((master) => ({
+        ...this.scoreCardForBuild({ cardId: master.id, uncapLevel: 4 }, master, context),
+        cardId: master.id, master, uncapLevel: 4,
+        ownedInstance: ownedCardsById.get(master.id) || null,
+        isScenarioLink: scenario.linkCardId === master.id,
+      }));
+      const portfolio = analyzeDeckPortfolio({
+        uma, umaInstance: resolvedUmaInstance, deckCards: cards, distance, style, surface,
+        goalMode, targetStamina, opponentContext,
+      });
+      return {
+        ...entry, cards, portfolio, ratio, ratioSummary: formatDeckRatio(ratio),
+        sourceMode: 'explicit_meta', sourceLabel: 'Meta Global de referência',
+        ownedCount: cards.filter((c) => c.ownedInstance).length,
+      };
+    }
+  }
 
   const allCards = this.repo.getAllSupportCards();
   const eligibleCards = allCards.filter(

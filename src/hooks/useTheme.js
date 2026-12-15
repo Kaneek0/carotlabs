@@ -8,25 +8,25 @@ export const THEME_META = {
     id: 'tracen',
     shortLabel: 'Tracen',
     label: 'Noite no Tracen',
-    description: 'Verde floresta profundo',
+    description: 'Esmeralda com luz de pista',
   },
   midnight: {
     id: 'midnight',
     shortLabel: 'Índigo',
     label: 'Meia-Noite Índigo',
-    description: 'Azul noturno profundo',
+    description: 'Índigo e azul de holofote',
   },
   obsidian: {
     id: 'obsidian',
     shortLabel: 'Obsidiana',
     label: 'Obsidiana Âmbar',
-    description: 'Grafite quente profundo',
+    description: 'Bronze e luz de fim de tarde',
   },
   abyss: {
     id: 'abyss',
     shortLabel: 'Abismo',
     label: 'Abismo Profundo',
-    description: 'Ultra escuro suave (OLED)',
+    description: 'Quase preto, com detalhes lilás',
   },
 };
 

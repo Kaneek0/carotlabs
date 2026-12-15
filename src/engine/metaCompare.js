@@ -11,9 +11,20 @@ export function findExplicitMetaEntry({
   style,
   goalMode = 'career',
   umaId = null,
+  surface = null,
+  exactContext = false,
 } = {}) {
   const entries = Array.isArray(metaDecksData?.entries) ? metaDecksData.entries : [];
   if (entries.length === 0) return null;
+  if (exactContext) {
+    const matching = entries.filter((e) =>
+      e.scenarioId === scenarioId && e.distance === distance && e.style === style &&
+      (e.goalMode || 'career') === goalMode && (!e.surface || e.surface === surface)
+    );
+    const getBest = (pool) => [...pool].sort((a, b) => Number(Boolean(b.surface)) - Number(Boolean(a.surface)))[0];
+    return (umaId && getBest(matching.filter((e) => e.umaId === umaId))) ||
+      getBest(matching.filter((e) => !e.umaId)) || null;
+  }
   if (umaId) {
     const exactUma =
       entries.find(
@@ -97,8 +108,8 @@ export function compareToMeta(deck, explicitMetaOrContext = null, options = {}) 
       : findExplicitMetaEntry({ scenarioId, distance, style, goalMode, umaId });
 
   let sourceMode = 'explicit_meta';
-  let sourceLabel = 'Meta de referência';
-  let referenceDeck = null;
+  let sourceLabel = explicitEntry?.sourceLabel || 'Meta de referência';
+  let referenceDeck = options.fixedReference && explicitEntry ? explicitMetaOrContext : null;
 
   if (!explicitEntry) {
     sourceMode = 'app_ideal_fallback';
@@ -231,7 +242,7 @@ export function compareToMeta(deck, explicitMetaOrContext = null, options = {}) 
     (dc.goldSummary?.allGolds || []).forEach((g) => {
       if (g.compatible) userSkillNames.add(g.skillName);
     });
-    (m?.hints || []).forEach((h) => userSkillNames.add(h));
+    if (!options.fixedReference) (m?.hints || []).forEach((h) => userSkillNames.add(h));
   });
   (deck?.prioritySkills || []).forEach((sk) => {
     userSkillNames.add(sk.skillName);
@@ -281,7 +292,7 @@ export function compareToMeta(deck, explicitMetaOrContext = null, options = {}) 
   const roundedRefScore = Math.round(referenceDeckScore);
 
   if (
-    sourceMode === 'app_ideal_fallback' &&
+    !options.fixedReference && sourceMode === 'app_ideal_fallback' &&
     roundedRefScore > 0 &&
     roundedUserScore > roundedRefScore
   ) {
@@ -357,4 +368,22 @@ export function compareToMeta(deck, explicitMetaOrContext = null, options = {}) 
         ? `Deck alinhado com ${sourceLabel} (${resolvedMatchedCards.length}/${resolvedKeyCount} cartas-chave).`
         : `${resolvedMatchedCards.length}/${resolvedKeyCount} cartas-chave · ${resolvedMissingCards.length} carta(s) ausente(s) · ${resolvedMissingRoles.length} papel(is) em falta.`,
   };
+}
+
+/** Pair actual deck members once: exact card first, then same support type, then a different role. */
+export function matchMetaDeckSlots(referenceCards, inventoryDeck) {
+  const available = (inventoryDeck || []).filter((card) => card?.cardId && !card.isEmpty);
+  const rows = (referenceCards || []).map((reference) => ({ reference, player: null, match: null }));
+  const types = (card) => card.master?.cardType || card.cardType;
+  const fill = (match, predicate) => rows.forEach((row) => {
+    if (row.player) return;
+    const idx = available.findIndex((player) => predicate(row.reference, player));
+    if (idx < 0) return;
+    row.player = available.splice(idx, 1)[0];
+    row.match = match;
+  });
+  fill('exact', (ref, player) => ref.cardId === player.cardId);
+  fill('type', (ref, player) => Boolean(types(ref)) && types(ref) === types(player));
+  fill('flex', () => true);
+  return rows;
 }

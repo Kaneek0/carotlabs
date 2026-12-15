@@ -332,7 +332,7 @@ export function ScenarioGuideTabIcon({ className = 'w-4 h-4' }) {
   );
 }
 
-// Tipografia pixel art "carot" (laranja cenoura) + "labs" (verde folha)
+// Tipografia pixel art "carot" + "labs"; as cores vêm da paleta ativa.
 const CAROT_RECTS = [
   // c (x: 0..6, y: 3..11)
   [1, 3, 5, 2],
@@ -390,11 +390,18 @@ const LABS_RECTS = [
   [66, 10, 6, 2],
 ];
 
-export function CarotLabsIcon({ className = 'w-8 h-8' }) {
+function toPixelPath(rects) {
+  return rects.map(([x, y, w, h]) => `M${x} ${y}h${w}v${h}h-${w}z`).join('');
+}
+
+const CAROT_PATH = toPixelPath(CAROT_RECTS);
+const LABS_PATH = toPixelPath(LABS_RECTS);
+
+export function CarotLabsIcon({ className = 'w-8 h-8', decorative = false }) {
   return (
     <img
       src="./assets/carotlabs-carrot.png"
-      alt="CarotLabs"
+      alt={decorative ? '' : 'CarotLabs'}
       decoding="async"
       draggable={false}
       className={`${className} uma-brand-carrot object-contain shrink-0 select-none`}
@@ -402,72 +409,38 @@ export function CarotLabsIcon({ className = 'w-8 h-8' }) {
   );
 }
 
-export function CarotLabsWordmark({ className = 'h-6 sm:h-7' }) {
+export function CarotLabsWordmark({ className = 'h-6 sm:h-7', decorative = false }) {
   return (
     <svg
-      viewBox="-1.5 -1 77.5 16"
+      viewBox="-1 -1 76 16"
       fill="none"
       shapeRendering="crispEdges"
-      role="img"
-      aria-label="carotlabs"
+      role={decorative ? undefined : 'img'}
+      aria-label={decorative ? undefined : 'CarotLabs'}
+      aria-hidden={decorative || undefined}
       className={`${className} uma-brand-wordmark w-auto shrink-0 select-none`}
     >
-      {/* Sombra projetada pixel art (profundidade 3D) */}
-      <g transform="translate(1.1 1.4)" fill="var(--canvas)" fillOpacity="0.92">
-        {CAROT_RECTS.map(([x, y, w, h], idx) => (
-          <rect key={`sc-${idx}`} x={x} y={y} width={w} height={h} />
-        ))}
-        {LABS_RECTS.map(([x, y, w, h], idx) => (
-          <rect key={`sl-${idx}`} x={x} y={y} width={w} height={h} />
-        ))}
+      <g transform="translate(1 1)" fill="var(--canvas)">
+        <path d={CAROT_PATH} />
+        <path d={LABS_PATH} />
       </g>
-
-      {/* Stroke (contorno nítido escuro ao redor de todas as letras) */}
-      <g
-        fill="var(--canvas)"
-        stroke="var(--canvas)"
-        strokeWidth="1.5"
-        strokeLinejoin="miter"
-      >
-        {CAROT_RECTS.map(([x, y, w, h], idx) => (
-          <rect key={`kc-${idx}`} x={x} y={y} width={w} height={h} />
-        ))}
-        {LABS_RECTS.map(([x, y, w, h], idx) => (
-          <rect key={`kl-${idx}`} x={x} y={y} width={w} height={h} />
-        ))}
-      </g>
-
-      {/* Preenchimento principal adaptado aos 4 temas dark */}
-      <g fill="var(--stat-stamina-text)">
-        {CAROT_RECTS.map(([x, y, w, h], idx) => (
-          <rect key={`fc-${idx}`} x={x} y={y} width={w} height={h} />
-        ))}
-      </g>
-      <g fill="var(--turf)">
-        {LABS_RECTS.map(([x, y, w, h], idx) => (
-          <rect key={`fl-${idx}`} x={x} y={y} width={w} height={h} />
-        ))}
-      </g>
+      <path data-brand-part="carot" fill="var(--brand-carot)" d={CAROT_PATH} />
+      <path data-brand-part="labs" fill="var(--brand-labs)" d={LABS_PATH} />
     </svg>
   );
 }
 
 export function CarotLabsLogo({ size = 'md', className = '' }) {
-  if (size === 'sm') {
-    return (
-      <span className={`inline-flex items-center gap-1.5 select-none whitespace-nowrap ${className}`}>
-        <CarotLabsIcon className="w-5 h-5" />
-        <CarotLabsWordmark className="h-4" />
-      </span>
-    );
-  }
+  const compact = size === 'sm';
 
   return (
     <span
-      className={`inline-flex items-center gap-2 select-none whitespace-nowrap ${className}`}
+      role="img"
+      aria-label="CarotLabs"
+      className={`inline-flex items-center select-none whitespace-nowrap ${compact ? 'gap-1.5' : 'gap-2'} ${className}`}
     >
-      <CarotLabsIcon className="w-7 h-7 sm:w-8 sm:h-8 transition-transform duration-150 group-hover:scale-105" />
-      <CarotLabsWordmark className="h-5 sm:h-6" />
+      <CarotLabsIcon decorative className={compact ? 'w-5 h-5' : 'w-7 h-7 sm:w-8 sm:h-8'} />
+      <CarotLabsWordmark decorative className={compact ? 'h-4' : 'h-5 sm:h-6'} />
     </span>
   );
 }

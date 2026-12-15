@@ -3,15 +3,10 @@ import {
   BookOpen,
   Sparkles,
   Zap,
-  AlertTriangle,
-  CheckCircle2,
-  Calendar,
-  Award,
   Layers,
   Compass,
   ArrowRight,
   ExternalLink,
-  Trophy,
   Gauge,
   Link2,
 } from 'lucide-react';
@@ -21,6 +16,7 @@ import {
 } from './GameVisuals';
 import { getSupportCardLevel } from './gameVisualHelpers';
 import SectionDrawer from './SectionDrawer';
+import ScenarioCareerGuide from './ScenarioCareerGuide';
 import { Button, Panel, Pennant } from './ui';
 import {
   SCENARIO_GUIDES_BY_ID,
@@ -93,32 +89,6 @@ const STAT_META = [
     bg: 'bg-stat-wit-bg border-stat-wit-text/30',
   },
 ];
-
-function getToneBoxClass(tone) {
-  switch (tone) {
-    case 'red':
-      return 'bg-sakura-bg border-sakura/30';
-    case 'blue':
-      return 'bg-sky-bg border-sky/30';
-    case 'amber':
-      return 'bg-gold-bg border-gold-solid/35';
-    default:
-      return 'bg-turf-bg border-turf/30';
-  }
-}
-
-function getToneTitleClass(tone) {
-  switch (tone) {
-    case 'red':
-      return 'text-sakura';
-    case 'blue':
-      return 'text-sky';
-    case 'amber':
-      return 'text-gold-text';
-    default:
-      return 'text-turf';
-  }
-}
 
 export default function ScenarioGuideTab({
   repo,
@@ -312,13 +282,7 @@ export default function ScenarioGuideTab({
             const g = SCENARIO_GUIDES_BY_ID[sc.id];
             const isSelected = sc.id === activeScenario?.id;
             const bannerImg = resolveScenarioImage(sc.id, true);
-            const maxCap = Math.max(
-              sc.statCap?.Speed || 1200,
-              sc.statCap?.Stamina || 1200,
-              sc.statCap?.Power || 1200,
-              sc.statCap?.Guts || 1200,
-              sc.statCap?.Wisdom || 1200
-            );
+            const maxCap = Math.max(...Object.values(g?.baseCaps || sc.statCap || { Speed: 1200 }));
             const counts = scenarioLinkCountsMap[sc.id] || { total: 0, owned: 0, chars: 0 };
             return (
               <button
@@ -484,7 +448,7 @@ export default function ScenarioGuideTab({
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
               {STAT_META.map((st) => {
-                const capVal = activeScenario?.statCap?.[st.key] ?? 1200;
+                const capVal = guide.baseCaps?.[st.key] ?? activeScenario?.statCap?.[st.key] ?? 1200;
                 return (
                   <div
                     key={st.key}
@@ -504,27 +468,19 @@ export default function ScenarioGuideTab({
               })}
             </div>
             <p className="text-2xs text-ink-secondary">
-              Status acima de 1200 no servidor Global escalam pela metade na corrida efetiva, mas continuam contando para notas, Arena (Team Trials) e consistência contra debuffs.
+              Limites base da versão Global, antes de aumentos por herança ou pela mecânica do cenário. Não são metas obrigatórias.
             </p>
           </Panel>
         </div>
 
-        {/* TODAS AS CARTAS LIGADAS AO CENÁRIO */}
-        <Panel variant="subpanel" className="p-4 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="space-y-0.5">
-              <div className="text-xs font-extrabold uppercase tracking-wider text-ink flex items-center gap-2">
-                <Link2 className="w-4 h-4 text-turf" />
-                {activeScenario?.id === 'scenario_mnt'
-                  ? 'Cartas Chave por Race Bonus (Sem Scenario Link Oficial)'
-                  : `Todas as Cartas Ligadas a este Cenário (${linkStats.ownedCount}/${linkStats.total} no seu inventário)`}
-              </div>
-              <p className="text-xs text-ink-secondary leading-relaxed">
-                {guide.linkCardNote}
-              </p>
-            </div>
-          </div>
+        <ScenarioCareerGuide key={guide.id} guide={guide} />
 
+        <SectionDrawer
+          title={activeScenario?.id === 'scenario_mnt' ? 'Cartas por Race Bonus' : 'Cartas ligadas ao cenário'}
+          subtitle={guide.linkCardNote}
+          summary={activeScenario?.id === 'scenario_mnt' ? 'Sem Link oficial' : linkStats.ownedCount + '/' + linkStats.total + ' no inventário'}
+          icon={<Link2 className="w-4 h-4 text-turf" aria-hidden="true" />}>
+          <div className="space-y-4">
           {linkedGroups.length > 0 && (
             <div className="space-y-3">
               {/* FILTROS DAS CARTAS LINKADAS */}
@@ -794,161 +750,10 @@ export default function ScenarioGuideTab({
               </div>
             </div>
           )}
-        </Panel>
-
-        {/* MECÂNICAS PRINCIPAIS */}
-        <div className="space-y-2.5">
-          <h4 className="text-sm font-extrabold text-ink flex items-center gap-2">
-            <Layers className="w-4 h-4 text-turf" />
-            Como Funciona a Mecânica do Cenário
-          </h4>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {guide.mechanics.map((mech) => (
-              <div
-                key={mech.title}
-                className={`p-4 rounded-card border space-y-2 ${getToneBoxClass(mech.tone)}`}
-              >
-                <div className={`text-xs sm:text-sm font-extrabold ${getToneTitleClass(mech.tone)}`}>
-                  {mech.title}
-                </div>
-                <ul className="space-y-1.5 text-xs text-ink leading-relaxed">
-                  {mech.bullets.map((bullet) => (
-                    <li key={`${mech.title}-${bullet}`} className="flex items-start gap-2">
-                      <span className="mt-1.5 w-1.5 h-1.5 rounded-pill bg-current opacity-70 shrink-0" />
-                      <span>{bullet}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* LINHA DO TEMPO POR ANO */}
-        <SectionDrawer
-          title="Linha do Tempo por Ano (Junior · Classic · Senior · Final)"
-          subtitle="Metas, prazos e ações recomendadas em cada etapa da carreira"
-          icon={<Calendar className="w-4 h-4 text-turf" />}
-          defaultOpen={true}
-        >
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
-            {guide.timeline.map((step, idx) => (
-              <div
-                key={step.phase}
-                className="p-3.5 rounded-control bg-surface border border-line space-y-2"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-2xs font-black px-2 py-0.5 rounded-chip bg-turf-bg text-turf border border-turf/30">
-                    Etapa {idx + 1}
-                  </span>
-                  <span className="text-2xs font-extrabold text-ink text-right break-words">
-                    {step.phase}
-                  </span>
-                </div>
-                <div className="text-xs font-extrabold text-turf">
-                  {step.goal}
-                </div>
-                <ul className="space-y-1.5 text-2xs text-ink-secondary leading-relaxed">
-                  {step.details.map((line) => (
-                    <li key={`${step.phase}-${line}`} className="flex items-start gap-1.5">
-                      <span className="mt-1.5 w-1 h-1 rounded-pill bg-turf-solid shrink-0" />
-                      <span>{line}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
           </div>
         </SectionDrawer>
 
-        {/* DECKS RECOMENDADOS + SKILLS DO CENÁRIO */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
-          <Panel variant="subpanel" className="p-4 space-y-3">
-            <div className="text-xs font-extrabold uppercase tracking-wider text-ink flex items-center gap-2">
-              <Trophy className="w-4 h-4 text-sky" />
-              Proporções de Deck Recomendadas
-            </div>
-            <div className="space-y-2.5">
-              {guide.deckAdvice.map((deck) => (
-                <div
-                  key={deck.label}
-                  className="p-3 rounded-control bg-surface border border-line space-y-1"
-                >
-                  <div className="text-xs font-extrabold text-ink">{deck.label}</div>
-                  <div className="text-xs font-black text-sky">{deck.ratio}</div>
-                  <p className="text-2xs text-ink-secondary leading-relaxed">{deck.note}</p>
-                </div>
-              ))}
-            </div>
-          </Panel>
 
-          <Panel variant="subpanel" className="p-4 space-y-3">
-            <div className="text-xs font-extrabold uppercase tracking-wider text-ink flex items-center gap-2">
-              <Award className="w-4 h-4 text-gold-text" />
-              Skills Exclusivas &amp; Recompensas do Cenário
-            </div>
-            <div className="space-y-2">
-              {guide.exclusiveSkills.map((sk) => (
-                <div
-                  key={sk.name}
-                  className={`p-3 rounded-control border space-y-1 ${
-                    sk.type === 'gold' ? 'uma-skill-gold' : 'uma-skill-normal'
-                  }`}
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-xs font-extrabold">{sk.name}</span>
-                    <span
-                      className={`text-2xs font-black px-1.5 py-0.5 rounded-chip ${
-                        sk.type === 'gold'
-                          ? 'bg-gold-solid text-gold-on'
-                          : 'bg-subsurface border border-line-strong text-ink-secondary'
-                      }`}
-                    >
-                      {sk.type === 'gold' ? 'GOLD SKILL' : 'WHITE / SPARK'}
-                    </span>
-                  </div>
-                  <p className="text-2xs leading-snug opacity-90">{sk.desc}</p>
-                  <div className="text-2xs font-bold opacity-85">
-                    Como desbloquear: {sk.condition}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </Panel>
-        </div>
-
-        {/* DICAS PRO VS ERROS COMUNS */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
-          <div className="p-4 rounded-card border border-turf/30 bg-turf-bg space-y-2.5">
-            <div className="text-xs font-extrabold text-turf flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4" />
-              Dicas de Meta &amp; Estratégia
-            </div>
-            <ul className="space-y-1.5 text-xs text-ink leading-relaxed">
-              {guide.proTips.map((tip) => (
-                <li key={tip} className="flex items-start gap-2">
-                  <span className="mt-1.5 w-1.5 h-1.5 rounded-pill bg-turf-solid shrink-0" />
-                  <span>{tip}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <div className="p-4 rounded-card border border-sakura/30 bg-sakura-bg space-y-2.5">
-            <div className="text-xs font-extrabold text-sakura flex items-center gap-2">
-              <AlertTriangle className="w-4 h-4" />
-              Erros Comuns a Evitar
-            </div>
-            <ul className="space-y-1.5 text-xs text-ink leading-relaxed">
-              {guide.commonMistakes.map((mistake) => (
-                <li key={mistake} className="flex items-start gap-2">
-                  <span className="mt-1.5 w-1.5 h-1.5 rounded-pill bg-sakura-solid shrink-0" />
-                  <span>{mistake}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
         </div>
       </Panel>
 
@@ -994,8 +799,7 @@ export default function ScenarioGuideTab({
                       {g?.shortName || sc.name}
                     </td>
                     <td className="py-2.5 px-3 font-mono text-2xs text-ink-secondary whitespace-nowrap">
-                      {sc.statCap?.Speed} / {sc.statCap?.Stamina} / {sc.statCap?.Power} /{' '}
-                      {sc.statCap?.Guts} / {sc.statCap?.Wisdom}
+                      {STAT_META.map(({ key }) => g?.baseCaps?.[key] ?? sc.statCap?.[key] ?? '—').join(' / ')}
                     </td>
                     <td className="py-2.5 px-3 text-ink-secondary whitespace-nowrap">
                       {counts.total > 0 ? (

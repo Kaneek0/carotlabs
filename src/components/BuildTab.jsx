@@ -3,8 +3,10 @@ import { Sparkles } from 'lucide-react';
 import metaWeights from '../data/meta_weights.json';
 import { getRatioPresetsForScenario } from '../data/deckRatios';
 import { recommendSkillsForBuild } from '../engine/SkillRecommender';
+import { buildSimulatorSkillPlan } from '../engine/skills/purchasePlan';
 import { cardConflictsWithUsedChars, getUmaCharacterKey } from '../engine/cardScoring';
 import { findExplicitMetaEntry } from '../engine/metaCompare';
+import { scoreDeckComponents } from '../engine/deckScore';
 import UmaMoeParentsPanel from './UmaMoeParentsPanel';
 import { Panel, Button, SakuraPetals, Tabs } from './ui';
 import BuildConfigSidebar from './build/BuildConfigSidebar';
@@ -154,7 +156,8 @@ export default function BuildTab({
             buildParams.distance,
             buildParams.style,
             buildParams.surface,
-            buildParams.goalMode || 'career'
+            buildParams.goalMode || 'career',
+            { preferCurated: true }
           )
         : null,
     [
@@ -242,7 +245,7 @@ export default function BuildTab({
             buildParams.surface,
             buildParams.goalMode || 'career',
             ownedCards,
-            { umaInstance: effectiveInstance }
+            { umaInstance: effectiveInstance, preferCurated: true }
           )
         : null,
     [
@@ -625,13 +628,11 @@ export default function BuildTab({
     isManualMode && displayedDeck.length === 0
       ? 0
       : hasSlotOverrides || isManualMode
-        ? Math.round(
-            displayedTotalTraining +
-              displayedTotalSynergy * synergyDeckWeight +
-              (displayedPortfolio?.netAdjustment || 0) +
-              displayedLinkBonus +
-              displayedMetaBonus
-          )
+        ? scoreDeckComponents({
+            training: displayedTotalTraining, synergy: displayedTotalSynergy,
+            coverage: displayedPortfolio?.netAdjustment, link: displayedLinkBonus,
+            meta: displayedMetaBonus, synergyWeight: synergyDeckWeight,
+          })
         : effectiveActiveDeck?.deckScore || 0;
   const activeDeckCardIdSet = new Set(displayedDeck.map((c) => c.cardId));
 
@@ -759,10 +760,19 @@ export default function BuildTab({
       activeDeck,
     ]
   );
-  const filteredSkills =
-    skillRoleFilter === 'ALL'
-      ? allSkills
-      : allSkills.filter((sk) => sk.role === skillRoleFilter);
+  const skillPlan = useMemo(() => {
+    if (normalizedDetailTab !== 'skills' || !targetMaster) return null;
+    const context = {
+      distance: buildParams.distance, style: buildParams.style, surface: buildParams.surface,
+      goalMode: buildParams.goalMode || 'career', targetStamina: effectiveActiveDeck?.targetStats?.Stamina,
+    };
+    const { prioritySkills } = recommendSkillsForBuild({
+      ...context, includeAllCandidates: true, uma: targetMaster, umaInstance: effectiveInstance,
+      deckCards: displayedDeck.map((card) => ({ ...card, master: repo.getSupportCard(card.cardId) })),
+    });
+    return buildSimulatorSkillPlan(prioritySkills, context);
+  }, [normalizedDetailTab, targetMaster, buildParams.distance, buildParams.style, buildParams.surface,
+    buildParams.goalMode, effectiveActiveDeck?.targetStats?.Stamina, effectiveInstance, displayedDeck, repo]);
   const roleTabs = [
     'ALL',
     'Velocidade',
@@ -771,11 +781,12 @@ export default function BuildTab({
     'Largada / Posição',
     'Passiva (Verde)',
     'Tática / Debuff',
-  ].filter((role) => role === 'ALL' || allSkills.some((sk) => sk.role === role));
+    'Única (Signature)',
+  ].filter((role) => role === 'ALL' || (skillPlan?.all || allSkills).some((sk) => sk.role === role));
 
   const metaComparison = useMemo(() => {
-    if (!activeDeck) return null;
-    const deckToCompare = hasSlotOverrides
+    if (!activeDeck && displayedDeck.length === 0) return null;
+    const deckToCompare = hasSlotOverrides || isManualMode
       ? {
           ...activeDeck,
           deckScore: displayedDeckScore,
@@ -793,10 +804,13 @@ export default function BuildTab({
       surface: buildParams.surface,
       goalMode: buildParams.goalMode || 'career',
       ownedCards,
+      fixedReference: true,
+      forceAppFallback: metaReferenceDeck?.sourceMode !== 'explicit_meta',
     });
   }, [
     activeDeck,
     hasSlotOverrides,
+    isManualMode,
     displayedDeckScore,
     displayedDeck,
     displayedPortfolio,
@@ -938,7 +952,8 @@ export default function BuildTab({
                 roleTabs={roleTabs}
                 skillRoleFilter={skillRoleFilter}
                 setSkillRoleFilter={setSkillRoleFilter}
-                filteredSkills={filteredSkills}
+                skillPlan={skillPlan}
+                goalMode={buildParams.goalMode || 'career'}
               />
             )}
 

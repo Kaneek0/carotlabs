@@ -111,6 +111,12 @@ describe('Fase 3 — Acessibilidade (A5, ARIA, labels e reduced motion)', () => 
       />
     );
 
+    const lineup = container.querySelector('[data-testid="arena-lineup-focus"]');
+    expect(lineup.querySelectorAll('h3')).toHaveLength(1);
+    expect(container.querySelector('[data-testid="arena-open-guide"]')).toBeNull();
+    const inventoryRanking = container.querySelector('button[aria-label="Abrir Ranking do seu inventário"]');
+    expect(inventoryRanking).not.toBeNull();
+    act(() => inventoryRanking.click());
     const selects = Array.from(container.querySelectorAll('select'));
     expect(selects.length).toBeGreaterThan(1);
     for (const sel of selects) {

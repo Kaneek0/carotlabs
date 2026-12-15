@@ -4,7 +4,7 @@ import { act } from 'react';
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { useTheme, THEME_STORAGE_KEY } from '../useTheme';
 
-describe('useTheme (3 temas dark: tracen / midnight / obsidian)', () => {
+describe('useTheme (4 temas dark: tracen / midnight / obsidian / abyss)', () => {
   let container;
   let root;
   let latest;
