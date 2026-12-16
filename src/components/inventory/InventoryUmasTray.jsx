@@ -488,7 +488,7 @@ export default function InventoryUmasTray({
                           starLevel={u.starUnlock}
                           layout="rows"
                         />
-                        <UmaAptitudesPanel master={master} />
+                        <UmaAptitudesPanel master={master} tone="inventory" />
                         <UmaAwakeningSkillsList
                           master={master}
                           potentialLevel={u.potentialLevel}

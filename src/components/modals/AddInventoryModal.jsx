@@ -468,7 +468,7 @@ export default function AddInventoryModal({
                   starLevel={previewUmaStar}
                   layout="rows"
                 />
-                <UmaAptitudesPanel master={selectedModalUma} />
+                <UmaAptitudesPanel master={selectedModalUma} tone="inventory" />
                 <UmaAwakeningSkillsList
                   master={selectedModalUma}
                   potentialLevel={previewUmaPotential}

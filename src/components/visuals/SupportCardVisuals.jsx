@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import metaWeights from '../../data/meta_weights.json';
 import supportUniqueEffectsData from '../../data/support_unique_effects.json';
 import { ThumbFrame } from '../ui';
+import { resolveStatConfig, resolveStatMeterConfig } from '../ui/uiConfig';
 import { getSupportCardLevel } from '../gameVisualHelpers';
 import { SupportDeckIcon } from './BrandIcons';
 
@@ -88,6 +89,15 @@ export function SupportCardThumb({ master, size = 'md', uncapLevel, cardLevel })
       </div>
     </ThumbFrame>
   );
+}
+
+function SupportAttributeBonus({ stat, value, inline = false }) {
+  const { label, className } = resolveStatConfig(stat);
+  const tone = inline
+    ? resolveStatMeterConfig(stat).text
+    : `px-1.5 py-0.5 rounded-chip border border-current ${className}`;
+
+  return <span className={tone}>+{value} {label}</span>;
 }
 
 export function SupportCardStatsStrip({
@@ -195,12 +205,7 @@ export function SupportCardStatsStrip({
               </span>
             )}
             {statBonusEntries.map(([st, val]) => (
-              <span
-                key={st}
-                className="px-1.5 py-0.5 rounded-chip bg-turf-bg text-turf border border-turf"
-              >
-                +{val} {st === 'Wisdom' ? 'Wit' : st}
-              </span>
+              <SupportAttributeBonus key={st} stat={st} value={val} />
             ))}
             {sp > 0 && (
               <span className="px-1.5 py-0.5 rounded-chip bg-sky-bg text-sky border border-sky">
@@ -223,7 +228,7 @@ export function SupportCardStatsStrip({
               </span>
             )}
             {witRec > 0 && (
-              <span className="px-1.5 py-0.5 rounded-chip bg-sky-bg text-sky border border-sky">
+              <span className="px-1.5 py-0.5 rounded-chip bg-stat-wit-bg text-stat-wit-text border border-current">
                 Wit +{witRec}
               </span>
             )}
@@ -247,11 +252,9 @@ export function SupportCardStatsStrip({
         {race > 0 && <span className="text-turf">Race {race}%</span>}
         {fan > 0 && <span className="text-stat-stamina-text">Fan {fan}%</span>}
         {sp > 0 && <span className="text-sky">SP +{sp}</span>}
-        {statBonusEntries.length > 0 && (
-          <span className="text-turf">
-            {statBonusEntries.map(([st, v]) => `+${v} ${st === 'Wisdom' ? 'Wit' : st}`).join(' ')}
-          </span>
-        )}
+        {statBonusEntries.map(([st, val]) => (
+          <SupportAttributeBonus key={st} stat={st} value={val} inline />
+        ))}
       </div>
     );
   }
@@ -314,12 +317,7 @@ export function SupportCardStatsStrip({
         </span>
       )}
       {statBonusEntries.map(([st, val]) => (
-        <span
-          key={st}
-          className="px-1.5 py-0.5 rounded-chip border bg-turf-bg text-turf border-turf"
-        >
-          +{val} {st === 'Wisdom' ? 'Wit' : st}
-        </span>
+        <SupportAttributeBonus key={st} stat={st} value={val} />
       ))}
     </div>
   );

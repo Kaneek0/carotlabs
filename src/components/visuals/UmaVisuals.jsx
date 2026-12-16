@@ -173,7 +173,7 @@ export function TargetStatsBar({
 }
 
 
-export function UmaAptitudesPanel({ master, highlightDistance, highlightStyle }) {
+export function UmaAptitudesPanel({ master, highlightDistance, highlightStyle, tone }) {
   if (!master?.surfaceAptitude && !master?.distanceAptitude && !master?.styleAptitude) {
     return null;
   }
@@ -197,6 +197,7 @@ export function UmaAptitudesPanel({ master, highlightDistance, highlightStyle })
               compact
               label={item.label}
               rank={rank}
+              tone={tone}
               className={`w-full py-1 ${
                 isHighlighted ? 'ring-2 ring-sakura ring-offset-1 ring-offset-surface' : ''
               }`.trim()}

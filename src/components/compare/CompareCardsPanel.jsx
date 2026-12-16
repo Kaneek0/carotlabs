@@ -1368,7 +1368,7 @@ export default function CompareCardsPanel({
                           </span>
                         )}
                         {ev.passives.witFriendshipRecovery > 0 && (
-                          <span className="text-2xs font-bold text-stat-friend-text">
+                          <span className="text-2xs font-bold text-stat-wit-text">
                             · Wit +{ev.passives.witFriendshipRecovery}
                           </span>
                         )}

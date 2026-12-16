@@ -51,6 +51,10 @@
     --sky-on: #0C1410;
     --sky-bg: #19364E;
 
+    /* Aptidões de corrida no Inventário: somente nota A recebe o acento do tema. */
+    --inventory-aptitude-a: #6CF2A3;
+    --inventory-aptitude-a-bg: #154732;
+
     /* Chips de status e tipos de carta (contraste >= 4.5:1) */
     --stat-speed-bg: #19364E;
     --stat-speed-text: #80CBFA;
@@ -138,6 +142,10 @@
     --sky-on: #0B101C;
     --sky-bg: #193758;
 
+    /* Aptidões de corrida no Inventário: somente nota A recebe o acento do tema. */
+    --inventory-aptitude-a: #A8B8FF;
+    --inventory-aptitude-a-bg: #283762;
+
     --stat-speed-bg: #193758;
     --stat-speed-text: #8AD0FF;
     --stat-stamina-bg: #462D1C;
@@ -222,6 +230,10 @@
     --sky-on: #110F0E;
     --sky-bg: #1D384E;
 
+    /* Aptidões de corrida no Inventário: somente nota A recebe o acento do tema. */
+    --inventory-aptitude-a: #FFBB65;
+    --inventory-aptitude-a-bg: #503018;
+
     --stat-speed-bg: #1D384E;
     --stat-speed-text: #88CCF6;
     --stat-stamina-bg: #492E1A;
@@ -305,6 +317,10 @@
     --sky-solid: #72BCFA;
     --sky-on: #08090E;
     --sky-bg: #16324E;
+
+    /* Aptidões de corrida no Inventário: somente nota A recebe o acento do tema. */
+    --inventory-aptitude-a: #D5A0FF;
+    --inventory-aptitude-a-bg: #392351;
 
     --stat-speed-bg: #16324E;
     --stat-speed-text: #86CCFF;
@@ -435,6 +451,18 @@
 }
 
 @layer components {
+  .inventory-aptitude {
+    background-color: var(--subsurface);
+    border-color: var(--line);
+    color: var(--ink-muted);
+  }
+
+  .inventory-aptitude[data-rank="A"] {
+    background-color: var(--inventory-aptitude-a-bg);
+    border-color: var(--inventory-aptitude-a);
+    color: var(--inventory-aptitude-a);
+  }
+
   .pixelated {
     image-rendering: pixelated;
   }

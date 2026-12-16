@@ -70,6 +70,8 @@ for (const id of SCENARIO_IDS) {
 }
 
 const BASE_PAIRS = [
+  ['aptidão A no inventário', '--inventory-aptitude-a', '--inventory-aptitude-a-bg'],
+
   ['logotipo carot sobre superfície', '--brand-carot', '--surface'],
   ['logotipo labs sobre superfície', '--brand-labs', '--surface'],
   ['logotipo carot sobre canvas', '--brand-carot', '--canvas'],
