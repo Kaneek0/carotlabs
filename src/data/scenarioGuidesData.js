@@ -1,4 +1,4 @@
-import { SCENARIO_DECK_RATIOS, formatDeckRatio } from './deckRatios';
+import { SCENARIO_DECK_RATIOS, formatDeckRatio } from './deckRatios.js';
 
 export const SCENARIO_LINK_GROUPS_BY_ID = {
   scenario_grandmasters: [

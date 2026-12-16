@@ -93,9 +93,10 @@ function resolveBestFitTarget(repo, umaId, ownedUmas = []) {
 
 function createInitialUiState({ repo, ownedUmas, defaultUmaId, defaultCard1, defaultCard2 }) {
   const initialUmaId = defaultUmaId || 'uma_100201';
+  const startInSimulator = new URLSearchParams(window.location.search).get('tab') === 'simulador';
   const bestFit = resolveBestFitTarget(repo, initialUmaId, ownedUmas);
   return {
-    activeTab: 'inventory',
+    activeTab: startInSimulator ? 'build' : 'inventory',
     guideScenarioId: 'scenario_grandmasters',
     build: {
       params: {

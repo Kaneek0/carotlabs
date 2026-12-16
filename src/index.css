@@ -886,3 +886,17 @@
     grid-column: auto;
   }
 }
+
+/* Links para os guias completos, também legíveis sem o aplicativo carregado. */
+.public-guide-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.45rem 1.1rem;
+  padding: 0.8rem 1rem;
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink-muted);
+  font-size: 0.8rem;
+}
+.public-guide-links a { color: var(--theme-accent); text-decoration: underline; text-underline-offset: 0.2em; }
