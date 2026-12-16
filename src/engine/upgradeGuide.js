@@ -5,25 +5,42 @@ import {
   evaluateSkillInMetaContext,
   getEvolvedSkillsForUma,
   getSkillTier,
+  lookupSkillMeta,
 } from './SkillRecommender';
 import { RANK_SCORES } from './cardScoring';
+import { UPGRADE_STYLES, explainCardFocus, fitsUpgradeFocus, hasUpgradeFocus, matchesUpgradeSlot, normalizeUpgradeFocus } from './upgradeFocus';
 
-export function generateUpgradeGuide(inventory, arenaTeam = null, scenarioId = 'scenario_grandmasters') {
+function scopeGoldTradeoff(tradeoff, focused) {
+  if (!focused || (tradeoff.bestGoldCompatible && lookupSkillMeta(tradeoff.bestGoldSkillName))) return tradeoff;
+  return { ...tradeoff, hasGold: false, worthDespiteRng: false, bestGoldSkillName: null, verdictLabel: 'Sem Gold compatível com o foco' };
+}
+
+function analyzeUpgradeCard(card, focus, focused) {
+  if (!focused) return analyzeCardBestSkills(card, focus);
+  const verified = (name) => Boolean(lookupSkillMeta(name));
+  return analyzeCardBestSkills({
+    ...card,
+    hints: (card.hints || []).filter(verified),
+    goldSkillInfo: { ...card.goldSkillInfo, goldSkills: (card.goldSkillInfo?.goldSkills || []).filter(verified) },
+  }, focus);
+}
+
+export function generateUpgradeGuide(inventory, arenaTeam = null, scenarioId = 'scenario_grandmasters', requestedFocus) {
   const ownedUmas = inventory?.ownedUmas || [];
   const ownedCards = inventory?.ownedCards || [];
   const allMasterCards = this.repo.getAllSupportCards();
   const scenario = this.repo.getScenario(scenarioId);
 
-  const styleLabels = {
-    FrontRunner: 'Front Runner',
-    PaceChaser: 'Pace Chaser',
-    LateBloomer: 'Late Surger',
-    EndRunner: 'End Closer',
-  };
+  const focus = normalizeUpgradeFocus(requestedFocus);
+  const focused = hasUpgradeFocus(focus);
+  const styleLabels = UPGRADE_STYLES;
+  const cardDistance = focus.distance === 'ALL' ? 'Medium' : focus.distance;
+  const focusAptitude = (master) => fitsUpgradeFocus(master, focus);
+  const slots = (arenaTeam?.allAssignedSlots || []).filter((slot) => matchesUpgradeSlot(slot, focus));
 
   const ownedCardMap = new Map(ownedCards.map((c) => [c.cardId, c]));
   const starterByUmaId = new Map();
-  (arenaTeam?.allAssignedSlots || []).forEach((slot) => {
+  slots.forEach((slot) => {
     const uid = slot?.umaInstance?.umaId;
     if (uid && !starterByUmaId.has(uid)) {
       starterByUmaId.set(uid, slot);
@@ -32,7 +49,7 @@ export function generateUpgradeGuide(inventory, arenaTeam = null, scenarioId = '
 
   // Track card usage in Team Trials lineup
   const cardTeamTrialsUsage = new Map();
-  (arenaTeam?.allAssignedSlots || []).forEach((slot) => {
+  slots.forEach((slot) => {
     (slot.recommendedDeck || []).forEach((dc) => {
       if (!dc?.cardId || dc.isRental) return;
       const entry = cardTeamTrialsUsage.get(dc.cardId) || { count: 0, umas: [] };
@@ -45,7 +62,7 @@ export function generateUpgradeGuide(inventory, arenaTeam = null, scenarioId = '
 
   // Track Meta Team Trials card recommendations
   const metaCardInfoMap = new Map();
-  (arenaTeam?.metaCardsComparison || []).forEach((mc) => {
+  (focused ? [] : arenaTeam?.metaCardsComparison || []).forEach((mc) => {
     metaCardInfoMap.set(mc.cardId, mc);
   });
 
@@ -56,7 +73,7 @@ export function generateUpgradeGuide(inventory, arenaTeam = null, scenarioId = '
   const umaAwakeningUpgrades = ownedUmas
     .map((u) => {
       const master = this.repo.getUma(u.umaId);
-      if (!master) return null;
+      if (!master || !focusAptitude(master)) return null;
 
       const starter = starterByUmaId.get(u.umaId) || null;
       const bestSurface =
@@ -66,14 +83,14 @@ export function generateUpgradeGuide(inventory, arenaTeam = null, scenarioId = '
           ? 'Dirt'
           : 'Turf');
 
-      const bestDistance =
+      const bestDistance = focus.distance !== 'ALL' ? focus.distance :
         starter?.distance ||
         Object.entries(master.distanceAptitude || {}).sort(
           (a, b) => (RANK_SCORES[b[1]] || 0) - (RANK_SCORES[a[1]] || 0)
         )[0]?.[0] ||
         'Mile';
 
-      const bestStyle =
+      const bestStyle = focus.style !== 'ALL' ? focus.style :
         starter?.assignedStyle ||
         Object.entries(master.styleAptitude || {}).sort(
           (a, b) => (RANK_SCORES[b[1]] || 0) - (RANK_SCORES[a[1]] || 0)
@@ -100,20 +117,22 @@ export function generateUpgradeGuide(inventory, arenaTeam = null, scenarioId = '
               );
         const primaryEvolution = matchedEvos[0] || null;
         const meta = classifySkill(sk.skillName, sk.isGold);
-        const fit = evaluateSkillFit(sk.skillName, {
+        const fit = (!focused || lookupSkillMeta(sk.skillName)) ? evaluateSkillFit(sk.skillName, {
           distance: bestDistance,
           style: bestStyle,
           surface: bestSurface,
           isGoldHint: sk.isGold,
+          strictDistance: focused,
           goalMode,
-        });
-        const evoFit = primaryEvolution
+        }) : null;
+        const evoFit = primaryEvolution && (!focused || lookupSkillMeta(primaryEvolution.name))
           ? evaluateSkillFit(primaryEvolution.name, {
               distance: bestDistance,
               style: bestStyle,
               surface: bestSurface,
               isGoldHint: true,
               isEvolvedHint: true,
+              strictDistance: focused,
               goalMode,
             })
           : null;
@@ -131,7 +150,9 @@ export function generateUpgradeGuide(inventory, arenaTeam = null, scenarioId = '
         const matchesBestRace = Boolean(activeFit);
 
         let focusNote = meta.reason;
-        if (!matchesBestRace && metaEval?.distancesLabel) {
+        if (focused && !matchesBestRace) {
+          focusNote = 'Esta skill não encaixa na corrida analisada.';
+        } else if (!matchesBestRace && metaEval?.distancesLabel) {
           focusNote = `Mais indicada para ${metaEval.distancesLabel} (${metaEval.stylesLabel || 'Geral'}).`;
         } else if (sk.isGold && matchesBestRace) {
           focusNote = `${meta.reason} — Gold chave para ${bestSurface} · ${bestDistance} (${styleLabels[bestStyle] || bestStyle}).`;
@@ -156,10 +177,11 @@ export function generateUpgradeGuide(inventory, arenaTeam = null, scenarioId = '
 
       const lockedSkills = analyzedSkills.filter((sk) => !sk.unlocked);
       const unlockedSkills = analyzedSkills.filter((sk) => sk.unlocked);
-      const lockedGoldSkills = lockedSkills.filter((sk) => sk.isGold);
+      const relevantLockedSkills = focused ? lockedSkills.filter((sk) => sk.matchesBestRace) : lockedSkills;
+      const lockedGoldSkills = relevantLockedSkills.filter((sk) => sk.isGold);
       const matchingLockedGold = lockedGoldSkills.filter((sk) => sk.matchesBestRace);
-      const priorityLockedSkills = lockedSkills
-        .filter((sk) => sk.isGold || (sk.matchesBestRace && sk.skillScore >= 76))
+      const priorityLockedSkills = relevantLockedSkills
+        .filter((sk) => focused || sk.isGold || (sk.matchesBestRace && sk.skillScore >= 76))
         .sort((a, b) => {
           if (a.matchesBestRace !== b.matchesBestRace) return a.matchesBestRace ? -1 : 1;
           if (a.isGold !== b.isGold) return a.isGold ? -1 : 1;
@@ -173,19 +195,19 @@ export function generateUpgradeGuide(inventory, arenaTeam = null, scenarioId = '
 
       const targetPotentialLevel =
         priorityLockedSkills.length > 0
-          ? Math.max(...priorityLockedSkills.map((s) => s.potentialLevel))
+          ? focused ? priorityLockedSkills[0].potentialLevel : Math.max(...priorityLockedSkills.map((s) => s.potentialLevel))
           : currentPotential;
 
       const nextMilestoneLv =
-        lockedSkills.length > 0
-          ? (priorityLockedSkills[0] || lockedSkills[0]).potentialLevel
+        relevantLockedSkills.length > 0
+          ? (priorityLockedSkills[0] || relevantLockedSkills[0]).potentialLevel
           : currentPotential;
 
       const bestSuitability = this.calculateUmaSuitability(u, bestSurface, bestDistance);
       const starTarget = currentStars < 3 ? 3 : null;
 
       let priorityScore = 0;
-      if (lockedSkills.length > 0) {
+      if (relevantLockedSkills.length > 0) {
         priorityScore += Math.round(bestSuitability * 0.28);
         if (starter) priorityScore += 24;
         matchingLockedGold.forEach((sk) => {
@@ -213,7 +235,9 @@ export function generateUpgradeGuide(inventory, arenaTeam = null, scenarioId = '
 
       let priorityTier = 'B';
       let recommendationLabel = 'Upgrade Opcional';
-      if (lockedSkills.length === 0 && !starTarget) {
+      if (focused && relevantLockedSkills.length === 0 && lockedSkills.length > 0 && !starTarget) {
+        recommendationLabel = 'Sem Despertar compatível neste foco';
+      } else if (lockedSkills.length === 0 && !starTarget) {
         priorityTier = 'MAX';
         recommendationLabel = 'Despertar Completo (Lv 5)';
       } else if (priorityScore >= 92 || (starter && matchingLockedGold.length > 0)) {
@@ -222,10 +246,10 @@ export function generateUpgradeGuide(inventory, arenaTeam = null, scenarioId = '
       } else if (priorityScore >= 64 || lockedGoldSkills.length > 0) {
         priorityTier = 'A';
         recommendationLabel = `Alta Prioridade · Buscar Lv ${targetPotentialLevel}`;
-      } else if (starTarget && lockedSkills.length === 0) {
+      } else if (starTarget && relevantLockedSkills.length === 0) {
         priorityTier = 'A';
-        recommendationLabel = 'Subir para 3★ (Ultimate Evoluída)';
-      } else if (lockedSkills.length > 0) {
+        recommendationLabel = 'Subir para 3★ (melhora a Unique Skill)';
+      } else if (relevantLockedSkills.length > 0) {
         recommendationLabel = `Melhorar quando sobrar recursos (Lv ${nextMilestoneLv})`;
       }
 
@@ -242,11 +266,14 @@ export function generateUpgradeGuide(inventory, arenaTeam = null, scenarioId = '
         bestDistance,
         bestStyle,
         bestStyleLabel: styleLabels[bestStyle] || bestStyle,
+        distanceAptitude: master.distanceAptitude?.[bestDistance],
+        styleAptitude: master.styleAptitude?.[bestStyle],
         bestSuitability,
         isTeamTrialsStarter: Boolean(starter),
         teamTrialsDivision: starter?.divisionLabel || null,
         analyzedSkills,
         lockedSkills,
+        relevantLockedSkills,
         unlockedSkills,
         priorityLockedSkills,
         bestLockedGold,
@@ -268,7 +295,7 @@ export function generateUpgradeGuide(inventory, arenaTeam = null, scenarioId = '
   ownedCards.forEach((c) => {
     const m = this.repo.getSupportCard(c.cardId);
     if (!m) return;
-    const pow = this.calculateCardPowerScore(c, 'Medium');
+    const pow = this.calculateCardPowerScore(c, cardDistance);
     const bucket = typeCoverage[m.cardType] || (typeCoverage[m.cardType] = { count: 0, mlbCount: 0, ssrCount: 0, bestPower: 0 });
     bucket.count += 1;
     if (c.uncapLevel >= 4) bucket.mlbCount += 1;
@@ -290,10 +317,10 @@ export function generateUpgradeGuide(inventory, arenaTeam = null, scenarioId = '
       const currentLevel = Math.max(1, Math.min(lbCap, Number(c.cardLevel) || lbCap));
       const needsLeveling = currentLevel < lbCap;
 
-      const currentPower = this.calculateCardPowerScore(c, 'Medium');
+      const currentPower = this.calculateCardPowerScore(c, cardDistance);
       const powerAtLbCap = this.calculateCardPowerScore(
         { ...c, cardLevel: lbCap },
-        'Medium'
+        cardDistance
       );
       const levelGain = Math.max(0, powerAtLbCap - currentPower);
 
@@ -301,15 +328,15 @@ export function generateUpgradeGuide(inventory, arenaTeam = null, scenarioId = '
       const immediateNextLb = Math.min(4, lb + 1);
       const powerAtImmediateLb = this.calculateCardPowerScore(
         { cardId: c.cardId, uncapLevel: immediateNextLb, cardLevel: baseLv + immediateNextLb * 5 },
-        'Medium'
+        cardDistance
       );
       const powerAtTargetLb = this.calculateCardPowerScore(
         { cardId: c.cardId, uncapLevel: nextTargetLb, cardLevel: baseLv + nextTargetLb * 5 },
-        'Medium'
+        cardDistance
       );
       const powerAtMlb = this.calculateCardPowerScore(
         { cardId: c.cardId, uncapLevel: 4, cardLevel: maxLevel },
-        'Medium'
+        cardDistance
       );
 
       const curFx = master.effectsByLB?.[String(lb)] || master.effectsByLB?.['0'] || {};
@@ -325,12 +352,9 @@ export function generateUpgradeGuide(inventory, arenaTeam = null, scenarioId = '
       if (diffTrain > 0) statJumps.push(`+${diffTrain}% Training`);
       if (diffGauge > 0) statJumps.push(`+${diffGauge} Gauge Inicial`);
 
-      const skillAnalysis = analyzeCardBestSkills(master, { distance: 'ALL', style: 'ALL' });
-      const eventEval = this.evaluateCardEventsAndEnergy(master, lb, {
-        distance: 'ALL',
-        style: 'ALL',
-      });
-      const baseGoldTradeoff = eventEval.goldTradeoff;
+      const skillAnalysis = analyzeUpgradeCard(master, focus, focused);
+      const eventEval = this.evaluateCardEventsAndEnergy(master, lb, focus);
+      const baseGoldTradeoff = scopeGoldTradeoff(eventEval.goldTradeoff, focused);
       const ownedPowerOverridesRng =
         baseGoldTradeoff.isRng &&
         !baseGoldTradeoff.worthDespiteRng &&
@@ -353,7 +377,10 @@ export function generateUpgradeGuide(inventory, arenaTeam = null, scenarioId = '
 
       let actionType = 'maxed';
       let actionLabel = 'Pronta (MLB Lv Max)';
-      if (needsLeveling && lb < 4) {
+      if (focused && needsLeveling) {
+        actionType = lb < 4 ? 'level_and_lb' : 'level_up';
+        actionLabel = 'Subir Lv ' + currentLevel + ' → ' + lbCap + ' antes de considerar Uncap';
+      } else if (needsLeveling && lb < 4) {
         actionType = 'level_and_lb';
         actionLabel = `Upar Lv ${currentLevel} → ${lbCap} e focar ${nextTargetLb === 4 ? 'MLB' : `${nextTargetLb}LB`}`;
       } else if (needsLeveling) {
@@ -364,10 +391,11 @@ export function generateUpgradeGuide(inventory, arenaTeam = null, scenarioId = '
         actionLabel = `Buscar Uncap (${lb}LB → ${nextTargetLb === 4 ? 'MLB' : `${nextTargetLb}LB`})`;
       }
 
+      const focusRead = focused ? explainCardFocus(master.cardType, skillAnalysis, focus) : null;
       const uncapDelta = Math.max(0, powerAtTargetLb - powerAtLbCap);
       let priorityScore = 0;
       if (!isMaxed) {
-        priorityScore += Math.round(powerAtMlb * 0.25);
+        priorityScore += Math.round(powerAtMlb * 0.25) + (focusRead?.bonus || 0);
         priorityScore += Math.round((skillAnalysis?.avgSkillScore || 0) * 0.45);
         priorityScore += Math.min(3, usage.count) * 18;
         if (metaInfo) priorityScore += 22;
@@ -395,7 +423,7 @@ export function generateUpgradeGuide(inventory, arenaTeam = null, scenarioId = '
       else if (priorityScore >= 135) priorityTier = 'S';
       else if (priorityScore >= 95) priorityTier = 'A';
 
-      const reasons = [];
+      const reasons = [...(focusRead?.reasons || [])];
       if (usage.count > 0) {
         reasons.push(
           `Titular em ${usage.count} build(s) do seu Team Trials (${usage.umas.slice(0, 2).join(', ')}${usage.umas.length > 2 ? '...' : ''}).`
@@ -415,7 +443,7 @@ export function generateUpgradeGuide(inventory, arenaTeam = null, scenarioId = '
         reasons.push(
           `Gold Skill ${goldTradeoff.bestGoldSkillName} (Tier ${goldTradeoff.bestGoldTier}) depende de RNG, mas o teto e status ainda compensam priorizar.`
         );
-      } else if (skillAnalysis?.bestSkill) {
+      } else if (!focused && skillAnalysis?.bestSkill) {
         reasons.push(
           `Melhor skill: ${skillAnalysis.bestSkill.skillName} (Tier ${skillAnalysis.bestSkill.tier}).`
         );
@@ -441,8 +469,8 @@ export function generateUpgradeGuide(inventory, arenaTeam = null, scenarioId = '
         powerAtTargetLb,
         powerAtMlb,
         statJumps,
-        bestSkill: skillAnalysis?.bestSkill || null,
-        bestGoldSkill: skillAnalysis?.bestGoldSkill || null,
+        bestSkill: !focused || skillAnalysis?.bestSkill?.compatible ? skillAnalysis?.bestSkill || null : null,
+        bestGoldSkill: !focused || skillAnalysis?.bestGoldSkill?.compatible ? skillAnalysis?.bestGoldSkill || null : null,
         goldTradeoff,
         avgSkillScore: skillAnalysis?.avgSkillScore || 0,
         teamTrialsUsageCount: usage.count,
@@ -469,26 +497,25 @@ export function generateUpgradeGuide(inventory, arenaTeam = null, scenarioId = '
     .sort((a, b) => b[1] - a[1])
     .map(([s]) => s);
 
-  const primaryDist = dominantDistances[0] || 'Mile';
-  const primaryStyle = dominantStyles[0] || 'FrontRunner';
+  const primaryDist = focus.distance !== 'ALL' ? focus.distance : dominantDistances[0] || 'Mile';
+  const primaryStyle = focus.style !== 'ALL' ? focus.style : dominantStyles[0] || 'FrontRunner';
+  const acquireDistance = focused ? cardDistance : primaryDist;
 
   const targetCardsToAcquire = allMasterCards
     .filter((c) => !ownedCardMap.has(c.id) && (c.rarity === 'SSR' || c.rarity === 'SR'))
     .map((card) => {
-      const powerAt0LB = this.calculateCardPowerScore({ cardId: card.id, uncapLevel: 0 }, primaryDist);
-      const powerAt3LB = this.calculateCardPowerScore({ cardId: card.id, uncapLevel: 3 }, primaryDist);
-      const powerAtMLB = this.calculateCardPowerScore({ cardId: card.id, uncapLevel: 4 }, primaryDist);
+      const powerAt0LB = this.calculateCardPowerScore({ cardId: card.id, uncapLevel: 0 }, acquireDistance);
+      const powerAt3LB = this.calculateCardPowerScore({ cardId: card.id, uncapLevel: 3 }, acquireDistance);
+      const powerAtMLB = this.calculateCardPowerScore({ cardId: card.id, uncapLevel: 4 }, acquireDistance);
 
-      const skillAnalysisAll = analyzeCardBestSkills(card, { distance: 'ALL', style: 'ALL' });
-      const skillAnalysisAccount = analyzeCardBestSkills(card, {
+      const skillAnalysisAll = analyzeUpgradeCard(card, focus, focused);
+      const skillAnalysisAccount = focused ? skillAnalysisAll : analyzeCardBestSkills(card, {
         distance: ownedUmas.length > 0 ? primaryDist : 'ALL',
         style: ownedUmas.length > 0 ? primaryStyle : 'ALL',
       });
-      const eventEval = this.evaluateCardEventsAndEnergy(card, 4, {
-        distance: 'ALL',
-        style: 'ALL',
-      });
-      const baseGoldTradeoff = eventEval.goldTradeoff;
+      const eventEval = this.evaluateCardEventsAndEnergy(card, 4, focus);
+      const baseGoldTradeoff = scopeGoldTradeoff(eventEval.goldTradeoff, focused);
+      const focusRead = focused ? explainCardFocus(card.cardType, skillAnalysisAccount, focus) : null;
       const targetPowerOverridesRng =
         baseGoldTradeoff.isRng &&
         !baseGoldTradeoff.worthDespiteRng &&
@@ -517,7 +544,9 @@ export function generateUpgradeGuide(inventory, arenaTeam = null, scenarioId = '
 
       // Specific check if account runs Medium/Long and card is strong Stamina
       const needsStamina =
-        (accountDistanceCounts.Medium || 0) + (accountDistanceCounts.Long || 0) > 0 &&
+        (focus.distance === 'ALL'
+          ? (accountDistanceCounts.Medium || 0) + (accountDistanceCounts.Long || 0) > 0
+          : ['Medium', 'Long'].includes(focus.distance)) &&
         card.cardType === 'Stamina' &&
         cov.bestPower < powerAt3LB;
       if (needsStamina) gapBonus += 20;
@@ -544,6 +573,7 @@ export function generateUpgradeGuide(inventory, arenaTeam = null, scenarioId = '
         Math.round((skillAnalysisAll?.avgSkillScore || 0) * 0.4) +
         Math.round((skillAnalysisAccount?.avgSkillScore || 0) * 0.25) +
         gapBonus +
+        (focusRead?.bonus || 0) +
         goldAcquireBonus +
         metaDivisionsCount * 12 +
         (isScenarioLink ? 24 : 0) +
@@ -553,17 +583,18 @@ export function generateUpgradeGuide(inventory, arenaTeam = null, scenarioId = '
       if (powerAt0LB >= powerAtMLB * 0.78 && card.rarity === 'SSR') {
         recommendedLbTarget = 'Útil já em 0LB/1LB · Forte 3LB';
       } else if (card.rarity === 'SR') {
-        recommendedLbTarget = 'Focar MLB (SR acessível em banners)';
+        recommendedLbTarget = 'Compare o ganho em MLB';
       } else if (powerAtMLB - powerAt3LB >= 45) {
         recommendedLbTarget = '3LB Mínimo · Ideal MLB';
       }
 
-      const reasons = [];
+      const reasons = [...(focusRead?.reasons || [])];
+      const displayType = card.cardType === 'Wisdom' ? 'Wit' : card.cardType;
       if (cov.count === 0) {
-        reasons.push(`Você ainda não tem nenhuma carta de ${card.cardType} no inventário.`);
+        reasons.push(`Você ainda não tem nenhuma carta de ${displayType} no inventário.`);
       } else if (powerAt3LB > cov.bestPower + 35) {
         reasons.push(
-          `Supera sua melhor carta atual de ${card.cardType} já a partir do 3LB.`
+          `Supera sua melhor carta atual de ${displayType} já a partir do 3LB.`
         );
       }
       if (metaDivisionsCount > 0) {
@@ -593,7 +624,7 @@ export function generateUpgradeGuide(inventory, arenaTeam = null, scenarioId = '
             `Entrega Gold Skill ${goldTradeoff.bestGoldSkillName} (Tier ${goldTradeoff.bestGoldTier}) garantida nos eventos.`
           );
         }
-      } else if (skillAnalysisAll?.bestSkill) {
+      } else if (!focused && skillAnalysisAll?.bestSkill) {
         reasons.push(
           `Entrega ${skillAnalysisAll.bestSkill.skillName} (Tier ${skillAnalysisAll.bestSkill.tier}).`
         );
@@ -612,8 +643,8 @@ export function generateUpgradeGuide(inventory, arenaTeam = null, scenarioId = '
         powerAt0LB,
         powerAt3LB,
         powerAtMLB,
-        bestSkill: skillAnalysisAll?.bestSkill || null,
-        bestGoldSkill: skillAnalysisAll?.bestGoldSkill || null,
+        bestSkill: !focused || skillAnalysisAll?.bestSkill?.compatible ? skillAnalysisAll?.bestSkill || null : null,
+        bestGoldSkill: !focused || skillAnalysisAll?.bestGoldSkill?.compatible ? skillAnalysisAll?.bestGoldSkill || null : null,
         goldTradeoff,
         avgSkillScore: skillAnalysisAll?.avgSkillScore || 0,
         metaDivisionsCount,
@@ -633,11 +664,13 @@ export function generateUpgradeGuide(inventory, arenaTeam = null, scenarioId = '
     .sort((a, b) => a.bestPower - b.bestPower);
 
   return {
+    focus,
     summary: {
+      matchingUmasCount: umaAwakeningUpgrades.length,
       ownedUmasCount: ownedUmas.length,
       ownedCardsCount: ownedCards.length,
       pendingUmaUpgradesCount: umaAwakeningUpgrades.filter(
-        (u) => u.lockedSkills.length > 0 || u.starTarget
+        (u) => u.relevantLockedSkills.length > 0 || u.starTarget
       ).length,
       pendingCardLevelCount: ownedCardUpgrades.filter((c) => c.needsLeveling).length,
       pendingCardUncapCount: ownedCardUpgrades.filter((c) => c.lb < 4).length,

@@ -112,7 +112,7 @@ export class RecommendationEngine {
     return buildArenaGuideSlotForUma.call(this, ...args);
   }
 
-  generateUpgradeGuide(inventory, arenaTeam = null, scenarioId = 'scenario_grandmasters') {
-    return generateUpgradeGuide.call(this, inventory, arenaTeam, scenarioId);
+  generateUpgradeGuide(inventory, arenaTeam = null, scenarioId = 'scenario_grandmasters', focus) {
+    return generateUpgradeGuide.call(this, inventory, arenaTeam, scenarioId, focus);
   }
 }

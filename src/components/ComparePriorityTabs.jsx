@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useId } from 'react';
+import HowToPlayPanel from './compare/HowToPlayPanel';
 import CompareCardsPanel from './compare/CompareCardsPanel';
 import MetaSkillsPanel from './compare/MetaSkillsPanel';
 import DeckBuildingGuidePanel from './compare/DeckBuildingGuidePanel';
@@ -24,6 +25,16 @@ const STYLE_FILTERS = [
 ];
 
 const GUIDE_CARDS = [
+  {
+    id: 'how_to_play',
+    orderLabel: 'Primeiros passos',
+    title: 'Como Jogar',
+    badge: 'Iniciante',
+    footerLeft: 'Primeira carreira',
+    footerRight: 'Global',
+    scenarioAccent: 'scenario_ura',
+    stickerSrc: './assets/stickers/guide-how-to-play.png',
+  },
   {
     id: 'cards',
     orderLabel: 'Guia 1',
@@ -85,12 +96,18 @@ export function CompareTab(props) {
     compareStyle,
     setCompareStyle,
     upgradeGuide,
+    upgradeFocus,
+    setUpgradeFocus,
     onInspectUma,
     onEditCard,
     onOpenAddModal,
     onInspectCardInCompare,
     onOpenSimulator,
+    onOpenScenarioGuide,
+    onOpenTeamTrials,
   } = props;
+  const tabsId = useId();
+  const tabId = (id) => tabsId + '-' + id;
 
   const pendingUpgradesCount =
     (upgradeGuide?.summary?.pendingUmaUpgradesCount || 0) +
@@ -106,15 +123,14 @@ export function CompareTab(props) {
         <div className="space-y-1">
           <h2 className="text-2xl font-display font-extrabold text-ink">Guias</h2>
           <p className="text-ink-secondary text-sm">
-            Analise e compare cartas com detalhes completos, consulte todas as skills em PT-BR,
-            explore a Tier List do meta, aprenda como montar decks e priorize seus upgrades.
+            Comece pela primeira carreira ou consulte os guias de cartas, skills, decks e upgrades.
           </p>
         </div>
 
         <div
           role="tablist"
           aria-label="Seções de Guias"
-          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5"
+          className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6"
         >
           {GUIDE_CARDS.map((card) => {
             const isSelected = compareMode === card.id;
@@ -129,18 +145,37 @@ export function CompareTab(props) {
                 type="button"
                 role="tab"
                 aria-selected={isSelected}
+                id={tabId(card.id)}
+                aria-controls={tabId('panel')}
+                aria-label={card.title}
+                tabIndex={isSelected ? 0 : -1}
+                onKeyDown={(event) => {
+                  const buttons = Array.from(event.currentTarget.parentElement.querySelectorAll('[role="tab"]'));
+                  const current = buttons.indexOf(event.currentTarget);
+                  const last = buttons.length - 1;
+                  const target = {
+                    ArrowLeft: current === 0 ? last : current - 1,
+                    ArrowRight: current === last ? 0 : current + 1,
+                    Home: 0,
+                    End: last,
+                  }[event.key];
+                  if (target === undefined || !buttons[target]) return;
+                  event.preventDefault();
+                  buttons[target].focus();
+                  setCompareMode(GUIDE_CARDS[target].id);
+                }}
                 data-scenario={card.scenarioAccent}
                 onClick={() => setCompareMode(card.id)}
-                className={`group text-left rounded-card border border-b-[3px] overflow-hidden transition-colors flex flex-col justify-between ${
+                className={`group text-left rounded-card border border-b-[3px] overflow-hidden transition-colors flex items-center sm:items-stretch sm:flex-col justify-between ${
                   isSelected
                     ? 'bg-surface border-scn-accent shadow-paper-pressed'
                     : 'bg-subsurface border-line hover:border-line-strong hover:bg-surface'
                 }`}
               >
-                <div className="relative isolate w-full aspect-[4/3] overflow-hidden bg-subsurface flex items-center justify-center p-2.5">
+                <div className="relative isolate ml-1.5 flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden sm:ml-0 sm:h-auto sm:w-full sm:aspect-[4/3] sm:bg-subsurface sm:p-2.5">
                   <img
                     src={card.stickerSrc}
-                    alt={card.title}
+                    alt=""
                     loading="lazy"
                     decoding="async"
                     className={`relative z-0 w-full h-full object-contain transition-transform duration-200 ${
@@ -148,15 +183,15 @@ export function CompareTab(props) {
                     }`}
                   />
                   <div
-                    className="absolute inset-0 z-10 uma-scrim pointer-events-none"
+                    className="absolute inset-0 z-10 hidden uma-scrim pointer-events-none sm:block"
                     aria-hidden="true"
                   />
-                  <span className="absolute left-2 bottom-2 z-20 pointer-events-none text-2xs font-black px-2 py-0.5 rounded-chip bg-scrim-pill text-scrim-ink border border-scrim-ink/25">
+                  <span className="absolute left-2 bottom-2 z-20 pointer-events-none hidden sm:inline text-2xs font-black px-2 py-0.5 rounded-chip bg-scrim-pill text-scrim-ink border border-scrim-ink/25">
                     {badgeText}
                   </span>
                 </div>
 
-                <div className="p-3 flex-1 flex flex-col justify-between gap-2 w-full">
+                <div className="min-w-0 px-1.5 py-2.5 sm:p-3 flex-1 flex flex-col justify-between gap-2 w-full">
                   <div className="space-y-0.5">
                     <span className="text-2xs font-bold text-ink-muted block truncate">
                       {card.orderLabel}
@@ -166,7 +201,7 @@ export function CompareTab(props) {
                     </div>
                   </div>
 
-                  <div className="pt-2 border-t border-line flex items-center justify-between text-2xs font-bold text-ink-secondary">
+                  <div className="hidden sm:flex pt-2 border-t border-line items-center justify-between gap-1 flex-wrap text-2xs font-bold text-ink-secondary">
                     <span>{card.footerLeft}</span>
                     <span className="tracen-scenario-link">{card.footerRight}</span>
                   </div>
@@ -177,21 +212,57 @@ export function CompareTab(props) {
         </div>
       </Panel>
 
-      {showRaceFilters && (
-        <Panel accent="none" className="p-3 sm:p-4 space-y-2.5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
+      <div role="tabpanel" id={tabId('panel')} aria-labelledby={tabId(compareMode)} tabIndex={0} className="space-y-4 min-w-0 rounded-card">
+        {showRaceFilters && (
+          <Panel accent="none" className="p-3 sm:p-4 space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-2xs font-extrabold text-ink-muted uppercase tracking-wider mr-1">
+                  Distância:
+                </span>
+                {DISTANCE_FILTERS.map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    aria-pressed={compareDistance === opt.id}
+                    onClick={() => setCompareDistance(opt.id)}
+                    className={`px-2.5 py-1 rounded-control text-2xs font-bold border transition-colors ${
+                      compareDistance === opt.id
+                        ? 'bg-turf-solid text-turf-on border-turf shadow-paper'
+                        : 'bg-surface border-line text-ink-secondary hover:border-turf'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+
+              {(compareDistance !== 'ALL' || compareStyle !== 'ALL') && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCompareDistance('ALL');
+                    setCompareStyle('ALL');
+                  }}
+                  className="text-2xs font-bold text-sakura hover:underline"
+                >
+                  Limpar filtros
+                </button>
+              )}
+            </div>
+
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="text-2xs font-extrabold text-ink-muted uppercase tracking-wider mr-1">
-                Distância:
+                Estratégia:
               </span>
-              {DISTANCE_FILTERS.map((opt) => (
+              {STYLE_FILTERS.map((opt) => (
                 <button
                   key={opt.id}
                   type="button"
-                  aria-pressed={compareDistance === opt.id}
-                  onClick={() => setCompareDistance(opt.id)}
+                  aria-pressed={compareStyle === opt.id}
+                  onClick={() => setCompareStyle(opt.id)}
                   className={`px-2.5 py-1 rounded-control text-2xs font-bold border transition-colors ${
-                    compareDistance === opt.id
+                    compareStyle === opt.id
                       ? 'bg-turf-solid text-turf-on border-turf shadow-paper'
                       : 'bg-surface border-line text-ink-secondary hover:border-turf'
                   }`}
@@ -200,62 +271,32 @@ export function CompareTab(props) {
                 </button>
               ))}
             </div>
+          </Panel>
+        )}
 
-            {(compareDistance !== 'ALL' || compareStyle !== 'ALL') && (
-              <button
-                type="button"
-                onClick={() => {
-                  setCompareDistance('ALL');
-                  setCompareStyle('ALL');
-                }}
-                className="text-2xs font-bold text-sakura hover:underline"
-              >
-                Limpar filtros
-              </button>
-            )}
-          </div>
-
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-2xs font-extrabold text-ink-muted uppercase tracking-wider mr-1">
-              Estratégia:
-            </span>
-            {STYLE_FILTERS.map((opt) => (
-              <button
-                key={opt.id}
-                type="button"
-                aria-pressed={compareStyle === opt.id}
-                onClick={() => setCompareStyle(opt.id)}
-                className={`px-2.5 py-1 rounded-control text-2xs font-bold border transition-colors ${
-                  compareStyle === opt.id
-                    ? 'bg-turf-solid text-turf-on border-turf shadow-paper'
-                    : 'bg-surface border-line text-ink-secondary hover:border-turf'
-                }`}
-              >
-                {opt.label}
-              </button>
-            ))}
-          </div>
-        </Panel>
-      )}
-
-      {compareMode === 'upgrades' ? (
-        <PriorityTab
-          embedded
-          upgradeGuide={upgradeGuide}
-          onInspectUma={onInspectUma}
-          onEditCard={onEditCard}
-          onOpenAddModal={onOpenAddModal}
-          onInspectCardInCompare={onInspectCardInCompare}
-        />
-      ) : compareMode === 'deck_guide' ? (
-        <DeckBuildingGuidePanel onOpenSimulator={onOpenSimulator} />
-      ) : compareMode === 'tierlist' ? (
-        <MetaSkillsPanel {...props} viewMode="tierlist" />
-      ) : compareMode === 'cards' ? (
-        <CompareCardsPanel {...props} />
-      ) : (
-        <MetaSkillsPanel {...props} viewMode="skills" />
-      )}
+        {compareMode === 'how_to_play' ? (
+          <HowToPlayPanel onOpenScenarioGuide={onOpenScenarioGuide} onOpenSimulator={onOpenSimulator} onOpenTeamTrials={onOpenTeamTrials} />
+        ) : compareMode === 'upgrades' ? (
+          <PriorityTab
+            embedded
+            upgradeGuide={upgradeGuide}
+            upgradeFocus={upgradeFocus}
+            setUpgradeFocus={setUpgradeFocus}
+            onInspectUma={onInspectUma}
+            onEditCard={onEditCard}
+            onOpenAddModal={onOpenAddModal}
+            onInspectCardInCompare={onInspectCardInCompare}
+          />
+        ) : compareMode === 'deck_guide' ? (
+          <DeckBuildingGuidePanel onOpenSimulator={onOpenSimulator} onOpenScenarioGuide={onOpenScenarioGuide} />
+        ) : compareMode === 'tierlist' ? (
+          <MetaSkillsPanel {...props} viewMode="tierlist" />
+        ) : compareMode === 'cards' ? (
+          <CompareCardsPanel {...props} />
+        ) : (
+          <MetaSkillsPanel {...props} viewMode="skills" />
+        )}
+      </div>
     </div>
   );
 }

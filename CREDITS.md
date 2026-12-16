@@ -26,6 +26,8 @@ O **CarotLabs** utiliza dados compilados pela comunidade de *Umamusume: Pretty D
 - **Site**: `https://umamusu.wiki`
 - **Licença**: Conteúdo editorial da wiki sob **CC BY-SA 4.0**; os ícones originais do jogo pertencem à **Cygames, Inc.**
 
+- **Sticker do guia Como Jogar**: carimbo in-game Global de Sakura Bakushin O (“BAKU SHIIIN!!!”), © Cygames, Inc., via [Umamusume Wiki](https://umamusu.wiki/File:100025GL.png). Cópia do PNG original em `public/assets/stickers/guide-how-to-play.png`.
+
 ## Propriedade Intelectual do Jogo
 
 *Umamusume: Pretty Derby*, seus personagens, nomes, ilustrações, ícones e parâmetros originais de jogo são marcas registradas e propriedade intelectual da **Cygames, Inc.** O CarotLabs é uma ferramenta independente criada por fãs, sem afiliação ou endosso oficial.

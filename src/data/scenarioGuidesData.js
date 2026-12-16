@@ -266,7 +266,7 @@ const SCENARIO_PLAYBOOKS = {
     ],
     "deckNotes": [
       "Sprint/Mile: bons treinos de Speed e Power sustentam a largada da build. Use Wit se estiver gastando turnos demais recuperando energia.",
-      "Medium/Long: planeje a fonte de Stamina e Recovery antes de ocupar a vaga emprestada. O Link não substitui resistência para a distância."
+      "Medium/Long: planeje a fonte de Stamina e Recovery antes de ocupar a vaga emprestada. O Link não substitui a Stamina exigida pela distância."
     ],
     "exclusiveSkills": [
       {

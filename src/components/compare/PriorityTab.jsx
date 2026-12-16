@@ -21,16 +21,28 @@ import {
   SupportCardStatsStrip,
 } from '../GameVisuals';
 import SectionDrawer from '../SectionDrawer';
+import UpgradeFocusPanel, { UpgradeNextSteps } from './UpgradeFocusPanel';
+import { hasUpgradeFocus, normalizeUpgradeFocus } from '../../engine/upgradeFocus';
 import { Button, Input, Panel, Pennant, Select, StatChip, formatStatLabel } from '../ui';
 
 export default function PriorityTab({
-  embedded = false,
   upgradeGuide,
+  upgradeFocus,
+  setUpgradeFocus,
   onInspectUma,
   onEditCard,
   onOpenAddModal,
   onInspectCardInCompare,
 }) {
+  const focus = normalizeUpgradeFocus(upgradeFocus);
+  const focused = hasUpgradeFocus(focus);
+  const [view, setView] = useState('overview');
+  const changeFocus = (next) => {
+    setUpgradeFocus(next);
+    setUmasLimit(12);
+    setOwnedCardsLimit(24);
+    setTargetCardsLimit(18);
+  };
   const [umaFilter, setUmaFilter] = useState('pending');
   const [umaSearch, setUmaSearch] = useState('');
   const [ownedCardFilter, setOwnedCardFilter] = useState('actionable');
@@ -50,7 +62,7 @@ export default function PriorityTab({
 
   const normalizedUmaQuery = umaSearch.trim().toLowerCase();
   const filteredUmas = umaList.filter((item) => {
-    if (umaFilter === 'pending' && item.lockedSkills.length === 0 && !item.starTarget) {
+    if (umaFilter === 'pending' && item.relevantLockedSkills.length === 0 && !item.starTarget) {
       return false;
     }
     if (!normalizedUmaQuery) return true;
@@ -116,96 +128,16 @@ export default function PriorityTab({
 
   return (
     <div className="space-y-6">
-      {!embedded && (
-        <div className="flex flex-wrap justify-between items-start gap-4">
-          <div>
-            <h2 className="text-2xl font-extrabold text-ink">
-              Guia de Upgrades &amp; Prioridades (Baseado no Seu Inventário)
-            </h2>
-            <p className="text-ink-secondary text-sm">
-              Análise automática de todas as suas {summary.ownedUmasCount || 0} cavalinhas e{' '}
-              {summary.ownedCardsCount || 0} cartas: o que despertar, quais cartas upar e quais
-              buscar no meta.
-            </p>
-          </div>
-        </div>
-      )}
+      <UpgradeFocusPanel focus={focus} onFocusChange={changeFocus} summary={summary} view={view} onViewChange={setView} />
+      {view === 'overview' && <UpgradeNextSteps guide={upgradeGuide} focus={focus} onViewChange={setView} />}
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <Panel accent="sakura" className="p-4 space-y-1">
-          <div className="text-2xs font-bold text-ink-muted uppercase">
-            Despertar Pendente
-          </div>
-          <div className="text-2xl font-black font-mono text-sakura tabular-nums">
-            {summary.pendingUmaUpgradesCount || 0}
-            <span className="text-xs font-bold text-ink-muted ml-1.5 font-sans">
-              / {summary.ownedUmasCount || 0} Umas
-            </span>
-          </div>
-          <div className="text-2xs text-ink-secondary">
-            Foco da conta: {summary.dominantDistance || 'Mile'} ·{' '}
-            {summary.dominantStyle || 'Front Runner'}
-          </div>
-        </Panel>
-
-        <Panel accent="sky" className="p-4 space-y-1">
-          <div className="text-2xs font-bold text-ink-muted uppercase">
-            Cartas Abaixo do Nível Cap
-          </div>
-          <div className="text-2xl font-black font-mono text-sky tabular-nums">
-            {summary.pendingCardLevelCount || 0}
-            <span className="text-xs font-bold text-ink-muted ml-1.5 font-sans">
-              para upar já
-            </span>
-          </div>
-          <div className="text-2xs text-ink-secondary">
-            Ganho imediato sem precisar de cópias
-          </div>
-        </Panel>
-
-        <Panel accent="gold" className="p-4 space-y-1">
-          <div className="text-2xs font-bold text-ink-muted uppercase">
-            Cartas para Uncap (LB)
-          </div>
-          <div className="text-2xl font-black font-mono text-gold-text tabular-nums">
-            {summary.pendingCardUncapCount || 0}
-            <span className="text-xs font-bold text-ink-muted ml-1.5 font-sans">
-              abaixo de MLB
-            </span>
-          </div>
-          <div className="text-2xs text-ink-secondary">
-            Priorize 3LB/MLB nas titulares do deck
-          </div>
-        </Panel>
-
-        <Panel accent="turf" className="p-4 space-y-1">
-          <div className="text-2xs font-bold text-ink-muted uppercase">
-            Tipo Mais Carente
-          </div>
-          <div className="text-base sm:text-xl font-black text-ink flex flex-wrap items-center gap-1.5 min-w-0 break-words">
-            {summary.weakestType ? (
-              <>
-                <SupportTypeIcon type={summary.weakestType.type} size="xs" />
-                <span>{summary.weakestType.type}</span>
-              </>
-            ) : (
-              <span>Balanceado</span>
-            )}
-          </div>
-          <div className="text-2xs text-ink-secondary">
-            {summary.weakestType
-              ? `${summary.weakestType.count} ${summary.weakestType.count === 1 ? 'carta' : 'cartas'} · ${summary.weakestType.mlbCount} MLB`
-              : 'Adicione cartas para analisar'}
-          </div>
-        </Panel>
-      </div>
-
+      {view === "umas" && (
       <SectionDrawer
         variant="panel"
         defaultOpen={true}
         icon={<Star className="w-4 h-4 fill-gold-solid text-gold-text" />}
-        title={`1. Melhores Cavalinhas para Upar & Skills do Despertar (${filteredUmas.length})`}
-        subtitle="Ordenadas pelo impacto das habilidades bloqueadas no Despertar, aptidões e titularidade no Team Trials"
+        title={`Despertar das suas Umas (${filteredUmas.length})`}
+        subtitle={focused ? "Só aptidões S, A ou B nos filtros escolhidos. Despertar priorizado pelas skills da corrida analisada." : "Ordenadas pelo impacto das skills do Despertar, aptidões e uso no Team Trials."}
         summary={`${summary.pendingUmaUpgradesCount || 0} com upgrades`}
         accentClass="text-sakura"
       >
@@ -246,9 +178,9 @@ export default function PriorityTab({
           {umaList.length === 0 ? (
             <Panel variant="subpanel" className="p-6 text-center space-y-3">
               <p className="text-xs text-ink-secondary">
-                Nenhuma cavalinha cadastrada no inventário ainda.
+                {focused && summary.ownedUmasCount > 0 ? "Nenhuma Uma do inventário encaixa neste foco. Experimente liberar uma das opções." : "Nenhuma Uma cadastrada no inventário ainda."}
               </p>
-              {onOpenAddModal && (
+              {onOpenAddModal && summary.ownedUmasCount === 0 && (
                 <Button
                   type="button"
                   variant="secondary"
@@ -314,6 +246,7 @@ export default function PriorityTab({
                               {item.teamTrialsDivision ||
                                 `${item.bestSurface} · ${item.bestDistance} (${item.bestStyleLabel})`}
                             </span>
+                            {focused && <span>· Aptidões: {item.distanceAptitude} / {item.styleAptitude}</span>}
                           </div>
                         </div>
                       </div>
@@ -339,13 +272,13 @@ export default function PriorityTab({
                       )}
                     </div>
 
-                    {item.lockedSkills.length > 0 ? (
+                    {item.relevantLockedSkills.length > 0 ? (
                       <div className="space-y-1.5">
                         <div className="text-2xs font-bold text-ink-muted uppercase tracking-wider">
                           Habilidades para focar liberar no Despertar
                         </div>
                         <div className="space-y-1.5">
-                          {item.lockedSkills.map((sk) => (
+                          {item.relevantLockedSkills.map((sk) => (
                             <div
                               key={`${sk.potentialLevel}-${sk.skillName}`}
                               className={`rounded-control p-2.5 space-y-1 ${
@@ -435,7 +368,9 @@ export default function PriorityTab({
                         type="button"
                         variant="tertiary"
                         size="xs"
-                        onClick={() => onInspectUma(item.umaId)}
+                        onClick={() => onInspectUma(item.umaId, focused ? {
+                          distance: item.bestDistance, style: item.bestStyle, surface: item.bestSurface,
+                        } : undefined)}
                       >
                         Abrir Build &amp; Ficha <ArrowUpRight className="w-3.5 h-3.5" />
                       </Button>
@@ -460,13 +395,15 @@ export default function PriorityTab({
           )}
         </div>
       </SectionDrawer>
+      )}
 
+      {view === "owned" && (
       <SectionDrawer
         variant="panel"
         defaultOpen={true}
         icon={<Shield className="w-4 h-4 text-sky" />}
-        title={`2. Cartinhas do Meu Inventário para Upar (${filteredOwnedCards.length})`}
-        subtitle="Prioriza cartas usadas nos seus decks que precisam subir de nível ou receber cópias (Uncap / LB)"
+        title={`Upgrades nas suas cartas (${filteredOwnedCards.length})`}
+        subtitle="Use nível disponível primeiro. Compare Uncap e a contribuição das skills de acordo com seu foco."
         summary={`${summary.pendingCardLevelCount || 0} p/ nível · ${summary.pendingCardUncapCount || 0} p/ LB`}
         accentClass="text-sky"
       >
@@ -597,7 +534,7 @@ export default function PriorityTab({
                         {item.actionLabel}
                       </span>
                       <span className="text-2xs font-bold text-ink-secondary tabular-nums">
-                        Poder atual {item.currentPower} → MLB {item.powerAtMlb}
+                        Pontos de treino {item.currentPower} → MLB {item.powerAtMlb}
                       </span>
                     </div>
 
@@ -670,13 +607,15 @@ export default function PriorityTab({
           )}
         </div>
       </SectionDrawer>
+      )}
 
+      {view === "missing" && (
       <SectionDrawer
         variant="panel"
-        defaultOpen={false}
+        defaultOpen={true}
         icon={<Sparkles className="w-4 h-4 text-turf" />}
-        title={`3. Cartinhas Meta para Focar Pegar (${filteredTargetCards.length})`}
-        subtitle="Cartas SSR e SR que você ainda não tem, recomendadas para cobrir lacunas do seu inventário e fortalecer suas cavalinhas"
+        title={`Cartas fora do inventário (${filteredTargetCards.length})`}
+        subtitle="Referências para comparar com suas cartas ou testar como empréstimo. Não é uma lista de compras."
         summary={
           summary.weakestType
             ? `Reforçar ${formatStatLabel(summary.weakestType.type)}`
@@ -909,6 +848,7 @@ export default function PriorityTab({
           )}
         </div>
       </SectionDrawer>
+      )}
     </div>
   );
 }

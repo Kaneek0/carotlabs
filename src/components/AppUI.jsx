@@ -114,7 +114,8 @@ function createInitialUiState({ repo, ownedUmas, defaultUmaId, defaultCard1, def
     compare: {
       card1: defaultCard1 || 'card_30028',
       card2: defaultCard2 || 'card_20013',
-      mode: 'cards',
+      mode: 'how_to_play',
+      upgradeFocus: { distance: 'ALL', style: 'ALL' },
       distance: 'ALL',
       style: 'ALL',
       metaRarityFilter: 'ALL',
@@ -262,6 +263,11 @@ export default function AppUI() {
   }, [ui.activeTab]);
 
   const setActiveTab = (value) => dispatchUi({ type: 'SET_ROOT', field: 'activeTab', value });
+  const openFromGuides = (value) => {
+    setActiveTab(value);
+    document.getElementById('carotlabs-main')?.focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+  };
   const setGuideScenarioId = (value) =>
     dispatchUi({ type: 'SET_ROOT', field: 'guideScenarioId', value });
   const setBuildField = (field) => (value) =>
@@ -308,11 +314,12 @@ export default function AppUI() {
     });
 
   const upgradeGuide = useMemo(() => {
-    if (!needsUpgradeGuide || !arenaTeam) return null;
+    if (!needsUpgradeGuide || (!arenaTeam && isArenaOptimizing)) return null;
     return engine.generateUpgradeGuide(
       { ownedUmas: inventory.ownedUmas, ownedCards: inventory.ownedCards },
-      arenaTeam,
-      ui.arena.scenarioId
+      isArenaOptimizing ? null : arenaTeam,
+      ui.arena.scenarioId,
+      ui.compare.upgradeFocus
     );
   }, [
     needsUpgradeGuide,
@@ -320,10 +327,12 @@ export default function AppUI() {
     inventory.ownedUmas,
     inventory.ownedCards,
     arenaTeam,
+    isArenaOptimizing,
     ui.arena.scenarioId,
+    ui.compare.upgradeFocus,
   ]);
 
-  const handleSelectBuildUma = (umaId, sourceModeOverride = null) => {
+  const handleSelectBuildUma = (umaId, sourceModeOverride = null, raceContext = null) => {
     const master = repo.getUma(umaId);
     const ownedInstance = inventory.ownedUmas.find((u) => u.umaId === umaId);
     let nextSurface = ui.build.params.surface;
@@ -356,9 +365,9 @@ export default function AppUI() {
         params: {
           ...ui.build.params,
           umaId,
-          surface: nextSurface,
-          distance: nextDistance,
-          style: nextStyle,
+          surface: raceContext?.surface || nextSurface,
+          distance: raceContext?.distance || nextDistance,
+          style: raceContext?.style || nextStyle,
           sourceMode: sourceModeOverride || ui.build.params.sourceMode,
         },
         selectedDeckIndex: 0,
@@ -514,7 +523,7 @@ export default function AppUI() {
         </div>
       </header>
 
-      <main className="relative z-10 flex-1 max-w-7xl w-full mx-auto px-3 py-4 sm:p-6 space-y-5">
+      <main id="carotlabs-main" tabIndex={-1} className="relative z-10 flex-1 max-w-7xl w-full mx-auto px-3 py-4 sm:p-6 space-y-5">
         <h1 className="sr-only">CarotLabs — Otimizador de Builds para Uma Musume</h1>
         {statusBanner && (
           <div
@@ -653,13 +662,16 @@ export default function AppUI() {
             compareSkillB={ui.compare.skillB}
             setCompareSkillB={setCompareField('skillB')}
             upgradeGuide={upgradeGuide}
-            onInspectUma={(umaId) => {
-              handleSelectBuildUma(umaId, 'owned');
-              setActiveTab('build');
+            upgradeFocus={ui.compare.upgradeFocus}
+            setUpgradeFocus={setCompareField('upgradeFocus')}
+            onInspectUma={(umaId, raceContext) => {
+              handleSelectBuildUma(umaId, 'owned', raceContext);
+              openFromGuides('build');
             }}
             onEditCard={(cardInstance) => inventory.openEditCardModal(cardInstance)}
             onOpenAddModal={(type) => inventory.openAddModal(type)}
-            onOpenSimulator={() => setActiveTab('build')}
+            onOpenSimulator={() => openFromGuides('build')}
+            onOpenTeamTrials={() => openFromGuides('arena')}
             onInspectCardInCompare={(cardId) => {
               dispatchUi({
                 type: 'PATCH_GROUP',
@@ -670,7 +682,7 @@ export default function AppUI() {
             }}
             onOpenScenarioGuide={(scenarioId) => {
               if (scenarioId) setGuideScenarioId(scenarioId);
-              setActiveTab('scenarios');
+              openFromGuides('scenarios');
             }}
           />
         )}

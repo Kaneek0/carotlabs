@@ -1,290 +1,151 @@
-import React, { useState } from 'react';
-import { Layers, Sparkles, CheckCircle2, AlertTriangle, ArrowRight } from 'lucide-react';
+import React, { useId, useState } from 'react';
+import { CheckCircle2, Layers } from 'lucide-react';
 import { Button, Panel } from '../ui';
+import GuideImageGallery from './GuideImageGallery';
+import { DECK_IMAGES } from '../../data/gameGuideImages';
+import { CARD_STATS, DECK_DISTANCES, DECK_EXAMPLES, DECK_RECIPES, DECK_TYPES, DISTANCE_DECK_TIPS } from '../../data/deckBuildingPlaybook';
 
-const CORE_SLOTS = [
-  {
-    slot: 'Slots 1–2',
-    title: 'Core de Velocidade (2–3 Speed)',
-    accent: 'text-sky',
-    bg: 'bg-sky-bg border-sky/40',
-    desc: 'Base obrigatória de praticamente todo deck Global. Priorize cartas MLB com alta Specialty Priority (60+) e Friendship Bonus alto para bater o cap de Speed com consistência.',
-  },
-  {
-    slot: 'Slots 3–4',
-    title: 'Motor Secundário (2 Wit, 2 Guts ou 2 Stamina)',
-    accent: 'text-turf',
-    bg: 'bg-turf-bg border-turf/40',
-    desc: 'Define a identidade do deck: 2 Wit para consistência, energia e skills; 2 Guts para Sprint/Mile agressivo em Grandmasters; ou 2 Stamina para Medium/Long com foco em fôlego.',
-  },
-  {
-    slot: 'Slot 5',
-    title: 'Carta Flex (Coringa)',
-    accent: 'text-gold-text',
-    bg: 'bg-gold-bg border-gold-solid/40',
-    desc: 'Completa o que falta à Uma: 1 Power/Guts para Sprint/Mile, 1 Stamina com Gold Recovery (ex.: Super Creek) em Medium/Long, ou a 3ª Speed se a Uma tiver 0% de bônus de Speed.',
-  },
-  {
-    slot: 'Slot 6 (Empréstimo)',
-    title: 'Carta Link MLB ou Topo do Meta',
-    accent: 'text-sakura',
-    bg: 'bg-sakura-bg border-sakura/40',
-    desc: 'Sempre use o slot de Empréstimo para uma SSR MLB que você não tem — em Grandmasters (Ancestors & Guides) e Grand Live (Light Hello), a Carta Link do cenário é prioridade máxima.',
-  },
+const SLOT_STYLE = {
+  Speed: 'bg-stat-speed-bg text-stat-speed-text',
+  Stamina: 'bg-stat-stamina-bg text-stat-stamina-text',
+  Power: 'bg-stat-power-bg text-stat-power-text',
+  Guts: 'bg-stat-guts-bg text-stat-guts-text',
+  Wit: 'bg-stat-wit-bg text-stat-wit-text',
+  Link: 'bg-stat-group-bg text-stat-group-text',
+};
+
+const STEPS = [
+  ['Defina a corrida e o cenário', 'Comece por terreno, distância e estilo da Uma. Indique se o objetivo é concluir a carreira, preparar Team Trials ou treinar para uma prova específica. Isso muda o peso de Stamina, skills e bônus de cenário.'],
+  ['Monte cinco cartas que você pode usar', 'Comece com 2–3 cartas para o atributo principal e use as outras para Stamina, Power, Wit ou uma interação do cenário. Confira os níveis reais e mantenha as cartas da referência que já cumprem o papel.'],
+  ['Use o empréstimo na maior lacuna', 'Escolha uma carta que destrave o plano: o Link que você não tem, o melhor treino para o atributo que falta ou uma fonte de Recovery ou aceleração que combine com a corrida. O importante é o papel, não só a raridade.'],
 ];
 
-const SCENARIO_PROPORTIONS = [
-  {
-    id: 'grandmasters',
-    shortLabel: 'Grandmasters',
-    scenario: 'Grandmasters (Global Meta)',
-    shortMile: '2 Speed · 2 Wit · 1 Flex (Guts/Power) · 1 Group (Link)',
-    medLong: '2 Speed · 1–2 Stamina · 1–2 Wit · 1 Group (Link)',
-    tip: 'Use a carta de Grupo (Ancestors & Guides) para gerar fragmentos de Deusa e manter energia alta.',
-  },
-  {
-    id: 'grand_live',
-    shortLabel: 'Grand Live',
-    scenario: 'Grand Live',
-    shortMile: '2–3 Speed · 2 Wit · 1 Friend (Light Hello)',
-    medLong: '2 Speed · 1–2 Stamina · 1–2 Wit · 1 Friend (Light Hello)',
-    tip: 'Light Hello reduz o consumo de energia e libera músicas essenciais; Wit alto ajuda a farmar tokens.',
-  },
-  {
-    id: 'mnt',
-    shortLabel: 'Make a New Track',
-    scenario: 'Make a New Track (MNT)',
-    shortMile: '2 Speed · 2–3 Guts/Wit · 1 Flex (foco 35–50%+ Race Bonus)',
-    medLong: '2 Speed · 1–2 Stamina · 2 Wit/Guts (foco 35–50%+ Race Bonus)',
-    tip: 'Race Bonus é o atributo nº 1 aqui. Uma SR MLB com 10–15% Race Bonus vence SSR 0LB sem Race Bonus.',
-  },
-  {
-    id: 'unity_ura',
-    shortLabel: 'Unity Cup & URA',
-    scenario: 'Unity Cup & URA Finale',
-    shortMile: '3 Speed · 2 Wit · 1 Flex (Power ou Friend)',
-    medLong: '3 Speed · 2 Stamina · 1 Wit (ou Tazuna/Riko)',
-    tip: 'Treinos mais tradicionais: priorize cartas com bom Friendship Bonus e Gold Skills garantidas.',
-  },
+const CHECKLIST = [
+  'Há cinco cartas próprias e uma convidada, sem repetir personagens de suporte nem usar uma carta da Uma treinada.',
+  'Os atributos que o deck não cobre têm outra solução: treino secundário, Sparks ou uma mudança de composição.',
+  'As skills pretendidas têm uma fonte e podem ativar no terreno, na distância e no estilo escolhidos.',
+  'A carta emprestada entrega algo que as suas não entregam no nível disponível.',
 ];
 
-const KEY_CARD_STATS = [
-  {
-    name: 'Friendship Bonus',
-    role: 'Escala explosiva nos treinos arco-íris (Rainbow). Quanto maior, mais atributos por turno.',
-  },
-  {
-    name: 'Specialty Priority',
-    role: 'Define com que frequência a carta aparece no treino do próprio atributo (50–80+ é excelente).',
-  },
-  {
-    name: 'Training Effectiveness',
-    role: 'Bônus universal que funciona em QUALQUER treino onde a carta aparecer — excelente em cartas Wit/Guts/Group.',
-  },
-  {
-    name: 'Race Bonus',
-    role: 'Multiplica atributos e Skill Points ganhos após corridas. Crítico no MNT (meta de 35%–50%+ no deck).',
-  },
-  {
-    name: 'Initial Friendship Gauge',
-    role: 'Permite alcançar a barra laranja (80) já no Ano 1, ativando treinos arco-íris muito mais cedo.',
-  },
-  {
-    name: 'Gold Skill Garantida',
-    role: 'Prefira cartas que entregam Gold Skill compatível com a distância e o estilo da sua Uma (ex.: Professor of Curvature, Swinging Maestro).',
-  },
-];
-
-export default function DeckBuildingGuidePanel({ onOpenSimulator }) {
-  const [scenarioFilter, setScenarioFilter] = useState('ALL');
-  const [distanceBand, setDistanceBand] = useState('ALL');
-
-  const visibleProportions =
-    scenarioFilter === 'ALL'
-      ? SCENARIO_PROPORTIONS
-      : SCENARIO_PROPORTIONS.filter((row) => row.id === scenarioFilter);
+export default function DeckBuildingGuidePanel({ onOpenSimulator, onOpenScenarioGuide }) {
+  const filterId = useId();
+  const [scenarioId, setScenarioId] = useState('scenario_grandmasters');
+  const [distance, setDistance] = useState('Mile');
+  const recipe = DECK_RECIPES.find(({ id }) => id === scenarioId);
+  const slots = recipe.counts[DECK_DISTANCES.indexOf(distance)].flatMap((count, index) =>
+    Array.from({ length: count }, () => DECK_TYPES[index])
+  );
 
   return (
-    <div className="space-y-5">
-      {/* ESTRUTURA DOS 6 SLOTS */}
-      <Panel accent="turf" className="p-3.5 sm:p-5 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h3 className="font-display font-extrabold text-lg text-ink flex items-center gap-2">
-              <Layers className="w-4 h-4 text-turf shrink-0" />
-              <span>Estrutura Base de um Deck (6 Cartas)</span>
-            </h3>
-            <p className="text-xs text-ink-secondary">
-              Entenda o papel de cada slot para adaptar qualquer deck do meta Global ao seu
-              inventário.
-            </p>
-          </div>
-          {onOpenSimulator && (
-            <Button type="button" variant="primary" size="sm" onClick={onOpenSimulator}>
-              <Sparkles className="w-4 h-4" />
-              <span>Testar no Simulador</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </Button>
-          )}
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          {CORE_SLOTS.map((item) => (
-            <div
-              key={item.slot}
-              className="p-3.5 rounded-card bg-subsurface border border-line space-y-1.5"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className={`text-2xs font-black uppercase px-2 py-0.5 rounded-chip border ${item.bg} ${item.accent}`}>
-                  {item.slot}
-                </span>
-              </div>
-              <div className={`text-sm font-extrabold ${item.accent}`}>{item.title}</div>
-              <p className="text-xs text-ink-secondary leading-relaxed">{item.desc}</p>
-            </div>
-          ))}
-        </div>
-      </Panel>
-
-      {/* PROPORÇÕES POR CENÁRIO */}
-      <Panel accent="sky" className="p-3.5 sm:p-5 space-y-3.5">
-        <div>
-          <h3 className="font-display font-extrabold text-base text-ink">
-            Proporções Recomendadas por Cenário (Padrão Game8 / Global)
-          </h3>
-          <p className="text-xs text-ink-secondary">
-            Ajuste o 5º slot (Flex) conforme os bônus de crescimento (+10%/+20%) da sua Uma e os
-            Blue Sparks dos seus Parentes.
+    <div className="space-y-4" data-testid="deck-building-guide">
+      <Panel accent="turf" className="space-y-4 p-4 sm:p-5">
+        <div className="space-y-1.5">
+          <p className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wide text-turf">
+            <Layers aria-hidden="true" className="h-4 w-4" /> Estratégia · Global
+          </p>
+          <h3 className="text-xl font-extrabold text-ink sm:text-2xl">Como Montar Decks</h3>
+          <p className="max-w-3xl text-sm leading-relaxed text-ink-secondary">
+            Um deck não é uma lista de seis SSR. Ele precisa fazer a sua Uma chegar preparada à prova
+            com as cartas que você de fato tem. Monte primeiro por função e use o meta como referência.
           </p>
         </div>
+        <ol className="grid gap-2.5 md:grid-cols-3">
+          {STEPS.map(([title, description], index) => (
+            <li key={title} className="space-y-1.5 rounded-control border border-line bg-subsurface p-3">
+              <h4 className="text-sm font-extrabold text-ink">
+                <span className="mr-1.5 text-turf">{index + 1}.</span>{title}
+              </h4>
+              <p className="text-sm leading-relaxed text-ink-secondary">{description}</p>
+            </li>
+          ))}
+        </ol>
+      </Panel>
 
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-1.5">
-            {[
-              { id: 'ALL', label: 'Todos Cenários' },
-              ...SCENARIO_PROPORTIONS.map((s) => ({ id: s.id, label: s.shortLabel })),
-            ].map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                aria-pressed={scenarioFilter === tab.id}
-                onClick={() => setScenarioFilter(tab.id)}
-                className={`px-2.5 py-1 rounded-control text-2xs font-bold border transition-colors ${
-                  scenarioFilter === tab.id
-                    ? 'bg-turf-solid text-turf-on border-turf shadow-paper'
-                    : 'bg-surface border-line text-ink-secondary hover:border-turf'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
+      <GuideImageGallery title="O deck em três telas"
+        intro="Identifique a carta emprestada, leia os vínculos e reconheça o aviso de Hint dentro do jogo."
+        shots={DECK_IMAGES} />
+
+      <Panel accent="sky" className="space-y-4 p-4 sm:p-5">
+        <div className="space-y-1">
+          <h4 className="text-base font-extrabold text-ink">Composição inicial por cenário e distância</h4>
+          <p className="text-sm text-ink-secondary">
+            Escolha o contexto para ver um exemplo de seis vagas. Os tipos não fixam a ordem das cartas nem qual delas você deve emprestar.
+          </p>
+        </div>
+        <div className="grid gap-2.5 sm:grid-cols-2">
+          <div className="space-y-1 text-xs font-bold text-ink-secondary">
+            <label className="block" htmlFor={filterId + '-scenario'}>Cenário</label>
+            <select id={filterId + '-scenario'} value={scenarioId} onChange={(event) => setScenarioId(event.target.value)}
+              className="min-h-[40px] w-full rounded-control border border-line-strong bg-subsurface px-2.5 text-sm text-ink">
+              {DECK_RECIPES.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
+            </select>
           </div>
-
-          <div className="flex flex-wrap items-center gap-1.5">
-            {[
-              { id: 'ALL', label: 'Todas Distâncias' },
-              { id: 'shortMile', label: 'Sprint / Mile' },
-              { id: 'medLong', label: 'Medium / Long' },
-            ].map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                aria-pressed={distanceBand === tab.id}
-                onClick={() => setDistanceBand(tab.id)}
-                className={`px-2.5 py-1 rounded-control text-2xs font-bold border transition-colors ${
-                  distanceBand === tab.id
-                    ? 'bg-sky-solid text-sky-on border-sky shadow-paper'
-                    : 'bg-surface border-line text-ink-secondary hover:border-sky'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
+          <div className="space-y-1 text-xs font-bold text-ink-secondary">
+            <label className="block" htmlFor={filterId + '-distance'}>Distância</label>
+            <select id={filterId + '-distance'} value={distance} onChange={(event) => setDistance(event.target.value)}
+              className="min-h-[40px] w-full rounded-control border border-line-strong bg-subsurface px-2.5 text-sm text-ink">
+              {DECK_DISTANCES.map((name) => <option key={name} value={name}>{name}</option>)}
+            </select>
           </div>
         </div>
+        <div className="space-y-3" aria-live="polite">
+          <ol aria-label="Seis vagas do deck de exemplo" className="grid grid-cols-3 gap-1.5 sm:grid-cols-6">
+            {slots.map((type, index) => (
+              <li key={index} className={`min-w-0 rounded-control border border-line px-1.5 py-2 text-center ${SLOT_STYLE[type]}`}>
+                <span className="block text-2xs">Vaga {index + 1}</span>
+                <span className="block text-xs font-extrabold">{type === 'Link' ? 'Apoio' : type}</span>
+              </li>
+            ))}
+          </ol>
+          {recipe.link && <p className="text-xs font-bold text-stat-group-text">Apoio de cenário no exemplo: {recipe.link}.</p>}
+          <p className="text-sm leading-relaxed text-ink-secondary">{DISTANCE_DECK_TIPS[distance]}</p>
+          <p className="rounded-control border border-line bg-subsurface p-3 text-sm leading-relaxed text-ink-secondary">{recipe.note}</p>
+        </div>
+        {onOpenScenarioGuide && (
+          <Button variant="secondary" size="sm" onClick={() => onOpenScenarioGuide(scenarioId)}>Ver guia deste cenário</Button>
+        )}
+      </Panel>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
-          {visibleProportions.map((row) => (
-            <div
-              key={row.scenario}
-              className="p-3.5 rounded-card bg-subsurface border border-line space-y-2"
-            >
-              <div className="text-sm font-extrabold text-sky">{row.scenario}</div>
-              <div className="space-y-1 text-2xs">
-                {(distanceBand === 'ALL' || distanceBand === 'shortMile') && (
-                  <div className="bg-surface border border-line rounded-control px-2.5 py-1.5">
-                    <span className="font-extrabold text-turf uppercase mr-1.5">Sprint / Mile:</span>
-                    <span className="font-mono font-bold text-ink">{row.shortMile}</span>
-                  </div>
-                )}
-                {(distanceBand === 'ALL' || distanceBand === 'medLong') && (
-                  <div className="bg-surface border border-line rounded-control px-2.5 py-1.5">
-                    <span className="font-extrabold text-gold-text uppercase mr-1.5">Medium / Long:</span>
-                    <span className="font-mono font-bold text-ink">{row.medLong}</span>
-                  </div>
-                )}
-              </div>
-              <p className="text-2xs text-ink-secondary leading-snug">{row.tip}</p>
+      <Panel className="space-y-3 p-4 sm:p-5">
+        <h4 className="text-base font-extrabold text-ink">O que comparar na ficha de uma carta</h4>
+        <dl className="grid gap-2.5 sm:grid-cols-2">
+          {CARD_STATS.map(([name, description]) => (
+            <div key={name} className="space-y-1 rounded-control border border-line bg-subsurface p-3">
+              <dt className="text-sm font-extrabold text-gold-text">{name}</dt>
+              <dd className="text-sm leading-relaxed text-ink-secondary">{description}</dd>
             </div>
+          ))}
+        </dl>
+      </Panel>
+
+      <Panel className="space-y-3 p-4 sm:p-5">
+        <h4 className="text-base font-extrabold text-ink">Exemplos de troca na prática</h4>
+        <div className="grid gap-2.5 lg:grid-cols-3">
+          {DECK_EXAMPLES.map(({ title, text }) => (
+            <section key={title} className="space-y-1.5 rounded-control border border-line bg-subsurface p-3">
+              <h5 className="text-sm font-extrabold text-ink">{title}</h5>
+              <p className="text-sm leading-relaxed text-ink-secondary">{text}</p>
+            </section>
           ))}
         </div>
       </Panel>
 
-      {/* ATRIBUTOS QUE IMPORTAM + ERROS COMUNS */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-        <Panel accent="gold" className="lg:col-span-7 p-3.5 sm:p-5 space-y-3">
-          <h3 className="font-display font-extrabold text-base text-ink">
-            O que olhar ao escolher cada Carta de Suporte
-          </h3>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            {KEY_CARD_STATS.map((st) => (
-              <div
-                key={st.name}
-                className="p-2.5 rounded-control bg-subsurface border border-line space-y-1"
-              >
-                <div className="text-xs font-extrabold text-gold-text">{st.name}</div>
-                <p className="text-2xs text-ink-secondary leading-snug">{st.role}</p>
-              </div>
-            ))}
-          </div>
-        </Panel>
-
-        <Panel accent="sakura" className="lg:col-span-5 p-3.5 sm:p-5 space-y-3">
-          <h3 className="font-display font-extrabold text-base text-ink">
-            Checklist Rápido &amp; Erros Comuns
-          </h3>
-          <ul className="space-y-2 text-xs text-ink-secondary">
-            <li className="flex items-start gap-2">
-              <CheckCircle2 className="w-4 h-4 text-turf shrink-0 mt-0.5" />
-              <span>
-                <strong className="text-ink">SR MLB costuma vencer SSR 0LB:</strong> quase sempre
-                uma SR 4LB (Lv 45) entrega muito mais stats do que uma SSR sem cópias (Lv 30).
-              </span>
+      <Panel className="space-y-3 p-4 sm:p-5">
+        <h4 className="text-base font-extrabold text-ink">Antes de confirmar o deck</h4>
+        <ul className="space-y-2 text-sm text-ink-secondary">
+          {CHECKLIST.map((item) => (
+            <li key={item} className="flex items-start gap-2">
+              <CheckCircle2 aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-turf" />
+              <span>{item}</span>
             </li>
-            <li className="flex items-start gap-2">
-              <CheckCircle2 className="w-4 h-4 text-turf shrink-0 mt-0.5" />
-              <span>
-                <strong className="text-ink">Compense com Parentes:</strong> se o deck tem 0 cartas
-                de Power ou Stamina, use Parentes com 9★ Blue Spark nesse atributo.
-              </span>
-            </li>
-            <li className="flex items-start gap-2">
-              <AlertTriangle className="w-4 h-4 text-sakura shrink-0 mt-0.5" />
-              <span>
-                <strong className="text-ink">Evite misturar 5 tipos diferentes:</strong> espalhar
-                cartas demais impede treinos arco-íris duplos e derruba a pontuação final.
-              </span>
-            </li>
-            <li className="flex items-start gap-2">
-              <AlertTriangle className="w-4 h-4 text-sakura shrink-0 mt-0.5" />
-              <span>
-                <strong className="text-ink">Não ignore Stamina em Long:</strong> sem 900–1100+ STA
-                e 1–2 Gold Recoveries, a Uma perde força antes da reta final.
-              </span>
-            </li>
-          </ul>
-        </Panel>
-      </div>
+          ))}
+        </ul>
+        {onOpenSimulator && <Button size="sm" onClick={onOpenSimulator}>Testar no Simulador</Button>}
+        <p className="text-xs text-ink-muted">
+          Referência: <a className="underline" href="https://www.youtube.com/watch?v=eZeEzngtT80"
+            target="_blank" rel="noreferrer">tutorial oficial de cartas de suporte (Cygames)</a>.
+        </p>
+      </Panel>
     </div>
   );
 }

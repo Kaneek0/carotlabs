@@ -3,7 +3,7 @@ import { Calendar, Layers, Trophy } from 'lucide-react';
 import SectionDrawer from './SectionDrawer';
 import { Panel } from './ui';
 
-function GuideScreenshot({ shot }) {
+export function GuideScreenshot({ shot }) {
   const [unavailable, setUnavailable] = useState(false);
   return (
     <figure className="min-w-0 overflow-hidden rounded-control border border-line bg-surface">

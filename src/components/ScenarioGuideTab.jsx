@@ -774,7 +774,7 @@ export default function ScenarioGuideTab({
             <thead>
               <tr className="border-b border-line text-2xs text-ink-secondary uppercase">
                 <th className="py-2 pr-3 font-extrabold">Cenário</th>
-                <th className="py-2 px-3 font-extrabold">Caps (SPD / STA / POW / GUT / WIS)</th>
+                <th className="py-2 px-3 font-extrabold">Caps ({STAT_META.map(({ label }) => label).join(' / ')})</th>
                 <th className="py-2 px-3 font-extrabold">Cartas Ligadas</th>
                 <th className="py-2 px-3 font-extrabold">Race Bonus</th>
                 <th className="py-2 pl-3 font-extrabold">Foco Principal</th>
