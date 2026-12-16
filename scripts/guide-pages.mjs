@@ -3,6 +3,8 @@ import { DECK_DISTANCES, DECK_TYPES, DECK_RECIPES, DISTANCE_DECK_TIPS, CARD_STAT
 import { PLAY_IMAGES, DECK_IMAGES } from '../src/data/gameGuideImages.js';
 import { SCENARIO_GUIDES_BY_ID } from '../src/data/scenarioGuidesData.js';
 
+import { CM_TITLE, CM_INTRO, CM_SECTIONS, CM_IMAGES, CM_SOURCES } from '../src/data/championsMeetingGuide.js';
+
 const site = 'https://kaneek0.github.io/carotlabs/';
 const e = (value) => String(value).replace(/[&<>"']/g, (c) => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
@@ -24,6 +26,7 @@ const pages = [
     title: 'Como jogar Umamusume: Pretty Derby em português',
     description: 'Comece em Umamusume Global com Sakura Bakushin O: veja como montar sua primeira equipe, escolher treinos e comprar skills no URA Finale.',
     topic: 'Primeiros passos',
+    linkLabel: 'Como Jogar',
     body: () => section('Primeira carreira: Sakura Bakushin O no URA Finale',
       '<ol>' + FIRST_CAREER.map(([title, note]) => '<li><strong>' + e(title) + '</strong>' + p(note) + '</li>').join('') + '</ol>') +
       PLAY_CHAPTERS.map(({title, subtitle, sections}) => section(title, p(subtitle) + terms(sections))).join('') +
@@ -34,6 +37,7 @@ const pages = [
     title: 'Como montar um deck de suporte em Umamusume Global',
     description: 'Aprenda a escolher seis cartas de suporte por cenário e distância, comparar nível e Uncap e usar a vaga de empréstimo.',
     topic: 'Decks de suporte',
+    linkLabel: 'Como Montar Decks',
     body: () => section('Monte o deck para a corrida que você quer', terms(DECK_DISTANCES.map((key) => [key, DISTANCE_DECK_TIPS[key]]))) +
       section('Exemplos de seis cartas por cenário',
         p('Use como ponto de partida, não como ranking. As quantidades mudam conforme o inventário, a aptidão e as skills que faltam.') +
@@ -48,6 +52,7 @@ const pages = [
     title: 'Guia de Grandmasters no Umamusume Global',
     description: 'Entenda os fragmentos, as três Divine Wisdoms e quando ativar cada cor. Veja o plano de Junior a Final, decks e skills do cenário.',
     topic: 'Cenários · Legacies Immortal',
+    linkLabel: 'Grandmasters',
     body: () => section('Como funciona o cenário', p(gm.summary) + p(gm.loop) +
       gm.mechanics.map(({title, bullets}) => sub(title) + list(bullets)).join('')) +
       section('Prioridades de Junior a Final', gm.timeline.map(({phase, goal, details}) => sub(phase) + p(goal) + list(details)).join('')) +
@@ -56,10 +61,21 @@ const pages = [
       section('Erros comuns', list(gm.commonMistakes)) +
       (gm.images?.length ? section('Como a árvore aparece no jogo', figures(gm.images)) : ''),
   },
+  {
+    path: 'guias/champions-meeting/',
+    title: CM_TITLE,
+    description: 'Aprenda como escolher a liga, montar um trio, planejar atributos e skills e disputar as rodadas do Champions Meeting no Umamusume Global.',
+    topic: 'PvP Global',
+    linkLabel: 'Champions Meeting',
+    body: () => p(CM_INTRO) + CM_SECTIONS.map(({ title, entries }) => section(title, terms(entries))).join('') +
+      section('Estratégia e skills dentro do jogo', p('Capturas da Career para referência, não da tela do evento.') + figures(CM_IMAGES)) +
+      section('Fontes e avisos da edição', '<ul>' + CM_SOURCES.map(({ label, url }) =>
+        '<li><a href="' + e(url) + '">' + e(label) + '</a></li>').join('') + '</ul>'),
+  },
 ];
 
 const links = (base, exclude) => pages.filter((page) => page.path !== exclude)
-  .map(({path, topic}) => '<a href="' + base + path + '">' + e(topic.startsWith('Cenários') ? 'Grandmasters' : topic === 'Primeiros passos' ? 'Como Jogar' : 'Como Montar Decks') + '</a>').join(' ');
+  .map(({path, linkLabel}) => '<a href="' + base + path + '">' + e(linkLabel) + '</a>').join(' ');
 
 function renderPage(page) {
   const title = page.title + ' | CarotLabs';

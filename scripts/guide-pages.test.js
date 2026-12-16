@@ -9,7 +9,7 @@ describe('páginas públicas de guias', () => {
     const origin = 'https://kaneek0.github.io/carotlabs/';
     const doc = (html, mime = 'text/html') => new DOMParser().parseFromString(html, mime);
     const locations = [...doc(files.get('sitemap.xml'), 'text/xml').querySelectorAll('loc')].map((entry) => entry.textContent);
-    const paths = ['guias/como-jogar/', 'guias/como-montar-decks/', 'guias/grandmasters/'];
+    const paths = ['guias/como-jogar/', 'guias/como-montar-decks/', 'guias/grandmasters/', 'guias/champions-meeting/'];
     expect(locations).toEqual([origin, ...paths.map((path) => origin + path)]);
     const home = doc(plugin.transformIndexHtml()[0].children);
     expect([...home.querySelectorAll('a')].map((link) => link.getAttribute('href'))).toEqual(paths.map((path) => './' + path));

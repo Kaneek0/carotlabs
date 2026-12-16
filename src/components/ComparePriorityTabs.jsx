@@ -1,5 +1,6 @@
 import React, { useId } from 'react';
 import HowToPlayPanel from './compare/HowToPlayPanel';
+import ChampionsMeetingPanel from './compare/ChampionsMeetingPanel';
 import CompareCardsPanel from './compare/CompareCardsPanel';
 import MetaSkillsPanel from './compare/MetaSkillsPanel';
 import DeckBuildingGuidePanel from './compare/DeckBuildingGuidePanel';
@@ -76,6 +77,16 @@ const GUIDE_CARDS = [
     stickerSrc: './assets/stickers/guide-decks.png?v=2',
   },
   {
+    id: 'champions_meeting',
+    orderLabel: 'PvP Global',
+    title: 'Champions Meeting',
+    badge: 'Modo PvP',
+    footerLeft: 'Trio & Skills',
+    footerRight: 'Ligas',
+    scenarioAccent: 'scenario_grandmasters',
+    stickerSrc: './assets/stickers/guide-champions-meeting.svg',
+  },
+  {
     id: 'upgrades',
     orderLabel: 'Guia 5',
     title: 'Guia de Upgrades',
@@ -130,7 +141,7 @@ export function CompareTab(props) {
         <div
           role="tablist"
           aria-label="Seções de Guias"
-          className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6"
+          className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-7"
         >
           {GUIDE_CARDS.map((card) => {
             const isSelected = compareMode === card.id;
@@ -289,6 +300,8 @@ export function CompareTab(props) {
           />
         ) : compareMode === 'deck_guide' ? (
           <DeckBuildingGuidePanel onOpenSimulator={onOpenSimulator} onOpenScenarioGuide={onOpenScenarioGuide} />
+        ) : compareMode === 'champions_meeting' ? (
+          <ChampionsMeetingPanel onOpenSimulator={onOpenSimulator} />
         ) : compareMode === 'tierlist' ? (
           <MetaSkillsPanel {...props} viewMode="tierlist" />
         ) : compareMode === 'cards' ? (
