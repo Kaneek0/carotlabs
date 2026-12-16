@@ -84,7 +84,7 @@ const GUIDE_CARDS = [
     footerLeft: 'Trio & Skills',
     footerRight: 'Ligas',
     scenarioAccent: 'scenario_grandmasters',
-    stickerSrc: './assets/stickers/guide-champions-meeting.svg',
+    stickerSrc: './assets/stickers/guide-champions-meeting.png',
   },
   {
     id: 'upgrades',
