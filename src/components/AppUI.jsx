@@ -8,7 +8,7 @@ import React, {
   useRef,
   useCallback,
 } from 'react';
-import { X, Info } from 'lucide-react';
+import { X, Info, Trophy } from 'lucide-react';
 
 import {
   analyzeUmaForRace,
@@ -17,6 +17,8 @@ import {
   compareTwoSkills,
 } from '../engine/SkillRecommender';
 import { useRepository } from '../hooks/useRepository';
+import { cmBuildContext } from '../data/championsMeetingEditions';
+import { createRaceLabSetup } from '../engine/raceLabSetup';
 import { useTheme } from '../hooks/useTheme';
 import ThemePicker from './ThemePicker';
 import { useArenaOverrides } from '../hooks/useArenaOverrides';
@@ -31,7 +33,7 @@ import {
   ScenarioGuideTabIcon,
   CarotLabsLogo,
 } from './GameVisuals';
-import { SakuraPetals } from './ui';
+import { Button, SakuraPetals } from './ui';
 import UmaBackgroundShapes from './ui/UmaBackgroundShapes';
 
 const InventoryTab = lazy(() => import('./InventoryTab'));
@@ -41,6 +43,7 @@ const CompareTab = lazy(() =>
   import('./ComparePriorityTabs').then((m) => ({ default: m.CompareTab }))
 );
 const ScenarioGuideTab = lazy(() => import('./ScenarioGuideTab'));
+const ChampionsMeetingEditionsPanel = lazy(() => import('./ChampionsMeetingEditionsPanel'));
 const InfoTab = lazy(() => import('./InfoTab'));
 const InventoryModals = lazy(() => import('./InventoryModals'));
 
@@ -49,7 +52,7 @@ function TabLoadingFallback() {
     <div
       role="status"
       aria-live="polite"
-      className="bg-surface border border-line border-t-4 border-t-turf-solid rounded-card shadow-paper p-6 space-y-4"
+      className="bg-surface border border-line border-t-4 border-t-[var(--panel-trim)] rounded-card shadow-paper p-6 space-y-4"
     >
       <div className="flex items-center justify-between gap-3">
         <div className="h-5 w-48 rounded-chip tracen-track-skeleton border border-line" />
@@ -93,11 +96,14 @@ function resolveBestFitTarget(repo, umaId, ownedUmas = []) {
 
 function createInitialUiState({ repo, ownedUmas, defaultUmaId, defaultCard1, defaultCard2 }) {
   const initialUmaId = defaultUmaId || 'uma_100201';
-  const startInSimulator = new URLSearchParams(window.location.search).get('tab') === 'simulador';
+  const requestedTab = new URLSearchParams(window.location.search).get('tab');
   const bestFit = resolveBestFitTarget(repo, initialUmaId, ownedUmas);
   return {
-    activeTab: startInSimulator ? 'build' : 'inventory',
+    activeTab: requestedTab === 'simulador' ? 'build' : requestedTab === 'informacoes' ? 'info' : 'inventory',
     guideScenarioId: 'scenario_grandmasters',
+    lastPvpTab: 'arena',
+    cmGuideRestore: null,
+    raceLab: { editionNumber: null, style: 'PaceChaser', revision: 0, draftSlots: null },
     build: {
       params: {
         umaId: initialUmaId,
@@ -137,8 +143,11 @@ function createInitialUiState({ repo, ownedUmas, defaultUmaId, defaultCard1, def
 
 function uiReducer(state, action) {
   switch (action.type) {
-    case 'SET_ROOT':
-      return { ...state, [action.field]: resolveUpdater(state[action.field], action.value) };
+    case 'SET_ROOT': {
+      const value = resolveUpdater(state[action.field], action.value);
+      if (action.field === 'activeTab' && isPvpTab(value)) return { ...state, activeTab: value, lastPvpTab: value };
+      return { ...state, [action.field]: value };
+    }
     case 'SET_GROUP_FIELD':
       return {
         ...state,
@@ -161,9 +170,14 @@ const NAV_ITEMS = [
   { id: 'inventory', label: 'Inventário', icon: InventoryTabIcon },
   { id: 'build', label: 'Simulador', icon: BuildSimTabIcon },
   { id: 'arena', label: 'Team Trials', icon: TeamTrialsTabIcon },
+  { id: 'champions', label: 'Champions Meeting', icon: Trophy },
   { id: 'compare', label: 'Guias', icon: CompareMetaTabIcon },
   { id: 'scenarios', label: 'Cenários', icon: ScenarioGuideTabIcon },
 ];
+
+const isPvpTab = (value) => value === 'arena' || value === 'champions';
+const MOBILE_NAV_ITEMS = NAV_ITEMS.filter(({ id }) => id !== 'champions')
+  .map((item) => item.id === 'arena' ? { ...item, id: 'pvp', label: 'PvP' } : item);
 
 export default function AppUI() {
   const [statusBanner, setStatusBanner] = useState(null);
@@ -401,7 +415,7 @@ export default function AppUI() {
           <div
             role="status"
             aria-live="polite"
-            className="bg-surface border border-line border-t-4 border-t-turf-solid rounded-card shadow-paper p-3 sm:p-6 space-y-4"
+            className="bg-surface border border-line border-t-4 border-t-[var(--panel-trim)] rounded-card shadow-paper p-3 sm:p-6 space-y-4"
           >
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="h-6 w-56 rounded-chip tracen-track-skeleton border border-line" />
@@ -428,7 +442,7 @@ export default function AppUI() {
       <UmaBackgroundShapes />
       <header className="sticky top-0 z-40 tracen-track-header">
         <div aria-hidden="true" className="theme-track-line" />
-        <div className="max-w-7xl mx-auto px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-4 lg:gap-8">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-4 xl:gap-8">
           <button
             type="button"
             onClick={() => setActiveTab('inventory')}
@@ -451,7 +465,7 @@ export default function AppUI() {
                   type="button"
                   aria-current={active ? 'page' : undefined}
                   onClick={() => setActiveTab(tab.id)}
-                  className={`theme-nav-item relative h-full px-3.5 flex items-center gap-2 text-ui font-bold whitespace-nowrap shrink-0 transition-colors ${
+                  className={`theme-nav-item relative h-full px-2 xl:px-3.5 flex items-center gap-1 xl:gap-2 text-xs xl:text-ui font-bold whitespace-nowrap shrink-0 transition-colors ${
                     active
                       ? ''
                       : 'text-ink-secondary hover:text-ink hover:bg-subsurface'
@@ -500,15 +514,15 @@ export default function AppUI() {
             aria-label="Navegação mobile"
             className="px-2 py-1.5 grid grid-cols-5 gap-1"
           >
-            {NAV_ITEMS.map((tab) => {
+            {MOBILE_NAV_ITEMS.map((tab) => {
               const Icon = tab.icon;
-              const active = ui.activeTab === tab.id;
+              const active = tab.id === 'pvp' ? isPvpTab(ui.activeTab) : ui.activeTab === tab.id;
               return (
                 <button
                   key={tab.id}
                   type="button"
                   aria-current={active ? 'page' : undefined}
-                  onClick={() => setActiveTab(tab.id)}
+                  onClick={() => setActiveTab(tab.id === 'pvp' ? ui.lastPvpTab : tab.id)}
                   className={`theme-nav-item min-h-[44px] sm:min-h-[40px] px-1 sm:px-2.5 py-1.5 rounded-control text-2xs sm:text-xs font-bold flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 transition-colors border-b-[3px] min-w-0 ${
                     active
                       ? ''
@@ -595,6 +609,15 @@ export default function AppUI() {
             setSkillRoleFilter={setBuildField('skillRoleFilter')}
             handleSelectBuildUma={handleSelectBuildUma}
           />
+        )}
+
+        {isPvpTab(ui.activeTab) && (
+          <div role="group" aria-label="Modos PvP" className="lg:hidden flex flex-wrap gap-2">
+            <Button size="sm" variant="tertiary" className="theme-choice"
+              aria-pressed={ui.activeTab === 'arena'} onClick={() => setActiveTab('arena')}>Team Trials</Button>
+            <Button size="sm" variant="tertiary" className="theme-choice"
+              aria-pressed={ui.activeTab === 'champions'} onClick={() => setActiveTab('champions')}>Champions Meeting</Button>
+          </div>
         )}
 
         {ui.activeTab === 'arena' && (
@@ -684,6 +707,54 @@ export default function AppUI() {
             onOpenScenarioGuide={(scenarioId) => {
               if (scenarioId) setGuideScenarioId(scenarioId);
               openFromGuides('scenarios');
+            }}
+            allMasterUmas={allMasterUmas}
+            raceLabSetup={{
+              ...ui.raceLab,
+              onDraftChange: (draftSlots) => dispatchUi({ type: 'SET_GROUP_FIELD', group: 'raceLab', field: 'draftSlots', value: draftSlots }),
+            }}
+            onChangeRaceEdition={(editionNumber) => dispatchUi({
+              type: 'SET_ROOT', field: 'raceLab',
+              value: (previous) => createRaceLabSetup(previous, { editionNumber, style: previous.style }),
+            })}
+            onBackToCmEdition={() => {
+              dispatchUi({ type: 'SET_ROOT', field: 'cmGuideRestore', value: ui.raceLab.origin });
+              openFromGuides('champions');
+            }}
+            onOpenCmEditions={() => {
+              dispatchUi({ type: 'SET_ROOT', field: 'cmGuideRestore', value: null });
+              openFromGuides('champions');
+            }}
+          />
+        )}
+
+        {ui.activeTab === 'champions' && (
+          <ChampionsMeetingEditionsPanel
+            allMasterUmas={allMasterUmas}
+            ownedUmas={inventory.ownedUmas}
+            allMasterCards={allMasterCards}
+            ownedCards={inventory.ownedCards}
+            restore={ui.cmGuideRestore}
+            onOpenRaceLab={(request) => {
+              dispatchUi({ type: 'SET_ROOT', field: 'raceLab', value: (previous) => createRaceLabSetup(previous, { ...request, origin: true }) });
+              dispatchUi({ type: 'PATCH_GROUP', group: 'compare', payload: { mode: 'race_simulator' } });
+              openFromGuides('compare');
+            }}
+            onOpenBuild={(edition, style) => {
+              dispatchUi({
+                type: 'PATCH_GROUP',
+                group: 'build',
+                payload: {
+                  params: { ...ui.build.params, ...cmBuildContext(edition, style), goalMode: 'career' },
+                  selectedDeckIndex: 0,
+                  skillRoleFilter: 'ALL',
+                },
+              });
+              openFromGuides('build');
+            }}
+            onOpenRules={() => {
+              dispatchUi({ type: 'PATCH_GROUP', group: 'compare', payload: { mode: 'champions_meeting' } });
+              openFromGuides('compare');
             }}
           />
         )}

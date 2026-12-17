@@ -8,8 +8,8 @@ import { Button, Panel } from '../ui';
 export default function HowToPlayPanel({ onOpenScenarioGuide, onOpenSimulator, onOpenTeamTrials }) {
   return (
     <div className="space-y-4" data-testid="how-to-play-guide">
-      <Panel accent="turf" className="space-y-3 p-4 sm:p-5">
-        <p className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wide text-turf">
+      <Panel accent="theme" className="space-y-3 p-4 sm:p-5">
+        <p className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wide text-turf editorial-accent">
           <BookOpen aria-hidden="true" className="h-4 w-4" /> Primeiros passos · Global
         </p>
         <h3 className="text-xl font-extrabold text-ink sm:text-2xl">Como Jogar Umamusume</h3>
@@ -27,12 +27,12 @@ export default function HowToPlayPanel({ onOpenScenarioGuide, onOpenSimulator, o
 
       <Panel className="space-y-3 p-4 sm:p-5">
         <h4 className="flex items-center gap-2 text-base font-extrabold text-ink">
-          <Flag aria-hidden="true" className="h-4 w-4 text-turf" /> Sua primeira carreira em cinco passos
+          <Flag aria-hidden="true" className="editorial-icon h-4 w-4 text-turf" /> Sua primeira carreira em cinco passos
         </h4>
         <ol className="space-y-3">
           {FIRST_CAREER.map(([title, text], index) => (
             <li key={title} className="flex items-start gap-3 border-t border-line pt-3">
-              <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-chip bg-turf-bg text-xs font-extrabold text-turf">
+              <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-chip bg-turf-bg text-xs font-extrabold text-turf editorial-badge">
                 {index + 1}
               </span>
               <div className="min-w-0 space-y-1">
@@ -53,7 +53,7 @@ export default function HowToPlayPanel({ onOpenScenarioGuide, onOpenSimulator, o
         <div className="grid gap-2.5 md:grid-cols-3">
           {CAREER_PHASES.map(([phase, title, text]) => (
             <section key={phase} className="space-y-1.5 rounded-control border border-line bg-subsurface p-3">
-              <p className="text-xs font-extrabold uppercase tracking-wide text-turf">{phase}</p>
+              <p className="text-xs font-extrabold uppercase tracking-wide text-turf editorial-accent">{phase}</p>
               <h5 className="text-sm font-extrabold text-ink">{title}</h5>
               <p className="text-sm leading-relaxed text-ink-secondary">{text}</p>
             </section>
@@ -74,7 +74,7 @@ export default function HowToPlayPanel({ onOpenScenarioGuide, onOpenSimulator, o
                 <span className="block text-sm font-extrabold text-ink">{title}</span>
                 <span className="block text-xs text-ink-muted">{subtitle}</span>
               </span>
-              <ChevronDown aria-hidden="true" className="h-4 w-4 shrink-0 text-turf group-open:rotate-180" />
+              <ChevronDown aria-hidden="true" className="editorial-icon h-4 w-4 shrink-0 text-turf group-open:rotate-180" />
             </summary>
             <div className="space-y-3 border-t border-line px-4 py-3">
               {sections.map(([heading, text]) => (
@@ -85,7 +85,7 @@ export default function HowToPlayPanel({ onOpenScenarioGuide, onOpenSimulator, o
               ))}
               {example && (
                 <div className="space-y-1 rounded-control border border-line bg-subsurface p-3">
-                  <p className="text-xs font-extrabold text-turf">Na prática</p>
+                  <p className="text-xs font-extrabold text-turf editorial-accent">Na prática</p>
                   <p className="text-sm leading-relaxed text-ink-secondary">{example}</p>
                 </div>
               )}

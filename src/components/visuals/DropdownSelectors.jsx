@@ -42,8 +42,8 @@ export function UmaDropdown({ value, onChange, ownedUmas, repoInstance }) {
     <div ref={containerRef} className="relative">
       <button
         type="button"
-        onClick={() => setIsOpen((prev) => !prev)}
-        className="w-full bg-subsurface border border-line-strong hover:border-turf rounded-control px-3 py-2 flex items-center justify-between gap-2.5 text-left transition-colors shadow-paper"
+        aria-expanded={isOpen} onClick={() => setIsOpen((prev) => !prev)}
+        className="theme-dropdown w-full bg-subsurface border border-line-strong hover:border-turf rounded-control px-3 py-2 flex items-center justify-between gap-2.5 text-left transition-colors shadow-paper"
       >
         <div className="flex items-center gap-2.5 min-w-0">
           <UmaAvatar
@@ -79,7 +79,7 @@ export function UmaDropdown({ value, onChange, ownedUmas, repoInstance }) {
       </button>
 
       {isOpen && (
-        <div className="absolute left-0 right-0 mt-1.5 bg-raised border border-line rounded-card shadow-paper z-30 p-2.5 space-y-2">
+        <div className="tracen-drawer-body absolute left-0 right-0 mt-1.5 bg-raised border border-line rounded-card shadow-paper z-30 p-2.5 space-y-2">
           <div className="relative">
             <Search className="w-3.5 h-3.5 text-ink-muted absolute left-3 top-2.5" />
             <Input
@@ -103,7 +103,7 @@ export function UmaDropdown({ value, onChange, ownedUmas, repoInstance }) {
                 return (
                   <button
                     key={u.umaId}
-                    type="button"
+                    type="button" aria-pressed={isSelected}
                     onClick={() => {
                       onChange(u.umaId);
                       setIsOpen(false);
@@ -198,8 +198,8 @@ export function SupportCardDropdown({ value, onChange, ownedCards, allCards }) {
     <div ref={containerRef} className="relative">
       <button
         type="button"
-        onClick={() => setIsOpen((prev) => !prev)}
-        className="w-full bg-subsurface border border-line-strong hover:border-sky rounded-control p-2.5 flex items-center justify-between gap-3 text-left transition-colors shadow-paper"
+        aria-expanded={isOpen} onClick={() => setIsOpen((prev) => !prev)}
+        className="theme-dropdown w-full bg-subsurface border border-line-strong hover:border-sky rounded-control p-2.5 flex items-center justify-between gap-3 text-left transition-colors shadow-paper"
       >
         <div className="flex items-center gap-3 min-w-0">
           <SupportCardThumb
@@ -237,7 +237,7 @@ export function SupportCardDropdown({ value, onChange, ownedCards, allCards }) {
       </button>
 
       {isOpen && (
-        <div className="absolute left-0 right-0 mt-2 bg-raised border border-line rounded-card shadow-paper z-30 p-3 space-y-2.5">
+        <div className="tracen-drawer-body absolute left-0 right-0 mt-2 bg-raised border border-line rounded-card shadow-paper z-30 p-3 space-y-2.5">
           <div className="relative">
             <Search className="w-3.5 h-3.5 text-ink-muted absolute left-3 top-2.5" />
             <Input
@@ -292,7 +292,7 @@ export function SupportCardDropdown({ value, onChange, ownedCards, allCards }) {
                 return (
                   <button
                     key={c.id}
-                    type="button"
+                    type="button" aria-pressed={isSelected}
                     onClick={() => {
                       onChange(c.id);
                       setIsOpen(false);

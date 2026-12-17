@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useId, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
+import AnimatedDrawerBody from './ui/AnimatedDrawerBody';
 import { Panel, Button } from './ui';
 
 export default function SectionDrawer({
@@ -14,6 +15,7 @@ export default function SectionDrawer({
   children,
 }) {
   const [isOpen, setIsOpen] = useState(defaultOpen);
+  const bodyId = useId();
 
   const headerPadClass =
     variant === 'panel'
@@ -36,10 +38,11 @@ export default function SectionDrawer({
           type="button"
           onClick={() => setIsOpen((prev) => !prev)}
           aria-expanded={isOpen}
+          aria-controls={bodyId}
           className="flex items-center gap-2.5 text-left group min-w-0 basis-[200px] flex-1 rounded-control"
         >
           <span
-            className={`p-1.5 rounded-chip bg-surface border border-line-strong ${accentClass} group-hover:border-current transition-colors shrink-0`}
+            className={`editorial-icon p-1.5 rounded-chip bg-surface border border-line-strong ${accentClass} group-hover:border-current transition-colors shrink-0`}
           >
             <ChevronDown
               className={`w-4 h-4 transition-transform duration-200 ${isOpen ? '' : '-rotate-90'}`}
@@ -79,6 +82,7 @@ export default function SectionDrawer({
             variant="tertiary"
             size="xs"
             aria-expanded={isOpen}
+          aria-controls={bodyId}
             aria-label={`${isOpen ? 'Recolher' : 'Abrir'} ${title}`}
             onClick={() => setIsOpen((prev) => !prev)}
             className="text-ink-secondary"
@@ -88,7 +92,7 @@ export default function SectionDrawer({
         </div>
       </div>
 
-      {isOpen && <div className={`${bodyPadClass} tracen-drawer-body`}>{children}</div>}
+      <AnimatedDrawerBody id={bodyId} open={isOpen} className={bodyPadClass}>{children}</AnimatedDrawerBody>
     </>
   );
 

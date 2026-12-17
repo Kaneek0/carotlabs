@@ -1,8 +1,9 @@
+import AnimatedSelect from '../ui/AnimatedSelect';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Search, X } from 'lucide-react';
 import { SupportCardThumb, SupportTypeIcon } from '../GameVisuals';
 import { getSupportCardLevel } from '../gameVisualHelpers';
-import { Button, Input, Panel, Pennant, Select } from '../ui';
+import { Button, Input, Panel, Pennant } from '../ui';
 
 const CARD_TYPE_PILLS = [
   { id: 'ALL', label: 'Todos' },
@@ -265,7 +266,7 @@ export default function BulkEditCardsModal({
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-12 gap-1.5 items-center">
-              <Select
+              <AnimatedSelect
                 aria-label="Definir Uncap em lote"
                 value={bulkApplyLb}
                 onChange={(e) => setBulkApplyLb(e.target.value)}
@@ -277,9 +278,9 @@ export default function BulkEditCardsModal({
                 <option value="2">Uncap: 2LB</option>
                 <option value="3">Uncap: 3LB</option>
                 <option value="4">Uncap: MLB (4LB)</option>
-              </Select>
+              </AnimatedSelect>
 
-              <Select
+              <AnimatedSelect
                 aria-label="Definir modo de nível em lote"
                 value={bulkApplyLevelMode}
                 onChange={(e) => setBulkApplyLevelMode(e.target.value)}
@@ -291,7 +292,7 @@ export default function BulkEditCardsModal({
                 <option value="max">Nível: Maximizar pelo LB</option>
                 <option value="min">Nível: Mínimo (Lv 1)</option>
                 <option value="custom">Nível: Definir valor fixo</option>
-              </Select>
+              </AnimatedSelect>
 
               {bulkApplyLevelMode === 'custom' && (
                 <Input

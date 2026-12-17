@@ -1,3 +1,4 @@
+import AnimatedSelect from '../ui/AnimatedSelect';
 import React, { useId } from 'react';
 import { ArrowRight, Target } from 'lucide-react';
 import { hasUpgradeFocus, UPGRADE_DISTANCES, UPGRADE_STYLES } from '../../engine/upgradeFocus';
@@ -16,9 +17,9 @@ export default function UpgradeFocusPanel({ focus, onFocusChange, summary, view,
   const optionClass = 'min-h-[42px] w-full rounded-control border border-line-strong bg-subsurface px-3 text-sm font-bold text-ink';
 
   return (
-    <Panel accent="turf" className="space-y-4 p-4 sm:p-5" data-testid="upgrade-focus">
+    <Panel accent="theme" className="space-y-4 p-4 sm:p-5" data-testid="upgrade-focus">
       <div className="space-y-1">
-        <p className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wide text-turf">
+        <p className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wide editorial-accent">
           <Target aria-hidden="true" className="h-4 w-4" /> Seu inventário
         </p>
         <h3 className="text-xl font-extrabold text-ink sm:text-2xl">Guia de Upgrades</h3>
@@ -31,25 +32,25 @@ export default function UpgradeFocusPanel({ focus, onFocusChange, summary, view,
       <div className="grid gap-2.5 sm:grid-cols-2">
         <div className="space-y-1">
           <label className="block text-xs font-bold text-ink-secondary" htmlFor={id + '-style'}>Estratégia</label>
-          <select id={id + '-style'} className={optionClass} value={focus.style}
+          <AnimatedSelect id={id + '-style'} className={optionClass} value={focus.style}
             onChange={(event) => onFocusChange({ ...focus, style: event.target.value })}>
             <option value="ALL">Todas as estratégias</option>
             {Object.entries(UPGRADE_STYLES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-          </select>
+          </AnimatedSelect>
         </div>
         <div className="space-y-1">
           <label className="block text-xs font-bold text-ink-secondary" htmlFor={id + '-distance'}>Distância</label>
-          <select id={id + '-distance'} className={optionClass} value={focus.distance}
+          <AnimatedSelect id={id + '-distance'} className={optionClass} value={focus.distance}
             onChange={(event) => onFocusChange({ ...focus, distance: event.target.value })}>
             <option value="ALL">Todas as distâncias</option>
             {UPGRADE_DISTANCES.map((value) => <option key={value} value={value}>{value}</option>)}
-          </select>
+          </AnimatedSelect>
         </div>
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div aria-live="polite" className="min-w-0 space-y-0.5 text-xs text-ink-secondary">
-          <p className="font-extrabold text-turf" data-testid="upgrade-focus-label">
+          <p className="font-extrabold editorial-accent" data-testid="upgrade-focus-label">
             {active
               ? [focus.style !== 'ALL' && UPGRADE_STYLES[focus.style], focus.distance !== 'ALL' && focus.distance].filter(Boolean).join(' · ')
               : 'Visão geral do inventário'}
@@ -66,7 +67,7 @@ export default function UpgradeFocusPanel({ focus, onFocusChange, summary, view,
         {VIEWS.map(([value, label]) => (
           <button key={value} type="button" aria-pressed={view === value} onClick={() => onViewChange(value)}
             className={'min-h-[40px] rounded-control border px-2 py-1.5 text-xs font-extrabold ' +
-              (view === value ? 'border-turf bg-turf-bg text-turf' : 'border-line bg-subsurface text-ink-secondary hover:border-turf')}>
+              (view === value ? 'editorial-badge' : 'border-line bg-subsurface text-ink-secondary hover:border-line-strong')}>
             {label}
           </button>
         ))}
@@ -117,7 +118,7 @@ export function UpgradeNextSteps({ guide, focus, onViewChange }) {
       <div className="grid gap-2.5 md:grid-cols-3">
         {actions.map((action) => (
           <Panel key={action.key} className="min-w-0 flex flex-col items-start gap-2 p-3.5">
-            <p className="text-xs font-extrabold text-turf">{action.label}</p>
+            <p className="text-xs font-extrabold editorial-accent">{action.label}</p>
             {action.name && <h5 className="text-base font-extrabold text-ink">{action.name}</h5>}
             <p className="flex-1 text-sm leading-relaxed text-ink-secondary">{action.note}</p>
             <Button size="sm" variant="secondary" onClick={() => onViewChange(action.key)}>

@@ -54,6 +54,11 @@ const abyss = {
   ...extractVarsFromBlock(/\[data-theme='abyss'\]\s*\{([\s\S]*?)\n\s*\}/),
 };
 
+const graphite = {
+  ...tracen,
+  ...extractVarsFromBlock(/\[data-theme='graphite'\]\s*\{([\s\S]*?)\n\s*\}/),
+};
+
 const SCENARIO_IDS = [
   'scenario_grandmasters',
   'scenario_grand_live',
@@ -91,6 +96,7 @@ const BASE_PAIRS = [
   ['ink-muted sobre surface', '--ink-muted', '--surface'],
   ['ink-muted sobre subsurface (badge fraco / legenda)', '--ink-muted', '--subsurface'],
   ['ink-muted sobre raised', '--ink-muted', '--raised'],
+  ['texto de botao primario sobre acento', '--theme-accent-on', '--theme-accent'],
   ['turf-on sobre turf-solid', '--turf-on', '--turf-solid'],
   ['ink sobre turf-on (badge selecionado)', '--ink', '--turf-on'],
   ['turf sobre surface', '--turf', '--surface'],
@@ -193,13 +199,15 @@ checkTheme('Noite no Tracen (Dark 1)', tracen, scenariosDark);
 checkTheme('Meia-Noite Índigo (Dark 2)', midnight, scenariosDark);
 checkTheme('Obsidiana Âmbar (Dark 3)', obsidian, scenariosDark);
 checkTheme('Abismo Profundo (Dark 4)', abyss, scenariosDark);
+checkTheme('Grafite (Dark 5)', graphite, scenariosDark);
 
-// Verifica ausência de preto puro (#000000) e branco puro (#FFFFFF) nos 4 temas escuros
+// Verifica ausência de preto puro (#000000) e branco puro (#FFFFFF) nos temas escuros
 const darkTokenEntries = [
   ...Object.entries(tracen).map(([k, v]) => [`tracen:${k}`, v]),
   ...Object.entries(midnight).map(([k, v]) => [`midnight:${k}`, v]),
   ...Object.entries(obsidian).map(([k, v]) => [`obsidian:${k}`, v]),
   ...Object.entries(abyss).map(([k, v]) => [`abyss:${k}`, v]),
+  ...Object.entries(graphite).map(([k, v]) => ["graphite:" + k, v]),
   ...Object.entries(scenariosDark).flatMap(([id, map]) =>
     Object.entries(map).map(([k, v]) => [`${id}:${k}`, v])
   ),

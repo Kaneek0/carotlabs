@@ -1,10 +1,14 @@
+import AnimatedSelect from '../ui/AnimatedSelect';
 import React, { useState } from 'react';
 import { Zap, Search, Sparkles, Trophy } from 'lucide-react';
 import { getRarityBadgeClass } from '../gameVisualHelpers';
 import SectionDrawer from '../SectionDrawer';
-import { Button, Input, Panel, Select, formatSkillRoleLabel } from '../ui';
+import { Button, Input, Panel, formatSkillRoleLabel } from '../ui';
 import { tierStyle } from './compareStyles';
 import GametoraSkillDetails from './GametoraSkillDetails';
+import SkillDuelPicker from './SkillDuelPicker';
+import GameSkillIcon from '../visuals/GameSkillIcon';
+import { findSkillIconId } from '../../engine/skills/skillIconCatalog';
 
 const SKILLS_PAGE_SIZE = 24;
 const TIER_ORDER = ['SS', 'S+', 'S', 'A+', 'A', 'B'];
@@ -55,14 +59,14 @@ export default function MetaSkillsPanel({
     );
   });
 
-  const allMetaSkillNames = compareMetaSkills({
+  const allDuelSkills = viewMode === 'skills' ? compareMetaSkills({
     allCards: allMasterCards,
     ownedCardIds: ownedCardIdSet,
     distance: 'ALL',
     style: 'ALL',
     rarityFilter: 'ALL',
     roleFilter: 'ALL',
-  }).map((s) => s.skillName);
+  }) : [];
 
   const skillDuel =
     viewMode === 'skills'
@@ -130,7 +134,7 @@ export default function MetaSkillsPanel({
         </button>
       ))}
 
-      <Select
+      <AnimatedSelect
         aria-label="Filtrar skills do meta por categoria"
         value={metaRoleFilter}
         onChange={(e) => {
@@ -146,7 +150,7 @@ export default function MetaSkillsPanel({
         <option value="Largada / Posição">Largada / Posição</option>
         <option value="Passiva (Verde)">Passiva (Verde)</option>
         <option value="Tática / Debuff">Tática / Debuff</option>
-      </Select>
+      </AnimatedSelect>
     </div>
   );
 
@@ -162,7 +166,7 @@ export default function MetaSkillsPanel({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 className="font-display font-extrabold text-lg text-ink flex items-center gap-2">
-                <Trophy className="w-4 h-4 text-gold-text shrink-0" />
+                <Trophy className="w-4 h-4 text-gold-text shrink-0 editorial-icon" />
                 <span>Tier List de Skills do Meta ({filteredMetaSkills.length})</span>
               </h3>
               <p className="text-xs text-ink-secondary">
@@ -188,7 +192,7 @@ export default function MetaSkillsPanel({
                   <div className="px-3.5 py-2 border-b border-line bg-surface flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                       <span
-                        className={`text-xs font-black px-2.5 py-0.5 rounded-chip border ${tierStyle(
+                        className={`text-xs font-black px-2.5 py-0.5 rounded-chip border theme-soft-pill ${tierStyle(
                           group.tier
                         )}`}
                       >
@@ -213,7 +217,7 @@ export default function MetaSkillsPanel({
                     {group.items.map((sk) => (
                       <div
                         key={sk.skillName}
-                        className={`rounded-control p-2.5 space-y-1.5 flex flex-col justify-between ${
+                        className={`theme-guide-skill rounded-control p-2.5 space-y-1.5 flex flex-col justify-between ${
                           sk.isEvolved
                             ? 'uma-skill-evolved'
                             : sk.isGold
@@ -223,12 +227,12 @@ export default function MetaSkillsPanel({
                       >
                         <div className="space-y-1">
                           <div className="flex items-start justify-between gap-2">
-                            <span
-                              title={sk.skillName}
-                              className="text-xs font-extrabold leading-snug line-clamp-1"
-                            >
-                              {sk.skillName}
-                            </span>
+                            <div className="flex min-w-0 items-center gap-1.5">
+                              <GameSkillIcon iconId={findSkillIconId(sk.skillName)} className="size-5" />
+                              <span title={sk.skillName} className="text-xs font-extrabold leading-snug line-clamp-1">
+                                {sk.skillName}
+                              </span>
+                            </div>
                             <span className="text-2xs font-mono font-black shrink-0 tabular-nums opacity-85">
                               {sk.metaScore} pts
                             </span>
@@ -255,7 +259,7 @@ export default function MetaSkillsPanel({
                               setCompareSkillA(sk.skillName);
                               setCompareMode?.('meta');
                             }}
-                            className="text-2xs font-bold px-2 py-0.5 rounded-chip bg-surface border border-line-strong text-sky hover:border-sky shrink-0"
+                            className="text-2xs font-bold px-2 py-0.5 rounded-chip bg-surface border border-line-strong text-sky hover:border-sky shrink-0 editorial-accent"
                           >
                             Ver ficha
                           </button>
@@ -281,7 +285,7 @@ export default function MetaSkillsPanel({
         <SectionDrawer
           variant="panel"
           defaultOpen={true}
-          icon={<Zap className="w-4 h-4 text-gold-text" />}
+          icon={<Zap className="w-4 h-4 text-gold-text editorial-icon" />}
           title="Comparar Skills (Duelo Direto)"
           summary={skillDuel.summary}
           accentClass="text-gold-text"
@@ -309,7 +313,7 @@ export default function MetaSkillsPanel({
                 key={side.label}
                 className={`p-4 rounded-card border space-y-3 ${
                   side.isWinner
-                    ? 'bg-turf-bg border-turf'
+                    ? 'bg-turf-bg border-turf theme-arena-positive'
                     : 'bg-subsurface border-line'
                 }`}
               >
@@ -318,31 +322,22 @@ export default function MetaSkillsPanel({
                     {side.label}
                   </span>
                   {side.isWinner && (
-                    <span className="text-2xs font-black px-2.5 py-0.5 rounded-chip bg-turf-solid text-turf-on">
+                    <span className="text-2xs font-black px-2.5 py-0.5 rounded-chip bg-turf-solid text-turf-on theme-positive-pill">
                       VENCEDORA NO META
                     </span>
                   )}
                 </div>
 
-                <Select
-                  aria-label={`Selecionar ${side.label}`}
-                  value={side.value}
-                  onChange={(e) => side.onChange(e.target.value)}
-                  className="bg-surface px-3 py-2 text-xs font-bold"
-                >
-                  {allMetaSkillNames.map((name) => (
-                    <option key={name} value={name}>
-                      {name}
-                    </option>
-                  ))}
-                </Select>
+                <SkillDuelPicker label={side.label} value={side.value} onChange={side.onChange}
+                  skills={allDuelSkills} />
 
                 <div className="flex items-center justify-between gap-2">
-                  <div className={`text-base font-black truncate ${side.accent}`}>
-                    {side.data.skillName}
+                  <div className={`flex min-w-0 items-center gap-2 text-base font-black ${side.accent}`}>
+                    <GameSkillIcon iconId={findSkillIconId(side.data.skillName)} />
+                    <span className="break-words min-w-0">{side.data.skillName}</span>
                   </div>
                   <span
-                    className={`text-xs font-black px-2 py-0.5 rounded-chip border shrink-0 ${tierStyle(
+                    className={`text-xs font-black px-2 py-0.5 rounded-chip border shrink-0 theme-soft-pill ${tierStyle(
                       side.data.tier
                     )}`}
                   >
@@ -435,7 +430,7 @@ export default function MetaSkillsPanel({
             {displayedSkills.map((sk, idx) => (
               <div
                 key={sk.skillName}
-                className={`rounded-card p-3.5 space-y-2.5 flex flex-col justify-between ${
+                className={`theme-guide-skill rounded-card p-3.5 space-y-2.5 flex flex-col justify-between ${
                   sk.isEvolved
                     ? 'uma-skill-evolved'
                     : sk.isGold
@@ -447,6 +442,7 @@ export default function MetaSkillsPanel({
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
                       <span className="text-2xs font-black opacity-60 shrink-0">#{idx + 1}</span>
+                      <GameSkillIcon iconId={findSkillIconId(sk.skillName)} />
                       <span
                         title={sk.skillName}
                         className="text-sm font-extrabold line-clamp-2 leading-snug"
@@ -455,7 +451,7 @@ export default function MetaSkillsPanel({
                       </span>
                     </div>
                     <span
-                      className={`text-2xs font-black px-2 py-0.5 rounded-chip border shrink-0 ${tierStyle(
+                      className={`text-2xs font-black px-2 py-0.5 rounded-chip border shrink-0 theme-soft-pill ${tierStyle(
                         sk.tier
                       )}`}
                     >

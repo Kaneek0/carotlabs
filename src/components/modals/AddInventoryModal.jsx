@@ -186,7 +186,7 @@ export default function AddInventoryModal({
                   <button
                     key={star}
                     type="button"
-                    onClick={() => setModalUmaStarFilter(star)}
+                    aria-pressed={modalUmaStarFilter === star} onClick={() => setModalUmaStarFilter(star)}
                     className={`px-2.5 py-1 rounded-control text-2xs font-bold border transition-colors ${
                       modalUmaStarFilter === star
                         ? 'bg-sakura-solid text-sakura-on border-sakura'

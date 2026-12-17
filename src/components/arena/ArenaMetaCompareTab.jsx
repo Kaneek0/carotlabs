@@ -12,7 +12,7 @@ import { Panel, ProgressTrack } from '../ui';
 const MATCH_STATUS_BADGE = {
   exact_mlb: {
     label: 'Igual ao Meta (MLB)',
-    cls: 'bg-turf-bg text-turf border-turf',
+    cls: 'bg-turf-bg text-turf border-turf editorial-badge',
   },
   exact_low_lb: {
     label: 'Mesma Carta (Falta LB)',
@@ -20,7 +20,7 @@ const MATCH_STATUS_BADGE = {
   },
   in_deck_mlb: {
     label: 'Meta no Deck (MLB)',
-    cls: 'bg-turf-bg text-turf border-turf',
+    cls: 'bg-turf-bg text-turf border-turf editorial-badge',
   },
   in_deck_low_lb: {
     label: 'Meta no Deck (Falta LB)',
@@ -32,7 +32,7 @@ const MATCH_STATUS_BADGE = {
   },
   owned_not_used: {
     label: 'Você tem no Inventário',
-    cls: 'bg-gold-bg text-gold-text border-gold-solid',
+    cls: 'bg-gold-bg text-gold-text border-gold-solid theme-arena-reference theme-warning-copy',
   },
   different: {
     label: 'Alternativa do Inventário',
@@ -69,6 +69,7 @@ export default function ArenaMetaCompareTab({
               <button
                 key={divComp.key}
                 type="button"
+                data-theme-selected={isActive}
                 onClick={() => setArenaMetaDivKey(divComp.key)}
                 className={`p-3 rounded-control border text-left transition-all space-y-1.5 ${
                   isActive
@@ -78,12 +79,13 @@ export default function ArenaMetaCompareTab({
               >
                 <div className="flex items-center justify-between gap-1">
                   <span className="text-xs font-extrabold text-ink truncate">{divComp.label}</span>
-                  <span className="text-2xs font-black font-mono text-sakura shrink-0 tabular-nums">
+                  <span className="text-2xs font-black font-mono text-sakura editorial-accent shrink-0 tabular-nums">
                     {divComp.divMetaPercent}%
                   </span>
                 </div>
                 <ProgressTrack
                   value={divComp.divMetaPercent}
+                  className="theme-arena-progress"
                   max={100}
                   label={`Força ${divComp.label}`}
                   showHeader={false}
@@ -102,7 +104,7 @@ export default function ArenaMetaCompareTab({
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
               <Panel variant="subpanel" className="p-4 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs font-black text-sky uppercase">
+                  <span className="text-xs font-black text-sky uppercase editorial-accent">
                     Sua Build Atual ({activeMetaDiv.label})
                   </span>
                   <span className="text-xs font-black text-ink tabular-nums">
@@ -138,7 +140,7 @@ export default function ArenaMetaCompareTab({
                               ({styleLabelMap[sl.assignedStyle] || sl.assignedStyle})
                             </span>
                           </div>
-                          <span className="text-2xs font-extrabold text-turf shrink-0">
+                          <span className="text-2xs font-extrabold text-turf editorial-accent shrink-0">
                             Afinidade {sl.suitabilityScore}%
                           </span>
                         </div>
@@ -148,24 +150,24 @@ export default function ArenaMetaCompareTab({
                 </div>
               </Panel>
 
-              <div className="bg-gold-bg border border-gold-solid rounded-card p-4 space-y-3">
+              <div className="bg-gold-bg border border-gold-solid rounded-card p-4 space-y-3 theme-arena-reference">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs font-black text-gold-text uppercase">
+                  <span className="text-xs font-black text-gold-text uppercase theme-warning-copy">
                     {activeMetaDiv.sourceLabel || 'Referência ideal do app'} ({activeMetaDiv.label})
                   </span>
-                  <span className="text-xs font-black text-gold-text tabular-nums">
+                  <span className="text-xs font-black text-gold-text tabular-nums theme-warning-copy">
                     {activeMetaDiv.metaDivScore.toLocaleString()} pts · Deck{' '}
                     {activeMetaDiv.metaDeckScore}
                   </span>
                 </div>
-                <div className="text-xs text-gold-text">
+                <div className="text-xs text-gold-text theme-warning-copy">
                   Formato Meta: <strong>{activeMetaDiv.metaRatio}</strong>
                 </div>
                 <div className="space-y-1.5">
                   {activeMetaDiv.metaUmas.map((mu, idx) => (
                     <div
                       key={mu.uma.id}
-                      className="flex flex-wrap items-center justify-between gap-2 bg-surface border border-gold-solid rounded-control px-2.5 py-1.5 text-xs"
+                      className="flex flex-wrap items-center justify-between gap-2 bg-surface border border-gold-solid rounded-control px-2.5 py-1.5 text-xs theme-arena-inner-reference"
                     >
                       <div className="flex items-center gap-2 min-w-0">
                         <span className="text-2xs font-black text-gold-text">#{idx + 1}</span>
@@ -175,7 +177,7 @@ export default function ArenaMetaCompareTab({
                           ({styleLabelMap[mu.assignedStyle] || mu.assignedStyle})
                         </span>
                       </div>
-                      <span className="text-2xs font-extrabold text-gold-text shrink-0">
+                      <span className="text-2xs font-extrabold text-gold-text theme-warning-copy shrink-0">
                         Afinidade {mu.suitability}%
                       </span>
                     </div>
@@ -236,7 +238,7 @@ export default function ArenaMetaCompareTab({
                                 cardLevel={pair.myCard.cardLevel}
                               />
                               <div className="min-w-0">
-                                <div className="text-2xs font-black text-sky uppercase">
+                                <div className="text-2xs font-black text-sky uppercase editorial-accent">
                                   Sua Carta
                                 </div>
                                 <div className="text-xs font-bold text-ink truncate">
@@ -266,7 +268,7 @@ export default function ArenaMetaCompareTab({
                           )}
                         </div>
 
-                        <div className="bg-gold-bg border border-gold-solid rounded-control p-2 flex items-center gap-2 min-w-0">
+                        <div className="bg-gold-bg border border-gold-solid rounded-control p-2 flex items-center gap-2 min-w-0 theme-arena-reference">
                           {pair.metaCard?.master && (
                             <>
                               <SupportCardThumb
@@ -275,7 +277,7 @@ export default function ArenaMetaCompareTab({
                                 uncapLevel={4}
                               />
                               <div className="min-w-0">
-                                <div className="text-2xs font-black text-gold-text uppercase">
+                                <div className="text-2xs font-black text-gold-text uppercase theme-warning-copy">
                                   Meta MLB
                                 </div>
                                 <div className="text-xs font-bold text-ink truncate">
@@ -304,8 +306,8 @@ export default function ArenaMetaCompareTab({
                 summary={`${activeMetaDiv.mySlots[0].metaComparison.matchedMetaSkills.length} cobertas · ${activeMetaDiv.mySlots[0].metaComparison.missingMetaSkills.length} faltando`}
               >
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="bg-turf-bg border border-turf rounded-card p-3.5 space-y-2">
-                    <div className="text-xs font-extrabold text-turf uppercase">
+                  <div className="bg-turf-bg border border-turf rounded-card p-3.5 space-y-2 theme-arena-positive">
+                    <div className="text-xs font-extrabold text-turf uppercase editorial-accent">
                       Skills Meta que sua Build já entrega (
                       {activeMetaDiv.mySlots[0].metaComparison.matchedMetaSkills.length})
                     </div>
@@ -327,8 +329,8 @@ export default function ArenaMetaCompareTab({
                     </div>
                   </div>
 
-                  <div className="bg-gold-bg border border-gold-solid rounded-card p-3.5 space-y-2">
-                    <div className="text-xs font-extrabold text-gold-text uppercase">
+                  <div className="bg-gold-bg border border-gold-solid rounded-card p-3.5 space-y-2 theme-arena-reference">
+                    <div className="text-xs font-extrabold text-gold-text uppercase theme-warning-copy">
                       Skills Meta Faltando na Divisão (
                       {activeMetaDiv.mySlots[0].metaComparison.missingMetaSkills.length})
                     </div>
@@ -370,7 +372,7 @@ export default function ArenaMetaCompareTab({
               mc.status === 'exact_mlb'
                 ? {
                     text: 'Você tem (MLB)',
-                    cls: 'bg-turf-bg text-turf border-turf',
+                    cls: 'bg-turf-bg text-turf border-turf editorial-badge',
                   }
                 : mc.status === 'exact_low_lb'
                   ? {
@@ -380,7 +382,7 @@ export default function ArenaMetaCompareTab({
                   : mc.status === 'alt_rarity'
                     ? {
                         text: `Versão ${mc.sameCharAlternative?.master?.rarity} no Inventário`,
-                        cls: 'bg-gold-bg text-gold-text border-gold-solid',
+                        cls: 'bg-gold-bg text-gold-text border-gold-solid theme-arena-reference theme-warning-copy',
                       }
                     : {
                         text: 'Não possui (Use Empréstimo)',

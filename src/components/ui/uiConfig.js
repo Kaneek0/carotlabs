@@ -184,7 +184,7 @@ export function resolveAptitudeStyle(rank) {
 
 export function getChoiceAptitudeBadgeClass(grade, selected = false) {
   if (selected) {
-    return 'bg-turf-on border-turf-on text-ink';
+    return 'bg-surface border-line-strong text-ink';
   }
   return resolveAptitudeStyle(grade).cell;
 }
@@ -229,13 +229,13 @@ export const PENNANT_SIZES = {
 
 export const BUTTON_VARIANTS = {
   primary:
-    'bg-turf-solid text-turf-on border border-turf-solid border-b-[3px] hover:opacity-95 active:translate-y-[1px] active:border-b',
+    'bg-[var(--theme-accent)] text-[var(--theme-accent-on)] border border-[var(--theme-accent)] border-b-[3px] hover:opacity-95 active:translate-y-[1px] active:border-b',
   secondary:
-    'bg-surface text-sakura border-[1.5px] border-sakura border-b-[3px] hover:bg-sakura-bg active:translate-y-[1px] active:border-b',
+    'bg-surface text-[var(--theme-accent)] border-[1.5px] border-[var(--theme-accent)] border-b-[3px] hover:bg-[var(--theme-accent-bg)] active:translate-y-[1px] active:border-b',
   tertiary:
     'bg-surface text-ink border border-line-strong border-b-[3px] hover:bg-subsurface active:translate-y-[1px] active:border-b',
   sky:
-    'bg-sky-solid text-sky-on border border-sky-solid border-b-[3px] hover:opacity-95 active:translate-y-[1px] active:border-b',
+    'bg-[var(--theme-accent-bg)] text-[var(--theme-accent)] border border-[var(--theme-accent)] border-b-[3px] hover:opacity-95 active:translate-y-[1px] active:border-b',
   danger:
     'bg-sakura-solid text-sakura-on border border-sakura-solid border-b-[3px] hover:opacity-95 active:translate-y-[1px] active:border-b',
   ghost:

@@ -4,7 +4,7 @@ import { act } from 'react';
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { useTheme, THEME_STORAGE_KEY } from '../useTheme';
 
-describe('useTheme (4 temas dark: tracen / midnight / obsidian / abyss)', () => {
+describe('useTheme (5 temas dark)', () => {
   let container;
   let root;
   let latest;
@@ -63,7 +63,7 @@ describe('useTheme (4 temas dark: tracen / midnight / obsidian / abyss)', () => 
     expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe('midnight');
   });
 
-  it('alterna tracen -> midnight -> obsidian -> abyss -> tracen mantendo modo dark', () => {
+  it('alterna tracen -> midnight -> obsidian -> abyss -> graphite -> tracen mantendo modo dark', () => {
     act(() => {
       root.render(React.createElement(Harness));
     });
@@ -90,6 +90,13 @@ describe('useTheme (4 temas dark: tracen / midnight / obsidian / abyss)', () => 
     expect(latest.themeMode).toBe('abyss');
     expect(latest.isDarkMode).toBe(true);
     expect(document.documentElement.dataset.theme).toBe('abyss');
+
+    act(() => {
+      latest.cycleTheme();
+    });
+    expect(latest.themeMode).toBe('graphite');
+    expect(document.documentElement.dataset.theme).toBe('graphite');
+    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe('graphite');
 
     act(() => {
       latest.cycleTheme();

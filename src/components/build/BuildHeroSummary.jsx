@@ -162,7 +162,7 @@ export default function BuildHeroSummary({
             {(portfolio.covered || []).map((role) => (
               <span
                 key={`cov-${role}`}
-                className="px-2 py-0.5 rounded-chip bg-turf-bg text-turf border border-turf font-bold"
+                className="px-2 py-0.5 rounded-chip bg-turf-bg text-turf border border-turf font-bold editorial-badge"
               >
                 ✓ {role}
               </span>
@@ -183,8 +183,8 @@ export default function BuildHeroSummary({
                   staminaMarginPct < 0
                     ? 'text-sakura'
                     : staminaMarginPct < 8
-                      ? 'text-gold-text'
-                      : 'text-turf'
+                      ? 'text-gold-text theme-warning-copy'
+                      : 'text-turf editorial-accent'
                 }
               >
                 Margem STA: {staminaMarginPct >= 0 ? `+${staminaMarginPct}%` : `${staminaMarginPct}%`}
@@ -196,7 +196,7 @@ export default function BuildHeroSummary({
               </span>
             )}
             {portfolio.duplicates?.length > 0 && (
-              <span className="text-gold-text">
+              <span className="text-gold-text theme-warning-copy">
                 {portfolio.duplicates.length} sobreposição(ões)
               </span>
             )}

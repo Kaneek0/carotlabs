@@ -121,7 +121,7 @@ export default function InventoryTab({
               type="button"
               aria-label="Adicionar Umas"
               onClick={() => openAddModal('uma')}
-              className="inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-extrabold rounded-pill border border-b-[3px] bg-sakura-bg text-sakura border-sakura/80 border-b-sakura hover:bg-sakura-solid hover:text-sakura-on transition-all duration-150 ease-out hover:-translate-y-[1px] active:translate-y-0 active:scale-[0.98] shadow-paper whitespace-nowrap"
+              className="inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-extrabold rounded-pill border border-b-[3px] inventory-tray-action [--tray-action-ink:var(--sakura)] bg-sakura-bg text-sakura border-sakura hover:bg-sakura-solid hover:text-sakura-on transition-all duration-150 ease-out hover:-translate-y-[1px] active:translate-y-0 active:scale-[0.98] shadow-paper whitespace-nowrap"
             >
               <Plus className="w-4 h-4 stroke-[2.75]" />
               <span>Umas</span>
@@ -131,7 +131,7 @@ export default function InventoryTab({
               type="button"
               aria-label="Adicionar Cartas"
               onClick={() => openAddModal('card')}
-              className="inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-extrabold rounded-pill border border-b-[3px] bg-sky-bg text-sky border-sky/80 border-b-sky hover:bg-sky-solid hover:text-sky-on transition-all duration-150 ease-out hover:-translate-y-[1px] active:translate-y-0 active:scale-[0.98] shadow-paper whitespace-nowrap"
+              className="inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-extrabold rounded-pill border border-b-[3px] inventory-tray-action [--tray-action-ink:var(--sky)] bg-sky-bg text-sky border-sky hover:bg-sky-solid hover:text-sky-on transition-all duration-150 ease-out hover:-translate-y-[1px] active:translate-y-0 active:scale-[0.98] shadow-paper whitespace-nowrap"
             >
               <Plus className="w-4 h-4 stroke-[2.75]" />
               <span>Cartas</span>
@@ -141,7 +141,7 @@ export default function InventoryTab({
               type="button"
               aria-label="Adicionar Parentes"
               onClick={openAddParentModal}
-              className="inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-extrabold rounded-pill border border-b-[3px] bg-stat-group-bg text-stat-group-text border-stat-group-text/80 border-b-stat-group-text hover:opacity-90 transition-all duration-150 ease-out hover:-translate-y-[1px] active:translate-y-0 active:scale-[0.98] shadow-paper whitespace-nowrap"
+              className="inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-extrabold rounded-pill border border-b-[3px] inventory-tray-action [--tray-action-ink:var(--stat-group-text)] bg-stat-group-bg text-stat-group-text border-stat-group-text hover:bg-stat-group-text hover:text-surface transition-all duration-150 ease-out hover:-translate-y-[1px] active:translate-y-0 active:scale-[0.98] shadow-paper whitespace-nowrap"
             >
               <Plus className="w-4 h-4 stroke-[2.75]" />
               <span>Parentes</span>

@@ -228,7 +228,7 @@ export default function BuildDeckWorkspace({
                   Estrutura Recomendada
                 </span>
                 {activeDeck?.ratioSummary && (
-                  <span className="text-2xs font-mono font-extrabold px-2 py-0.5 rounded-chip bg-turf-bg text-turf border border-turf/40">
+                  <span className="text-2xs font-mono font-extrabold px-2 py-0.5 rounded-chip bg-turf-bg text-turf border border-turf/40 editorial-badge">
                     {activeDeck.ratioSummary}
                   </span>
                 )}
@@ -286,7 +286,7 @@ export default function BuildDeckWorkspace({
             Array.isArray(ratioPresets) &&
             ratioPresets.length > 0 &&
             onSelectRatioPreset && (
-              <div className="rounded-card border border-turf bg-surface p-3 sm:p-4 space-y-3 shadow-paper">
+              <div className="tracen-drawer-body rounded-card border border-turf bg-surface p-3 sm:p-4 space-y-3 shadow-paper">
                 <div className="flex items-start justify-between gap-2.5">
                   <div className="min-w-0 flex-1 space-y-0.5">
                     <h4 className="text-sm font-extrabold text-ink flex items-center gap-1.5">
@@ -360,7 +360,7 @@ export default function BuildDeckWorkspace({
                                   onSelectRatioPreset(preset.id);
                                   setIsRatioPanelOpen(false);
                                 }}
-                                className="px-3 py-1 rounded-pill bg-turf-solid text-turf-on hover:opacity-90 text-2xs font-extrabold transition-opacity whitespace-nowrap"
+                                className="px-3 py-1 rounded-pill bg-[var(--theme-accent)] text-[var(--theme-accent-on)] hover:opacity-90 text-2xs font-extrabold transition-opacity whitespace-nowrap"
                               >
                                 Usar
                               </button>
@@ -474,7 +474,7 @@ export default function BuildDeckWorkspace({
               <div
                 id="swap-panel"
                 data-testid={`deck-swap-drawer-${bayNum}`}
-                className="col-span-full min-w-0"
+                className="tracen-drawer-body col-span-full min-w-0"
               >
                 <div
                   aria-hidden="true"
@@ -647,7 +647,7 @@ export default function BuildDeckWorkspace({
                                 <button
                                   type="button"
                                   onClick={() => handleUseAlternative(srcIdx, alt)}
-                                  className="min-h-[40px] sm:min-h-0 px-3.5 py-1.5 rounded-pill bg-turf-solid text-turf-on hover:opacity-90 text-xs font-extrabold transition-opacity whitespace-nowrap"
+                                  className="min-h-[40px] sm:min-h-0 px-3.5 py-1.5 rounded-pill bg-[var(--theme-accent)] text-[var(--theme-accent-on)] hover:opacity-90 text-xs font-extrabold transition-opacity whitespace-nowrap"
                                 >
                                   Usar
                                 </button>
@@ -1184,7 +1184,7 @@ export default function BuildDeckWorkspace({
         <SectionDrawer
           variant="inline"
           defaultOpen={false}
-          icon={<Trophy className="w-4 h-4 text-gold-text" />}
+          icon={<Trophy className="w-4 h-4 text-gold-text editorial-icon" />}
           title="Meta × Seu deck"
           subtitle="Compare a referência com as cartas que formam o seu deck atual."
           summary={metaReferenceDeck.sourceLabel}
@@ -1192,7 +1192,7 @@ export default function BuildDeckWorkspace({
         >
           <div className="space-y-3" data-testid="meta-deck-comparison">
             <Panel variant="subpanel" className="px-3.5 py-2.5 space-y-1 text-xs">
-              <div className="font-black text-gold-text">{metaReferenceDeck.sourceLabel}</div>
+              <div className="font-black text-gold-text editorial-accent">{metaReferenceDeck.sourceLabel}</div>
               <div className="font-bold text-ink">{metaReferenceDeck.title}</div>
               <div className="text-ink-secondary">{metaReferenceDeck.ratioSummary}</div>
               {metaReferenceDeck.source && (

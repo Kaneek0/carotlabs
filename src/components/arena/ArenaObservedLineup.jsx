@@ -58,13 +58,13 @@ export default function ArenaObservedLineup({ repo, sections, arenaTeam, ownedUm
       </div>
       <div className="grid grid-cols-2 gap-2 sm:gap-4">
         <div className="min-w-0 space-y-1.5">
-          <h4 className="text-xs font-black text-gold-text">Meta observado</h4>
+          <h4 className="text-xs font-black text-gold-text theme-warning-copy">Meta observado</h4>
           <ul className="space-y-1.5" aria-label="Escalação meta">
             {reference.map((uma) => (
               <UmaRow key={uma.umaId} master={uma.master}>
                 <span>{uma.teams}/{snapshot.teams} equipes</span>
                 {uma.style && <span>{uma.style}</span>}
-                <span className={ownedIds.has(uma.umaId) ? 'font-bold text-turf' : ''}>
+                <span className={ownedIds.has(uma.umaId) ? 'font-bold editorial-accent' : ''}>
                   {ownedIds.has(uma.umaId) ? 'No inventário'
                     : ownedCharacters.has(uma.identity) ? 'Você tem outra versão' : 'Fora do inventário'}
                 </span>
@@ -74,7 +74,7 @@ export default function ArenaObservedLineup({ repo, sections, arenaTeam, ownedUm
           {reference.length === 0 && <p className="text-xs text-ink-secondary">Sem dados desta divisão.</p>}
         </div>
         <div className="min-w-0 space-y-1.5">
-          <h4 className="text-xs font-black text-turf">Seu time recomendado</h4>
+          <h4 className="text-xs font-black text-turf editorial-accent">Seu time recomendado</h4>
           {arenaTeam && (
             <p className="text-2xs text-ink-secondary">
               {mySlots.length}/3 posições preenchidas · {matches}/{reference.length} versões em comum
@@ -91,7 +91,7 @@ export default function ArenaObservedLineup({ repo, sections, arenaTeam, ownedUm
                   <span>{styleLabelMap[slot.assignedStyle] || slot.assignedStyle}</span>
                   <span>{usage ? `${usage.teams}/${snapshot.teams} equipes` : 'Fora do top 12 de uso'}</span>
                   {reference.some((candidate) => candidate.umaId === umaId) &&
-                    <span className="font-bold text-turf">Mesma versão do meta</span>}
+                    <span className="font-bold editorial-accent">Mesma versão do meta</span>}
                 </UmaRow>
               );
             })}

@@ -63,6 +63,13 @@ async function setTheme(page, theme) {
 }
 
 async function selectTabByLabels(page, labels) {
+  const pvpTarget = labels.find((label) => label === 'Team Trials' || label === 'Champions Meeting');
+  const mobilePvp = page.getByRole('navigation', { name: 'Navegação mobile' }).getByRole('button', { name: 'PvP', exact: true });
+  if (pvpTarget && await mobilePvp.isVisible()) {
+    await mobilePvp.click();
+    await page.getByRole('group', { name: 'Modos PvP' }).getByRole('button', { name: pvpTarget, exact: true }).click();
+    return;
+  }
   await page.evaluate((candidates) => {
     const mobileBtns = Array.from(
       document.querySelectorAll('nav[aria-label="Navegação mobile"] button')
@@ -555,7 +562,7 @@ async function verifySwappedBayHeaders(page) {
 
 
 async function verifyThemePicker(page) {
-  const themes = ['tracen', 'midnight', 'obsidian', 'abyss'];
+  const themes = ['tracen', 'midnight', 'obsidian', 'abyss', 'graphite'];
   const errors = [];
   const root = page.locator('html');
   const picker = page.getByRole('button', { name: /^Aparência:/ });
@@ -585,7 +592,7 @@ async function verifyThemePicker(page) {
       const computed = await panel.locator('.theme-swatch').evaluateAll((swatches) =>
         swatches.map((swatch) => getComputedStyle(swatch).backgroundColor)
       );
-      if (new Set(computed).size !== themes.length) throw new Error('As prévias não mostram quatro paletas distintas.');
+      if (new Set(computed).size !== themes.length) throw new Error('As prévias não mostram cinco paletas distintas.');
       const selected = panel.getByRole('button').filter({ has: page.locator(`.theme-swatch[data-theme="${id}"]`) });
       await selected.focus();
       await page.keyboard.press('Space');
@@ -620,15 +627,15 @@ async function verifyThemePicker(page) {
       const fits = await root.evaluate((html) => html.scrollWidth <= html.clientWidth);
       if (!fits) throw new Error(`Página com rolagem horizontal em ${viewport.width}px / ${id}.`);
     }
-    if (colors.size !== themes.length) throw new Error('A navegação não tem quatro acentos distintos.');
-    if (wordmarkColors.size !== themes.length) throw new Error('O logotipo não muda nos quatro temas.');
+    if (colors.size !== themes.length) throw new Error('A navegação não tem cinco acentos distintos.');
+    if (wordmarkColors.size !== themes.length) throw new Error('O logotipo não muda nos cinco temas.');
     await expect(page.locator('header img.uma-brand-carrot')).toBeVisible();
     await expect(page.locator('.uma-brand-emblem')).toHaveCount(0);
-    if (iconFilters.size !== themes.length) throw new Error('A cenoura não acompanha os quatro temas.');
+    if (iconFilters.size !== themes.length) throw new Error('A cenoura não acompanha os cinco temas.');
 
     await page.reload({ waitUntil: 'domcontentloaded' });
-    await expect(picker).toHaveAccessibleName('Aparência: Abismo Profundo');
-    await expect(root).toHaveAttribute('data-theme', 'abyss');
+    await expect(picker).toHaveAccessibleName('Aparência: Grafite');
+    await expect(root).toHaveAttribute('data-theme', 'graphite');
     await picker.click();
     await expect(panel).toBeVisible();
     await page.keyboard.press('Escape');
@@ -636,7 +643,7 @@ async function verifyThemePicker(page) {
     await expect(picker).toBeFocused();
 
     const nav = page.getByRole('navigation', { name: viewport.width < 1024 ? 'Navegação mobile' : 'Navegação principal' });
-    const tabs = ['Simulador', 'Team Trials', 'Cenários'];
+    const tabs = ['Simulador', ...(viewport.width < 1024 ? ['PvP'] : ['Team Trials', 'Champions Meeting']), 'Cenários'];
     for (const tab of tabs) {
       const destination = nav.getByRole('button', { name: tab, exact: true });
       await destination.click();
@@ -654,7 +661,7 @@ async function verifyThemePicker(page) {
     await expect(panel).toBeHidden();
     await page.getByRole('button', { name: 'CarotLabs: voltar ao inventário' }).click();
     await expect(nav.getByRole('button', { name: 'Inventário', exact: true })).toHaveAttribute('aria-current', 'page');
-    console.log(`[themes] ${viewport.width}px: 4 prévias e logotipos, teclado, persistência e navegação OK.`);
+    console.log(`[themes] ${viewport.width}px: ${themes.length} prévias e logotipos, teclado, persistência e navegação OK.`);
   }
   if (errors.length) throw new Error(errors.join('\n'));
 }

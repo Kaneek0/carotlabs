@@ -17,7 +17,15 @@ import {
   UmaAptitudesPanel,
   UmaAwakeningSkillsList,
 } from '../GameVisuals';
-import { Button, Input, Panel, SakuraPetals, Select } from '../ui';
+import { Button, Input, Panel, SakuraPetals } from '../ui';
+import InventoryFilterDrawer from './InventoryFilterDrawer';
+import InventoryPagination from './InventoryPagination';
+import { useInventoryPagination } from '../../hooks/useInventoryPagination';
+
+const STAR_OPTIONS = [
+  { value: 'ALL', label: 'Todas ★' },
+  ...[1, 2, 3, 4, 5].map((stars) => ({ value: String(stars), label: `${stars}★` })),
+];
 
 export default function InventoryUmasTray({
   repo,
@@ -43,8 +51,11 @@ export default function InventoryUmasTray({
   handleSelectBuildUma,
   setActiveTab,
 }) {
+  const pagination = useInventoryPagination(filteredOwnedUmas, JSON.stringify([normalizedUmaSearch, inventoryUmaStarFilter]));
+  const displayedOwnedUmas = pagination.items;
+
   return (
-    <Panel accent="sakura" className="overflow-hidden">
+    <Panel accent="sakura" className="inventory-filter-host overflow-hidden">
       <div className="px-3 py-3 sm:px-5 sm:py-4 flex flex-wrap justify-between items-center gap-3 bg-surface">
         <button
           type="button"
@@ -83,7 +94,7 @@ export default function InventoryUmasTray({
                   Boolean(normalizedUmaSearch) || inventoryUmaStarFilter !== 'ALL';
                 openBulkEditUmasModal(hasFilter ? 'filtered' : 'all');
               }}
-              className="px-3 py-1.5 rounded-control bg-sakura-bg border border-sakura/60 hover:bg-sakura-solid hover:text-sakura-on hover:border-sakura-solid text-xs font-bold text-sakura flex items-center gap-1.5 transition-colors"
+              className="px-3 py-1.5 rounded-control inventory-tray-action [--tray-action-ink:var(--sakura)] bg-sakura-bg border border-sakura/60 hover:bg-sakura-solid hover:text-sakura-on hover:border-sakura-solid text-xs font-bold text-sakura flex items-center gap-1.5 transition-colors"
             >
               <Edit3 className="w-3.5 h-3.5" /> Editar todas ({ownedUmas.length})
             </button>
@@ -182,23 +193,13 @@ export default function InventoryUmasTray({
               )}
             </div>
 
-            <Select
-              value={inventoryUmaStarFilter}
-              onChange={(e) => setInventoryUmaStarFilter(e.target.value)}
-              aria-label="Filtrar Umas por estrelas"
-              className="w-auto h-9 bg-surface px-2.5 text-xs font-bold focus:border-sakura"
-            >
-              <option value="ALL">Todas ★</option>
-              {[1, 2, 3, 4, 5].map((s) => (
-                <option key={s} value={String(s)}>
-                  {s}★
-                </option>
-              ))}
-            </Select>
+            <InventoryFilterDrawer label="Filtrar Umas por estrelas"
+              value={inventoryUmaStarFilter} onChange={setInventoryUmaStarFilter}
+              options={STAR_OPTIONS} />
 
             {filteredOwnedUmas.length > 0 &&
               (() => {
-                const allVisibleSelected = filteredOwnedUmas.every((u) =>
+                const allVisibleSelected = displayedOwnedUmas.every((u) =>
                   selectedUmaSet.has(u.umaId)
                 );
                 return (
@@ -207,14 +208,14 @@ export default function InventoryUmasTray({
                     aria-pressed={allVisibleSelected}
                     onClick={() => {
                       if (allVisibleSelected) {
-                        const visibleSet = new Set(filteredOwnedUmas.map((u) => u.umaId));
+                        const visibleSet = new Set(displayedOwnedUmas.map((u) => u.umaId));
                         setSelectedDeleteUmaIds((prev) =>
                           prev.filter((id) => !visibleSet.has(id))
                         );
                       } else {
                         setSelectedDeleteUmaIds((prev) =>
                           Array.from(
-                            new Set([...prev, ...filteredOwnedUmas.map((u) => u.umaId)])
+                            new Set([...prev, ...displayedOwnedUmas.map((u) => u.umaId)])
                           )
                         );
                       }
@@ -226,8 +227,8 @@ export default function InventoryUmasTray({
                     }`}
                   >
                     {allVisibleSelected
-                      ? 'Desmarcar visíveis'
-                      : `Selecionar visíveis (${filteredOwnedUmas.length})`}
+                      ? 'Desmarcar página'
+                      : `Selecionar página (${displayedOwnedUmas.length})`}
                   </button>
                 );
               })()}
@@ -295,10 +296,11 @@ export default function InventoryUmasTray({
               )}
             </Panel>
           ) : (
-            <div>
+            <div className="space-y-4">
+              <InventoryPagination label="Umas" pagination={pagination} />
               {umasTrayCompact ? (
                 <div className="grid grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-2.5">
-                  {filteredOwnedUmas.map((u) => {
+                  {displayedOwnedUmas.map((u) => {
                     const master = repo.getUma(u.umaId);
                     const isSelected = selectedUmaSet.has(u.umaId);
                     return (
@@ -361,7 +363,7 @@ export default function InventoryUmasTray({
                               handleSelectBuildUma(u.umaId, 'owned');
                               setActiveTab('build');
                             }}
-                            className="min-h-[40px] min-w-[40px] sm:min-h-0 sm:min-w-0 p-2 sm:p-1.5 bg-surface border border-line hover:border-turf text-turf rounded-control inline-flex items-center justify-center"
+                            className="min-h-[40px] min-w-[40px] sm:min-h-0 sm:min-w-0 p-2 sm:p-1.5 bg-surface border border-line hover:border-turf text-turf rounded-control inline-flex items-center justify-center editorial-badge"
                             title="Analisar Uma & Gerar Build"
                             aria-label={`Analisar ${master?.name || u.umaId}`}
                           >
@@ -379,7 +381,7 @@ export default function InventoryUmasTray({
                           <button
                             type="button"
                             onClick={() => handleRemoveUma(u.umaId)}
-                            className="min-h-[40px] min-w-[40px] sm:min-h-0 sm:min-w-0 p-2 sm:p-1.5 bg-surface border border-sakura/35 hover:bg-sakura-bg text-sakura rounded-control inline-flex items-center justify-center"
+                            className="min-h-[40px] min-w-[40px] sm:min-h-0 sm:min-w-0 p-2 sm:p-1.5 bg-surface border border-sakura/35 hover:bg-sakura-bg text-sakura rounded-control inline-flex items-center justify-center theme-inventory-danger"
                             title="Remover"
                             aria-label={`Remover ${master?.name || u.umaId}`}
                           >
@@ -392,7 +394,7 @@ export default function InventoryUmasTray({
                 </div>
               ) : (
                 <div className="grid grid-cols-[repeat(auto-fill,minmax(min(280px,100%),1fr))] gap-4">
-                  {filteredOwnedUmas.map((u) => {
+                  {displayedOwnedUmas.map((u) => {
                     const master = repo.getUma(u.umaId);
                     const isSelected = selectedUmaSet.has(u.umaId);
                     return (
@@ -438,7 +440,7 @@ export default function InventoryUmasTray({
                               }}
                               title="Analisar Uma & Gerar Build"
                               aria-label={`Analisar ${master?.name || u.umaId}`}
-                              className="min-h-[36px] min-w-[36px] sm:min-h-0 sm:min-w-0 p-1.5 bg-turf-bg border border-turf/40 hover:opacity-90 text-turf rounded-control transition-colors inline-flex items-center justify-center"
+                              className="min-h-[36px] min-w-[36px] sm:min-h-0 sm:min-w-0 p-1.5 bg-turf-bg border border-turf/40 hover:opacity-90 text-turf rounded-control transition-colors inline-flex items-center justify-center editorial-badge"
                             >
                               <Eye className="w-3.5 h-3.5" />
                             </button>
@@ -456,7 +458,7 @@ export default function InventoryUmasTray({
                               onClick={() => handleRemoveUma(u.umaId)}
                               title="Remover"
                               aria-label={`Remover ${master?.name || u.umaId}`}
-                              className="min-h-[36px] min-w-[36px] sm:min-h-0 sm:min-w-0 p-1.5 bg-subsurface border border-sakura/35 hover:bg-sakura-bg text-sakura rounded-control inline-flex items-center justify-center"
+                              className="min-h-[36px] min-w-[36px] sm:min-h-0 sm:min-w-0 p-1.5 bg-subsurface border border-sakura/35 hover:bg-sakura-bg text-sakura rounded-control inline-flex items-center justify-center theme-inventory-danger"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
@@ -499,6 +501,7 @@ export default function InventoryUmasTray({
                   })}
                 </div>
               )}
+              <InventoryPagination label="Umas" pagination={pagination} bottom />
             </div>
           )}
         </div>

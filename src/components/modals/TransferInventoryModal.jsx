@@ -26,7 +26,7 @@ export default function TransferInventoryModal({
 }) {
   return (
     <div className="fixed inset-0 tracen-modal-backdrop flex justify-center items-center p-2.5 sm:p-4 z-50">
-      <div className="bg-raised border border-line border-t-4 border-t-turf-solid rounded-card max-w-2xl w-full max-h-[90dvh] overflow-y-auto flex flex-col p-3.5 sm:p-5 space-y-4 shadow-paper">
+      <div className="bg-raised border border-line border-t-4 border-t-[var(--panel-trim)] rounded-card max-w-2xl w-full max-h-[90dvh] overflow-y-auto flex flex-col p-3.5 sm:p-5 space-y-4 shadow-paper">
         <div className="flex justify-between items-start gap-3 border-b border-line pb-3">
           <div>
             <h3 className="font-display font-extrabold text-lg text-ink">
@@ -49,7 +49,7 @@ export default function TransferInventoryModal({
         <div className="flex bg-subsurface p-1 rounded-control border border-line gap-1 text-xs font-bold">
           <button
             type="button"
-            onClick={() => setTransferTab('export')}
+            aria-pressed={transferTab === 'export'} onClick={() => setTransferTab('export')}
             className={`flex-1 py-2 rounded-control flex items-center justify-center gap-2 transition-colors ${
               transferTab === 'export'
                 ? 'bg-turf-solid text-turf-on shadow-paper-pressed'
@@ -60,7 +60,7 @@ export default function TransferInventoryModal({
           </button>
           <button
             type="button"
-            onClick={() => setTransferTab('import')}
+            aria-pressed={transferTab === 'import'} onClick={() => setTransferTab('import')}
             className={`flex-1 py-2 rounded-control flex items-center justify-center gap-2 transition-colors ${
               transferTab === 'import'
                 ? 'bg-sky-solid text-sky-on shadow-paper-pressed'

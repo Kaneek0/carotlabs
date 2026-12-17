@@ -17,6 +17,7 @@ import {
 import { getSupportCardLevel } from './gameVisualHelpers';
 import SectionDrawer from './SectionDrawer';
 import ScenarioCareerGuide from './ScenarioCareerGuide';
+
 import { Button, Panel, Pennant } from './ui';
 import {
   SCENARIO_GUIDES_BY_ID,
@@ -254,7 +255,7 @@ export default function ScenarioGuideTab({
   };
 
   return (
-    <div data-scenario={activeScenario?.id} className="space-y-5">
+    <div data-scenario={activeScenario?.id} className="scenario-guide-surface space-y-5">
       {/* CABEÇALHO E SELETOR DOS 5 CENÁRIOS GLOBAIS */}
       <Panel as="section" accent="scenario" className="p-3 sm:p-5 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3 pb-3 tracen-scenario-underline">
@@ -311,7 +312,7 @@ export default function ScenarioGuideTab({
                       }`}
                     />
                     <div
-                      className="absolute inset-0 z-10 uma-scrim pointer-events-none"
+                      className="absolute inset-0 z-10 uma-guide-scrim pointer-events-none"
                       aria-hidden="true"
                     />
                     {g?.badge && (
@@ -371,7 +372,7 @@ export default function ScenarioGuideTab({
                 />
               )}
               <div
-                className="absolute inset-0 z-10 uma-scrim pointer-events-none"
+                className="absolute inset-0 z-10 uma-guide-scrim pointer-events-none"
                 aria-hidden="true"
               />
               <div className="relative z-20 w-full p-5 sm:p-6 flex flex-col justify-end gap-2.5">
@@ -416,7 +417,7 @@ export default function ScenarioGuideTab({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
           <Panel variant="subpanel" className="lg:col-span-5 p-3.5 space-y-2.5">
             <div className="text-2xs font-extrabold uppercase tracking-wider text-ink-secondary flex items-center gap-1.5">
-              <Compass className="w-3.5 h-3.5 text-turf" />
+              <Compass className="editorial-icon w-3.5 h-3.5 text-turf" />
               Ficha Rápida do Cenário
             </div>
             <div className="space-y-1.5 text-xs">
@@ -434,7 +435,7 @@ export default function ScenarioGuideTab({
               </div>
               <div className="flex items-start justify-between gap-2 py-1">
                 <span className="text-ink-muted font-semibold">Race Bonus alvo:</span>
-                <span className="font-extrabold text-gold-text text-right">
+                <span className="font-extrabold text-gold-text text-right editorial-description">
                   {guide.raceBonusTarget}
                 </span>
               </div>
@@ -443,7 +444,7 @@ export default function ScenarioGuideTab({
 
           <Panel variant="subpanel" className="lg:col-span-7 p-3.5 space-y-2.5">
             <div className="text-2xs font-extrabold uppercase tracking-wider text-ink-secondary flex items-center gap-1.5">
-              <Gauge className="w-3.5 h-3.5 text-sky" />
+              <Gauge className="editorial-icon w-3.5 h-3.5 text-sky" />
               Teto Máximo de Atributos (Stat Caps)
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
@@ -479,7 +480,7 @@ export default function ScenarioGuideTab({
           title={activeScenario?.id === 'scenario_mnt' ? 'Cartas por Race Bonus' : 'Cartas ligadas ao cenário'}
           subtitle={guide.linkCardNote}
           summary={activeScenario?.id === 'scenario_mnt' ? 'Sem Link oficial' : linkStats.ownedCount + '/' + linkStats.total + ' no inventário'}
-          icon={<Link2 className="w-4 h-4 text-turf" aria-hidden="true" />}>
+          icon={<Link2 className="editorial-icon w-4 h-4 text-turf" aria-hidden="true" />}>
           <div className="space-y-4">
           {linkedGroups.length > 0 && (
             <div className="space-y-3">
@@ -495,7 +496,7 @@ export default function ScenarioGuideTab({
                   <button
                     key={tab.id}
                     type="button"
-                    onClick={() => setLinkFilter(tab.id)}
+                    aria-pressed={linkFilter === tab.id} onClick={() => setLinkFilter(tab.id)}
                     className={`px-2.5 py-1 rounded-control text-2xs font-bold border transition-colors ${
                       linkFilter === tab.id
                         ? 'bg-turf-solid text-turf-on border-turf shadow-paper'
@@ -523,7 +524,7 @@ export default function ScenarioGuideTab({
                           <span className="text-xs sm:text-sm font-extrabold text-ink">
                             {group.character}
                           </span>
-                          <span className="text-2xs font-extrabold px-2 py-0.5 rounded-chip bg-turf-bg text-turf border border-turf/30">
+                          <span className="text-2xs font-extrabold px-2 py-0.5 rounded-chip border editorial-badge">
                             {group.roleLabel}
                           </span>
                         </div>
@@ -553,7 +554,7 @@ export default function ScenarioGuideTab({
                               key={master.id}
                               className={`p-2.5 rounded-control border flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 transition-colors ${
                                 owned
-                                  ? 'bg-turf-bg border-turf/40'
+                                  ? 'theme-scenario-owned'
                                   : 'bg-subsurface border-line'
                               }`}
                             >
@@ -569,7 +570,7 @@ export default function ScenarioGuideTab({
                                     <SupportTypeIcon type={master.cardType} size="2xs" />
                                     <Pennant rarity={master.rarity} size="xs" />
                                     {isPrimaryLink && (
-                                      <span className="text-2xs px-1.5 py-0.5 rounded-chip font-black bg-gold-solid text-gold-on">
+                                      <span className="text-2xs px-1.5 py-0.5 rounded-chip font-black border editorial-badge">
                                         LINK PRINCIPAL
                                       </span>
                                     )}
@@ -584,7 +585,7 @@ export default function ScenarioGuideTab({
                                   )}
                                   <div className="text-2xs font-bold">
                                     {owned ? (
-                                      <span className="text-turf">
+                                      <span className="editorial-accent">
                                         No inventário ·{' '}
                                         {owned.uncapLevel === 4 ? 'MLB' : `${owned.uncapLevel}LB`} (Lv
                                         {lbLevelInfo?.level})
@@ -677,7 +678,7 @@ export default function ScenarioGuideTab({
               <div className="p-3.5 rounded-card bg-surface border border-line space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="text-xs font-extrabold text-ink flex items-center gap-1.5">
-                    <Zap className="w-3.5 h-3.5 text-gold-text" />
+                    <Zap className="editorial-icon w-3.5 h-3.5 text-gold-text" />
                     Cartas do Banco com 10% a 15% de Race Bonus (Recomendadas no Meta)
                   </div>
                   <div className="flex items-center gap-1.5">
@@ -689,7 +690,7 @@ export default function ScenarioGuideTab({
                       <button
                         key={tab.id}
                         type="button"
-                        onClick={() => setMntRbFilter(tab.id)}
+                        aria-pressed={mntRbFilter === tab.id} onClick={() => setMntRbFilter(tab.id)}
                         className={`px-2.5 py-1 rounded-control text-2xs font-bold border transition-colors ${
                           mntRbFilter === tab.id
                             ? 'bg-gold-solid text-gold-on border-gold-solid'
@@ -761,7 +762,7 @@ export default function ScenarioGuideTab({
       <SectionDrawer
         title="Comparação Rápida dos 5 Cenários Globais"
         subtitle="Clique em qualquer linha para abrir o guia detalhado daquele cenário"
-        icon={<Layers className="w-4 h-4 text-turf" />}
+        icon={<Layers className="editorial-icon w-4 h-4 text-turf" />}
         variant="panel"
         defaultOpen={false}
       >
@@ -773,7 +774,7 @@ export default function ScenarioGuideTab({
           <table className="w-full min-w-[660px] text-left border-collapse text-xs">
             <thead>
               <tr className="border-b border-line text-2xs text-ink-secondary uppercase">
-                <th className="py-2 pr-3 font-extrabold">Cenário</th>
+                <th className="py-2 pl-2 pr-3 font-extrabold">Cenário</th>
                 <th className="py-2 px-3 font-extrabold">Caps ({STAT_META.map(({ label }) => label).join(' / ')})</th>
                 <th className="py-2 px-3 font-extrabold">Cartas Ligadas</th>
                 <th className="py-2 px-3 font-extrabold">Race Bonus</th>
@@ -791,26 +792,29 @@ export default function ScenarioGuideTab({
                     onClick={() => setSelectedScenarioId(sc.id)}
                     className={`cursor-pointer transition-colors ${
                       isSelected
-                        ? 'bg-turf-bg'
+                        ? 'theme-scenario-row-active'
                         : 'hover:bg-surface-hover'
                     }`}
                   >
-                    <td className="py-2.5 pr-3 font-extrabold text-ink whitespace-nowrap">
-                      {g?.shortName || sc.name}
+                    <td className="py-2.5 pl-2 pr-3 font-extrabold text-ink whitespace-nowrap">
+                      <button type="button" aria-pressed={isSelected}
+                        className="rounded-control text-left font-extrabold">
+                        {g?.shortName || sc.name}
+                      </button>
                     </td>
                     <td className="py-2.5 px-3 font-mono text-2xs text-ink-secondary whitespace-nowrap">
                       {STAT_META.map(({ key }) => g?.baseCaps?.[key] ?? sc.statCap?.[key] ?? '—').join(' / ')}
                     </td>
                     <td className="py-2.5 px-3 text-ink-secondary whitespace-nowrap">
                       {counts.total > 0 ? (
-                        <span className="font-bold text-turf">
+                        <span className="font-bold editorial-accent">
                           {counts.total} cartas ({counts.chars} pers.) · {counts.owned} suas
                         </span>
                       ) : (
                         'Foco Race Bonus (10%+)'
                       )}
                     </td>
-                    <td className="py-2.5 px-3 font-bold text-gold-text whitespace-nowrap">
+                    <td className="py-2.5 px-3 font-bold text-gold-text whitespace-nowrap editorial-description">
                       {g?.raceBonusTarget || '—'}
                     </td>
                     <td className="py-2.5 pl-3 text-ink-secondary">

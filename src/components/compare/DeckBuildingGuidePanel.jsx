@@ -1,3 +1,4 @@
+import AnimatedSelect from '../ui/AnimatedSelect';
 import React, { useId, useState } from 'react';
 import { CheckCircle2, Layers } from 'lucide-react';
 import { Button, Panel } from '../ui';
@@ -38,9 +39,9 @@ export default function DeckBuildingGuidePanel({ onOpenSimulator, onOpenScenario
 
   return (
     <div className="space-y-4" data-testid="deck-building-guide">
-      <Panel accent="turf" className="space-y-4 p-4 sm:p-5">
+      <Panel accent="theme" className="space-y-4 p-4 sm:p-5">
         <div className="space-y-1.5">
-          <p className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wide text-turf">
+          <p className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wide text-turf editorial-accent">
             <Layers aria-hidden="true" className="h-4 w-4" /> Estratégia · Global
           </p>
           <h3 className="text-xl font-extrabold text-ink sm:text-2xl">Como Montar Decks</h3>
@@ -53,7 +54,7 @@ export default function DeckBuildingGuidePanel({ onOpenSimulator, onOpenScenario
           {STEPS.map(([title, description], index) => (
             <li key={title} className="space-y-1.5 rounded-control border border-line bg-subsurface p-3">
               <h4 className="text-sm font-extrabold text-ink">
-                <span className="mr-1.5 text-turf">{index + 1}.</span>{title}
+                <span className="mr-1.5 text-turf editorial-accent">{index + 1}.</span>{title}
               </h4>
               <p className="text-sm leading-relaxed text-ink-secondary">{description}</p>
             </li>
@@ -75,23 +76,23 @@ export default function DeckBuildingGuidePanel({ onOpenSimulator, onOpenScenario
         <div className="grid gap-2.5 sm:grid-cols-2">
           <div className="space-y-1 text-xs font-bold text-ink-secondary">
             <label className="block" htmlFor={filterId + '-scenario'}>Cenário</label>
-            <select id={filterId + '-scenario'} value={scenarioId} onChange={(event) => setScenarioId(event.target.value)}
+            <AnimatedSelect id={filterId + '-scenario'} value={scenarioId} onChange={(event) => setScenarioId(event.target.value)}
               className="min-h-[40px] w-full rounded-control border border-line-strong bg-subsurface px-2.5 text-sm text-ink">
               {DECK_RECIPES.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
-            </select>
+            </AnimatedSelect>
           </div>
           <div className="space-y-1 text-xs font-bold text-ink-secondary">
             <label className="block" htmlFor={filterId + '-distance'}>Distância</label>
-            <select id={filterId + '-distance'} value={distance} onChange={(event) => setDistance(event.target.value)}
+            <AnimatedSelect id={filterId + '-distance'} value={distance} onChange={(event) => setDistance(event.target.value)}
               className="min-h-[40px] w-full rounded-control border border-line-strong bg-subsurface px-2.5 text-sm text-ink">
               {DECK_DISTANCES.map((name) => <option key={name} value={name}>{name}</option>)}
-            </select>
+            </AnimatedSelect>
           </div>
         </div>
         <div className="space-y-3" aria-live="polite">
           <ol aria-label="Seis vagas do deck de exemplo" className="grid grid-cols-3 gap-1.5 sm:grid-cols-6">
             {slots.map((type, index) => (
-              <li key={index} className={`min-w-0 rounded-control border border-line px-1.5 py-2 text-center ${SLOT_STYLE[type]}`}>
+              <li key={index} className={`theme-deck-slot min-w-0 rounded-control border border-line px-1.5 py-2 text-center ${SLOT_STYLE[type]}`}>
                 <span className="block text-2xs">Vaga {index + 1}</span>
                 <span className="block text-xs font-extrabold">{type === 'Link' ? 'Apoio' : type}</span>
               </li>
@@ -111,7 +112,7 @@ export default function DeckBuildingGuidePanel({ onOpenSimulator, onOpenScenario
         <dl className="grid gap-2.5 sm:grid-cols-2">
           {CARD_STATS.map(([name, description]) => (
             <div key={name} className="space-y-1 rounded-control border border-line bg-subsurface p-3">
-              <dt className="text-sm font-extrabold text-gold-text">{name}</dt>
+              <dt className="text-sm font-extrabold text-gold-text editorial-accent">{name}</dt>
               <dd className="text-sm leading-relaxed text-ink-secondary">{description}</dd>
             </div>
           ))}
@@ -135,7 +136,7 @@ export default function DeckBuildingGuidePanel({ onOpenSimulator, onOpenScenario
         <ul className="space-y-2 text-sm text-ink-secondary">
           {CHECKLIST.map((item) => (
             <li key={item} className="flex items-start gap-2">
-              <CheckCircle2 aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-turf" />
+              <CheckCircle2 aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-turf editorial-icon" />
               <span>{item}</span>
             </li>
           ))}

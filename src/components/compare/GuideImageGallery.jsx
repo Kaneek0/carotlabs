@@ -11,7 +11,7 @@ export default function GuideImageGallery({ title, intro, shots }) {
     <Panel className="space-y-3 p-4 sm:p-5" data-testid="guide-image-gallery">
       <div className="space-y-1">
         <h4 className="flex items-center gap-2 text-base font-extrabold text-ink">
-          <Images aria-hidden="true" className="h-4 w-4 shrink-0 text-turf" /> {title}
+          <Images aria-hidden="true" className="editorial-icon h-4 w-4 shrink-0 text-[var(--theme-accent)]" /> {title}
         </h4>
         <p className="text-sm leading-relaxed text-ink-secondary">{intro}</p>
       </div>

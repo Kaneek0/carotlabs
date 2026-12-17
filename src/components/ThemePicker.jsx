@@ -47,7 +47,7 @@ export default function ThemePicker({ themeMode, onSelect }) {
         aria-label={`Aparência: ${theme.label}`}
         title={`Aparência: ${theme.label}`}
         onClick={() => setOpen((previous) => !previous)}
-        className="min-h-[40px] min-w-[40px] sm:min-h-0 sm:min-w-0 sm:h-9 px-3 rounded-pill bg-surface border border-line-strong text-ink hover:bg-subsurface inline-flex items-center justify-center gap-1.5 text-xs font-bold whitespace-nowrap shrink-0 transition-colors"
+        className="theme-picker-trigger min-h-[40px] min-w-[40px] sm:min-h-0 sm:min-w-0 sm:h-9 px-3 rounded-pill bg-surface border border-line-strong text-ink hover:bg-subsurface inline-flex items-center justify-center gap-1.5 text-xs font-bold whitespace-nowrap shrink-0 transition-colors"
       >
         <Palette aria-hidden="true" className="w-4 h-4 text-[var(--theme-accent)] shrink-0" />
         <span className="hidden sm:inline">{theme.shortLabel}</span>
@@ -81,7 +81,7 @@ export default function ThemePicker({ themeMode, onSelect }) {
                       onSelect(id);
                       closeAndFocus();
                     }}
-                    className={`w-full flex items-center gap-2.5 px-2 py-1.5 min-h-[48px] rounded-control border text-left transition-colors ${
+                    className={`theme-choice w-full flex items-center gap-2.5 px-2 py-1.5 min-h-[48px] rounded-control border text-left transition-colors ${
                       active
                         ? 'bg-surface border-[var(--theme-accent)]'
                         : 'border-transparent hover:bg-surface'

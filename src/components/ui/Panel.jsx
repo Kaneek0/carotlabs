@@ -1,19 +1,11 @@
 import React from 'react';
 
-const ACCENT_BORDER = {
-  scenario: 'border-t-4 border-t-scn-accent',
-  turf: 'border-t-4 border-t-turf-solid',
-  sakura: 'border-t-4 border-t-sakura-solid',
-  gold: 'border-t-4 border-t-gold-solid',
-  sky: 'border-t-4 border-t-sky-solid',
-  group: 'border-t-4 border-t-stat-group-text',
-  none: '',
-};
+const PANEL_TRIM = 'border-t-4 border-t-[var(--panel-trim)]';
 
 export function Panel({
   as: Component = 'div',
   variant = 'panel',
-  accent = 'scenario',
+  accent = 'theme',
   title = null,
   subtitle = null,
   right = null,
@@ -26,7 +18,7 @@ export function Panel({
     variant === 'subpanel'
       ? 'bg-subsurface border border-line rounded-control'
       : `bg-surface border border-line rounded-card shadow-paper ${
-          ACCENT_BORDER[accent === false ? 'none' : accent] || ACCENT_BORDER.scenario
+          accent === false || accent === 'none' ? '' : PANEL_TRIM
         }`;
 
   return (

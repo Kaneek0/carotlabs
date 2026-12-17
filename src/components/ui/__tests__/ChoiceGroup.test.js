@@ -54,7 +54,7 @@ describe('getNextChoiceIndex', () => {
 });
 
 describe('getChoiceAptitudeBadgeClass', () => {
-  it('classifica em 3 níveis quando não selecionado e usa turf-on/ink quando selecionado', () => {
+  it('classifica em 3 níveis quando não selecionado e usa superfície neutra quando selecionado', () => {
     expect(getChoiceAptitudeBadgeClass('S', false)).toContain('bg-turf-bg');
     expect(getChoiceAptitudeBadgeClass('A', false)).toContain('bg-turf-bg');
     expect(getChoiceAptitudeBadgeClass('B', false)).toContain('border-line-strong');
@@ -62,7 +62,7 @@ describe('getChoiceAptitudeBadgeClass', () => {
     expect(getChoiceAptitudeBadgeClass('D', false)).toContain('text-ink-muted');
     expect(getChoiceAptitudeBadgeClass('G', false)).toContain('text-ink-muted');
     expect(getChoiceAptitudeBadgeClass('', false)).toContain('text-ink-muted');
-    expect(getChoiceAptitudeBadgeClass('A', true)).toBe('bg-turf-on border-turf-on text-ink');
+    expect(getChoiceAptitudeBadgeClass('A', true)).toBe('bg-surface border-line-strong text-ink');
   });
 });
 

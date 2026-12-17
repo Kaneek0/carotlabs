@@ -37,7 +37,7 @@ export default function GametoraSkillDetails({
           {guide.effectsList.map((eff) => (
             <span
               key={eff.label}
-              className={`px-1.5 py-0.5 rounded-chip border font-mono font-extrabold ${
+              className={`px-1.5 py-0.5 rounded-chip border theme-soft-pill font-mono font-extrabold ${
                 EFFECT_TONE_CLASS[eff.tone] || EFFECT_TONE_CLASS.sky
               }`}
             >
@@ -65,14 +65,14 @@ export default function GametoraSkillDetails({
           {guide.phaseLabel}
         </span>
         {guide.costLabel && (
-          <span className="px-2 py-0.5 rounded-chip bg-gold-bg border border-gold-solid/40 text-gold-text font-mono font-extrabold">
+          <span className="px-2 py-0.5 rounded-chip border theme-soft-pill text-gold-text font-mono font-extrabold">
             {guide.costLabel}
           </span>
         )}
         {guide.effectsList.map((eff) => (
           <span
             key={eff.label}
-            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-chip border font-mono font-extrabold ${
+            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-chip border theme-soft-pill font-mono font-extrabold ${
               EFFECT_TONE_CLASS[eff.tone] || EFFECT_TONE_CLASS.sky
             }`}
           >
@@ -85,7 +85,7 @@ export default function GametoraSkillDetails({
       {/* Explicação estruturada em PT-BR */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-2xs">
         <div className="bg-surface border border-line rounded-control p-2.5 space-y-1">
-          <div className="font-extrabold uppercase tracking-wide text-sky">
+          <div className="font-extrabold uppercase tracking-wide text-sky editorial-accent">
             O que faz &amp; Condição
           </div>
           <p className="text-ink-secondary leading-relaxed">{guide.whatItDoes}</p>
@@ -95,7 +95,7 @@ export default function GametoraSkillDetails({
         </div>
 
         <div className="bg-surface border border-line rounded-control p-2.5 space-y-1">
-          <div className="font-extrabold uppercase tracking-wide text-turf flex items-center gap-1">
+          <div className="font-extrabold uppercase tracking-wide text-turf flex items-center gap-1 editorial-accent">
             <Target className="w-3 h-3 shrink-0" /> Para que serve &amp; Como usar
           </div>
           <p className="text-ink-secondary leading-relaxed">{guide.whatItIsFor}</p>
@@ -107,7 +107,7 @@ export default function GametoraSkillDetails({
 
       {/* Cenários onde brilha */}
       <div className="flex flex-wrap items-center gap-1.5 text-2xs">
-        <span className="inline-flex items-center gap-1 font-extrabold text-gold-text uppercase tracking-wide">
+        <span className="inline-flex items-center gap-1 font-extrabold text-gold-text uppercase tracking-wide editorial-accent">
           <Sparkles className="w-3 h-3 shrink-0" /> Cenários ideais:
         </span>
         {guide.bestScenarios.map((sc) => (

@@ -1,0 +1,9 @@
+Umalator Global (alpha123 and contributors), GPL-3.0-or-later. Unmodified prebuilt worker.
+Worker SHA-256: 7ae29ebf409e4184f82993ee6b3da8b1d0052be51faf396eebfc45ae86e46874
+Corresponding source for this revision, including build files: https://github.com/alpha123/uma-tools/tree/b6d960efaf4119f968c3bd0ebd987bb5654f6c3c
+Engine submodule source: https://github.com/alpha123/uma-skill-tools/tree/6ba5ca07fcfdca96d9fc03d58a50a751bcebddd2
+Upstream build entry point: umalator-global/build.mjs
+CarotLabs adapts the public Worker messages and filters Global course and skill metadata for the local UI. It does not modify the upstream binary.
+
+Original track SVGs: exported from components/RaceTrack.tsx as rendered by the pinned Global build.
+Regenerate with scripts/import-umalator-maps.mjs. CarotLabs adds optional marker overlays without changing those maps.

@@ -5,6 +5,7 @@ import CompareCardsPanel from './compare/CompareCardsPanel';
 import MetaSkillsPanel from './compare/MetaSkillsPanel';
 import DeckBuildingGuidePanel from './compare/DeckBuildingGuidePanel';
 import PriorityTab from './compare/PriorityTab';
+import RaceSimulatorGuidePanel from './RaceSimulatorGuidePanel';
 import { Panel } from './ui';
 
 export { PriorityTab };
@@ -87,6 +88,16 @@ const GUIDE_CARDS = [
     stickerSrc: './assets/stickers/guide-skills.png?v=2',
   },
   {
+    id: 'race_simulator',
+    orderLabel: 'Ferramenta',
+    title: 'Simulador de Corridas',
+    badge: 'Replay',
+    footerLeft: 'Duas Umas',
+    footerRight: 'Pista & Skills',
+    scenarioAccent: 'scenario_grandmasters',
+    stickerSrc: './assets/stickers/guide-race-replay.png?v=2',
+  },
+  {
     id: 'upgrades',
     orderLabel: 'Guia 5',
     title: 'Guia de Upgrades',
@@ -116,6 +127,7 @@ export function CompareTab(props) {
     onOpenSimulator,
     onOpenScenarioGuide,
     onOpenTeamTrials,
+    onOpenCmEditions,
   } = props;
   const tabsId = useId();
   const tabId = (id) => tabsId + '-' + id;
@@ -130,7 +142,7 @@ export function CompareTab(props) {
   return (
     <div className="space-y-6 min-w-0">
       {/* SELETOR VISUAL DE GUIAS COM STICKERS OFICIAIS */}
-      <Panel accent="turf" className="p-3.5 sm:p-5 space-y-4">
+      <Panel accent="theme" className="p-3.5 sm:p-5 space-y-4">
         <div className="space-y-1">
           <h2 className="text-2xl font-display font-extrabold text-ink">Guias</h2>
           <p className="text-ink-secondary text-sm">
@@ -141,7 +153,7 @@ export function CompareTab(props) {
         <div
           role="tablist"
           aria-label="Seções de Guias"
-          className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-7"
+          className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-8"
         >
           {GUIDE_CARDS.map((card) => {
             const isSelected = compareMode === card.id;
@@ -177,9 +189,9 @@ export function CompareTab(props) {
                 }}
                 data-scenario={card.scenarioAccent}
                 onClick={() => setCompareMode(card.id)}
-                className={`group text-left rounded-card border border-b-[3px] overflow-hidden transition-colors flex items-center sm:items-stretch sm:flex-col justify-between ${
+                className={`theme-choice group text-left rounded-card border border-b-[3px] overflow-hidden transition-colors flex items-center sm:items-stretch sm:flex-col justify-between ${
                   isSelected
-                    ? 'bg-surface border-scn-accent shadow-paper-pressed'
+                    ? 'bg-surface border-line shadow-paper-pressed'
                     : 'bg-subsurface border-line hover:border-line-strong hover:bg-surface'
                 }`}
               >
@@ -194,10 +206,10 @@ export function CompareTab(props) {
                     }`}
                   />
                   <div
-                    className="absolute inset-0 z-10 hidden uma-scrim pointer-events-none sm:block"
+                    className="absolute inset-0 z-10 hidden uma-guide-scrim pointer-events-none sm:block"
                     aria-hidden="true"
                   />
-                  <span className="absolute left-2 bottom-2 z-20 pointer-events-none hidden sm:inline text-2xs font-black px-2 py-0.5 rounded-chip bg-scrim-pill text-scrim-ink border border-scrim-ink/25">
+                  <span className="absolute left-2 bottom-2 z-20 pointer-events-none hidden sm:inline text-2xs font-black px-2 py-0.5 rounded-chip bg-scrim-pill text-scrim-ink border border-scrim-ink/25 theme-guide-caption">
                     {badgeText}
                   </span>
                 </div>
@@ -214,7 +226,7 @@ export function CompareTab(props) {
 
                   <div className="hidden sm:flex pt-2 border-t border-line items-center justify-between gap-1 flex-wrap text-2xs font-bold text-ink-secondary">
                     <span>{card.footerLeft}</span>
-                    <span className="tracen-scenario-link">{card.footerRight}</span>
+                    <span className="tracen-scenario-link editorial-accent">{card.footerRight}</span>
                   </div>
                 </div>
               </button>
@@ -301,7 +313,10 @@ export function CompareTab(props) {
         ) : compareMode === 'deck_guide' ? (
           <DeckBuildingGuidePanel onOpenSimulator={onOpenSimulator} onOpenScenarioGuide={onOpenScenarioGuide} />
         ) : compareMode === 'champions_meeting' ? (
-          <ChampionsMeetingPanel onOpenSimulator={onOpenSimulator} />
+          <ChampionsMeetingPanel onOpenSimulator={onOpenSimulator} onOpenCmEditions={onOpenCmEditions} />
+        ) : compareMode === 'race_simulator' ? (
+          <RaceSimulatorGuidePanel setup={props.raceLabSetup} allMasterUmas={props.allMasterUmas} ownedUmas={props.ownedUmas}
+            onChange={props.onChangeRaceEdition} onBack={props.onBackToCmEdition} />
         ) : compareMode === 'tierlist' ? (
           <MetaSkillsPanel {...props} viewMode="tierlist" />
         ) : compareMode === 'cards' ? (

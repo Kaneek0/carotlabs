@@ -35,7 +35,7 @@ export default function BuildSkillsWorkspace({
               <button
                 key={role}
                 type="button"
-                onClick={() => setSkillRoleFilter(role)}
+                aria-pressed={skillRoleFilter === role} onClick={() => setSkillRoleFilter(role)}
                 className={`px-2.5 py-1 rounded-control text-2xs font-bold border transition-colors ${
                   skillRoleFilter === role
                     ? 'bg-turf-solid text-turf-on border-turf'

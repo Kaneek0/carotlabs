@@ -27,7 +27,7 @@ export function ArenaBestCardsTab({ bestCardsRanking }) {
               key={cardItem.cardId}
               className={`p-3.5 rounded-card border flex gap-3 items-start ${
                 cardItem.divisionsCount > 0
-                  ? 'bg-turf-bg border-turf'
+                  ? 'bg-turf-bg border-turf theme-arena-positive'
                   : 'bg-subsurface border-line'
               }`}
             >
@@ -55,7 +55,7 @@ export function ArenaBestCardsTab({ bestCardsRanking }) {
                       </span>
                     </div>
                   </div>
-                  <span className="text-xs font-black text-turf shrink-0 tabular-nums">
+                  <span className="text-xs font-black text-turf editorial-accent shrink-0 tabular-nums">
                     {cardItem.arenaCardScore} pts
                   </span>
                 </div>
@@ -71,7 +71,7 @@ export function ArenaBestCardsTab({ bestCardsRanking }) {
                     {cardItem.divisionsUsed.map((divLabel) => (
                       <span
                         key={divLabel}
-                        className="text-2xs font-bold px-2 py-0.5 rounded-chip bg-surface text-sakura border border-sakura"
+                        className="text-2xs font-bold px-2 py-0.5 rounded-chip bg-surface text-sakura border border-sakura editorial-badge"
                       >
                         {divLabel}
                       </span>
@@ -134,7 +134,7 @@ export function ArenaBestSkillsTab({
             <button
               key={div}
               type="button"
-              onClick={() => setArenaSkillDivFilter(div)}
+              aria-pressed={arenaSkillDivFilter === div} onClick={() => setArenaSkillDivFilter(div)}
               className={`px-2.5 py-1 rounded-control text-2xs font-bold border transition-colors ${
                 arenaSkillDivFilter === div
                   ? 'bg-turf-solid text-turf-on border-turf-solid'
@@ -156,7 +156,7 @@ export function ArenaBestSkillsTab({
           {filteredArenaSkills.map((sk, idx) => (
             <div
               key={sk.skillName}
-              className={`p-3.5 space-y-2 ${
+              className={`arena-ranked-skill p-3.5 space-y-2 ${
                 sk.hasEvolution
                   ? 'uma-skill-evolved'
                   : sk.isGold
@@ -169,7 +169,7 @@ export function ArenaBestSkillsTab({
                   <span className="text-2xs font-black opacity-60 shrink-0">#{idx + 1}</span>
                   <span className="text-sm font-extrabold truncate">{sk.skillName}</span>
                 </div>
-                <span className="text-2xs font-black px-2 py-0.5 border uma-skill-pts shrink-0 tabular-nums">
+                <span className="text-2xs font-black px-2 py-0.5 border uma-skill-pts editorial-badge shrink-0 tabular-nums">
                   {sk.arenaScore} pts
                 </span>
               </div>
@@ -197,7 +197,7 @@ export function ArenaBestSkillsTab({
                 ))}
               </div>
 
-              <div className="text-2xs uma-skill-source font-semibold pt-1 border-t border-line space-y-0.5">
+              <div className="text-2xs uma-skill-source editorial-description font-semibold pt-1 border-t border-line space-y-0.5">
                 {sk.umaSources.length > 0 && (
                   <div>Umas (Awakening/Nativa): {sk.umaSources.join(', ')}</div>
                 )}

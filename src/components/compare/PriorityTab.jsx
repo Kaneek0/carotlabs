@@ -1,3 +1,4 @@
+import AnimatedSelect from '../ui/AnimatedSelect';
 import React, { useState } from 'react';
 import {
   Star,
@@ -23,7 +24,7 @@ import {
 import SectionDrawer from '../SectionDrawer';
 import UpgradeFocusPanel, { UpgradeNextSteps } from './UpgradeFocusPanel';
 import { hasUpgradeFocus, normalizeUpgradeFocus } from '../../engine/upgradeFocus';
-import { Button, Input, Panel, Pennant, Select, StatChip, formatStatLabel } from '../ui';
+import { Button, Input, Panel, Pennant, StatChip, formatStatLabel } from '../ui';
 
 export default function PriorityTab({
   upgradeGuide,
@@ -100,13 +101,13 @@ export default function PriorityTab({
 
   const priorityBadgeStyle = (tier) => {
     if (tier === 'S+' || tier === 'S') {
-      return 'bg-sakura-solid text-sakura-on border-sakura';
+      return 'text-sakura theme-soft-pill';
     }
     if (tier === 'A') {
-      return 'bg-turf-solid text-turf-on border-turf';
+      return 'editorial-badge';
     }
     if (tier === 'MAX') {
-      return 'bg-turf-bg text-turf border-turf/40';
+      return 'editorial-badge';
     }
     return 'bg-subsurface text-ink-secondary border-line-strong';
   };
@@ -135,7 +136,7 @@ export default function PriorityTab({
       <SectionDrawer
         variant="panel"
         defaultOpen={true}
-        icon={<Star className="w-4 h-4 fill-gold-solid text-gold-text" />}
+        icon={<Star className="w-4 h-4 editorial-icon" />}
         title={`Despertar das suas Umas (${filteredUmas.length})`}
         subtitle={focused ? "Só aptidões S, A ou B nos filtros escolhidos. Despertar priorizado pelas skills da corrida analisada." : "Ordenadas pelo impacto das skills do Despertar, aptidões e uso no Team Trials."}
         summary={`${summary.pendingUmaUpgradesCount || 0} com upgrades`}
@@ -151,7 +152,7 @@ export default function PriorityTab({
                 <button
                   key={tab.id}
                   type="button"
-                  onClick={() => setUmaFilter(tab.id)}
+                  aria-pressed={umaFilter === tab.id} onClick={() => setUmaFilter(tab.id)}
                   className={`px-3 py-1.5 rounded-control text-xs font-bold border transition-colors ${
                     umaFilter === tab.id
                       ? 'bg-sakura-solid text-sakura-on border-sakura'
@@ -260,13 +261,13 @@ export default function PriorityTab({
                       </span>
                     </div>
 
-                    <div className="px-3 py-2 rounded-control bg-surface border border-line flex flex-wrap items-center justify-between gap-2">
+                    <div className="upgrade-uma-focus px-3 py-2 rounded-control border flex flex-wrap items-center justify-between gap-2">
                       <div className="text-xs font-extrabold text-ink flex items-center gap-1.5">
-                        <Sparkles className="w-3.5 h-3.5 text-sakura shrink-0" />
+                        <Sparkles className="w-3.5 h-3.5 editorial-icon shrink-0" />
                         <span>{item.recommendationLabel}</span>
                       </div>
                       {item.starTarget && (
-                        <span className="text-2xs font-bold px-2 py-0.5 rounded-chip bg-gold-bg text-gold-text border border-gold-solid">
+                        <span className="text-2xs font-bold px-2 py-0.5 rounded-chip border editorial-badge">
                           Subir {item.currentStars}★ → {item.starTarget}★
                         </span>
                       )}
@@ -281,7 +282,7 @@ export default function PriorityTab({
                           {item.relevantLockedSkills.map((sk) => (
                             <div
                               key={`${sk.potentialLevel}-${sk.skillName}`}
-                              className={`rounded-control p-2.5 space-y-1 ${
+                              className={`theme-guide-skill rounded-control p-2.5 space-y-1 ${
                                 sk.hasEvolution
                                   ? 'uma-skill-evolved'
                                   : sk.isGold
@@ -301,7 +302,7 @@ export default function PriorityTab({
                                 </div>
                                 <div className="flex items-center gap-1 shrink-0">
                                   {sk.matchesBestRace && (
-                                    <span className="text-2xs font-black px-1.5 py-0.5 rounded-chip bg-stat-wit-bg text-stat-wit-text border border-turf-solid/30">
+                                    <span className="text-2xs font-black px-1.5 py-0.5 rounded-chip border editorial-badge">
                                       Ideal p/ Build
                                     </span>
                                   )}
@@ -432,7 +433,7 @@ export default function PriorityTab({
               ))}
             </div>
 
-            <Select
+            <AnimatedSelect
               aria-label="Filtrar cartas do inventário por tipo"
               value={ownedCardTypeFilter}
               onChange={(e) => setOwnedCardTypeFilter(e.target.value)}
@@ -444,7 +445,7 @@ export default function PriorityTab({
                   {formatStatLabel(t)}
                 </option>
               ))}
-            </Select>
+            </AnimatedSelect>
           </div>
 
           {ownedCardList.length === 0 ? (
@@ -502,7 +503,7 @@ export default function PriorityTab({
                             </div>
                           )}
                           <div className="text-2xs text-ink-secondary mt-0.5 flex flex-wrap items-center gap-1.5">
-                            <span className="font-black text-sky tabular-nums">
+                            <span className="font-black editorial-accent tabular-nums">
                               Lv {item.currentLevel}/{item.lbCap} ·{' '}
                               {item.lb === 4 ? 'MLB' : `${item.lb}LB`}
                             </span>
@@ -530,7 +531,7 @@ export default function PriorityTab({
                     </div>
 
                     <div className="px-3 py-2 rounded-control bg-surface border border-line flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-xs font-extrabold text-sky">
+                      <span className="text-xs font-extrabold editorial-accent">
                         {item.actionLabel}
                       </span>
                       <span className="text-2xs font-bold text-ink-secondary tabular-nums">
@@ -542,6 +543,7 @@ export default function PriorityTab({
                       master={item.master}
                       uncapLevel={item.lb}
                       variant="chips"
+                      className="theme-stat-pills"
                     />
 
                     <div className="space-y-1">
@@ -550,7 +552,7 @@ export default function PriorityTab({
                           key={`${item.cardId}-${reason}`}
                           className="text-2xs text-ink-secondary flex items-start gap-1.5"
                         >
-                          <Zap className="w-3 h-3 text-gold-text shrink-0 mt-0.5" />
+                          <Zap className="w-3 h-3 editorial-icon shrink-0 mt-0.5" />
                           <span>{reason}</span>
                         </div>
                       ))}
@@ -634,7 +636,7 @@ export default function PriorityTab({
                 <button
                   key={type}
                   type="button"
-                  onClick={() => setTargetTypeFilter((prev) => (prev === type ? 'ALL' : type))}
+                  aria-pressed={targetTypeFilter === type} onClick={() => setTargetTypeFilter((prev) => (prev === type ? 'ALL' : type))}
                   className={`p-2.5 rounded-control border text-left transition-colors ${
                     targetTypeFilter === type
                       ? 'bg-turf-bg border-turf'
@@ -674,7 +676,7 @@ export default function PriorityTab({
                 <button
                   key={rar.id}
                   type="button"
-                  onClick={() => setTargetRarityFilter(rar.id)}
+                  aria-pressed={targetRarityFilter === rar.id} onClick={() => setTargetRarityFilter(rar.id)}
                   className={`px-3 py-1.5 rounded-control text-xs font-bold border transition-colors ${
                     targetRarityFilter === rar.id
                       ? 'bg-turf-solid text-turf-on border-turf'
@@ -784,7 +786,7 @@ export default function PriorityTab({
                         <div className="text-2xs font-bold text-ink-muted">
                           3LB
                         </div>
-                        <div className="text-xs font-black text-sky tabular-nums">
+                        <div className="text-xs font-black editorial-accent tabular-nums">
                           {item.powerAt3LB}
                         </div>
                       </div>
@@ -802,6 +804,7 @@ export default function PriorityTab({
                       master={item.master}
                       uncapLevel={4}
                       variant="chips"
+                      className="theme-stat-pills"
                     />
 
                     <div className="space-y-1">

@@ -1,3 +1,4 @@
+import AnimatedSelect from '../ui/AnimatedSelect';
 import React, { useState, useMemo, useRef } from 'react';
 import { Search, X, Check, Sparkles } from 'lucide-react';
 import { getAllWhiteSparksCatalog } from '../../engine/SkillRecommender';
@@ -428,7 +429,7 @@ export default function ParentEditorModal({
                     ))
                   ) : (
                     <>
-                      <select
+                      <AnimatedSelect
                         aria-label="Estrelas de Blue Spark do parente"
                         value={ownBlueStarsVal}
                         onChange={(e) => {
@@ -442,7 +443,7 @@ export default function ParentEditorModal({
                             {n}★ Blue Spark
                           </option>
                         ))}
-                      </select>
+                      </AnimatedSelect>
                       {[3, 6, 9].map((preset) => (
                         <button
                           key={preset}
@@ -466,7 +467,7 @@ export default function ParentEditorModal({
                 <label className="text-2xs font-bold text-sakura uppercase block">
                   Pink Spark (Aptidão) &amp; Única
                 </label>
-                <select
+                <AnimatedSelect
                   aria-label="Aptidão de Pink Spark do parente"
                   value={draft.ownPinkAptitude || draft.pinkAptitude}
                   onChange={(e) =>
@@ -479,9 +480,9 @@ export default function ParentEditorModal({
                       {opt.label}
                     </option>
                   ))}
-                </select>
+                </AnimatedSelect>
                 <div className="flex items-center gap-1.5">
-                  <select
+                  <AnimatedSelect
                     aria-label="Estrelas de Pink Spark do parente"
                     value={ownPinkStarsVal}
                     onChange={(e) => {
@@ -495,8 +496,8 @@ export default function ParentEditorModal({
                         {n}★ Pink
                       </option>
                     ))}
-                  </select>
-                  <select
+                  </AnimatedSelect>
+                  <AnimatedSelect
                     aria-label="Estrelas de Skill Única do parente"
                     value={draft.uniqueStars || 3}
                     onChange={(e) => updateDraft({ uniqueStars: Number(e.target.value) || 3 })}
@@ -507,7 +508,7 @@ export default function ParentEditorModal({
                         {n}★ Única
                       </option>
                     ))}
-                  </select>
+                  </AnimatedSelect>
                 </div>
               </Panel>
             </div>

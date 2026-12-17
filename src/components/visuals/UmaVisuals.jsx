@@ -271,7 +271,7 @@ export function UmaAwakeningSkillsList({ master, potentialLevel, compact = false
                   ? `${sk.skillName} → Evolved: ${evo.name} (${evo.desc}) · Requisito: ${evo.conditionsText}`
                   : sk.skillName
               }
-              className={`px-2 py-1.5 rounded-control border text-2xs flex flex-col justify-start gap-0.5 min-w-0 transition-colors ${
+              className={`uma-awakening-card px-2 py-1.5 rounded-control border text-2xs flex flex-col justify-start gap-0.5 min-w-0 transition-colors ${
                 unlocked
                   ? evo
                     ? 'uma-skill-evolved'
@@ -283,7 +283,7 @@ export function UmaAwakeningSkillsList({ master, potentialLevel, compact = false
             >
               <div className="flex items-start gap-1.5 min-w-0">
                 <span
-                  className={`text-2xs font-mono font-bold px-1.5 py-0.5 rounded-chip shrink-0 ${
+                  className={`uma-awakening-level text-2xs font-mono font-bold px-1.5 py-0.5 rounded-chip shrink-0 ${
                     unlocked
                       ? evo
                         ? 'bg-sakura-solid text-sakura-on'

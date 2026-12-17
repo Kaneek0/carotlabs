@@ -71,7 +71,7 @@ export function ChoiceGroup({
               onKeyDown={(e) => handleKeyDown(e, idx)}
               className={`min-h-[40px] py-2 px-2.5 rounded-control border text-xs font-bold flex items-center justify-between gap-1.5 transition-colors cursor-pointer ${
                 isSelected
-                  ? 'bg-turf-solid border-turf-solid text-turf-on'
+                  ? 'bg-[var(--theme-accent-bg)] border-[var(--theme-accent)] text-[var(--theme-accent)]'
                   : 'bg-subsurface border-line text-ink-secondary hover:border-line-strong'
               }`}
             >
@@ -87,7 +87,7 @@ export function ChoiceGroup({
                     <span
                       aria-hidden="true"
                       className={`text-xs leading-none ${
-                        isSelected ? 'text-turf-on' : 'text-gold-text'
+                        isSelected ? 'text-[var(--theme-accent)]' : 'text-gold-text'
                       }`}
                     >
                       ★

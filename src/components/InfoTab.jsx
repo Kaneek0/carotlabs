@@ -223,7 +223,7 @@ export default function InfoTab({
         </div>
       </Panel>
 
-      <Panel as="section" accent="turf" className="p-3 sm:p-5 space-y-4">
+      <Panel as="section" accent="theme" className="p-3 sm:p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="space-y-1 max-w-2xl">
             <div className="flex items-center gap-2">
@@ -379,6 +379,34 @@ export default function InfoTab({
             );
           })}
         </div>
+      </Panel>
+
+      <Panel as="section" className="p-3.5 sm:p-5 space-y-2.5" id="creditos-imagens">
+        <h3 className="text-sm sm:text-base font-display font-extrabold text-ink">Créditos das imagens</h3>
+        <p className="text-xs text-ink-secondary">Capturas, retratos, logos e ícones do jogo © Cygames, Inc.</p>
+        <ul className="grid gap-2 sm:grid-cols-2 text-xs text-ink-secondary">
+          {[
+            ['Uma Musume Hub', 'https://mihonostudios.com/pt-br/scenarios', 'Mecânicas, deusas, fragmentos, corridas e Sparks dos cenários.'],
+            ['ResetEra', 'https://www.resetera.com/threads/umamusume-pretty-derby-ot-horse-girls-neighing-their-way-around-the-world.1227732/page-85', 'Captura Global do Spark URA Finale.'],
+            ['r/UmamusumeGame', 'https://www.reddit.com/r/UmamusumeGame/comments/1ur7dz2/arguably_my_best_parent_uma/', 'Captura Global do Spark Unity Cup.'],
+            ['Uma Musume Hub · Pro Shop', 'https://mihonostudios.com/database/items/trackblazer', 'Ícones dos itens do Trackblazer.'],
+            ['Uma Musume Hub · Grand Concert', 'https://mihonostudios.com/pt-br/scenarios/grand-concert', 'Capas das músicas de Lessons.'],
+            ['GameTora', 'https://gametora.com/umamusume/scenarios', 'Telas das carreiras e referências visuais dos guias.'],
+            ['uma.guide', 'https://uma.guide/guides/unity-cup-career-guide', 'Capturas Global, incluindo Unity Cup e Grand Concert.'],
+            ['GameDaily', 'https://gamedaily.com/games/umamusume-pretty-derby-unveils-the-unity-cup-a-better-scenario-to-succeed-ura-finale', 'Quadros de apresentações oficiais de cenários.'],
+            ['LDPlayer', 'https://www.ldplayer.net/blog/umamusume-pretty-derby-trackblazer-scenario-guide.html', 'Captura Global do Pro Shop de Trackblazer.'],
+            ['Umalator Global', 'https://github.com/alpha123/uma-tools/tree/b6d960efaf4119f968c3bd0ebd987bb5654f6c3c/icons/skill', 'Ícones das skills usados no simulador, no comparador e nos guias.'],
+            ['Umamusume Wiki', 'https://umamusu.wiki/', 'Ícones de atributos e carimbos do jogo.'],
+          ].map(([label, url, note]) => (
+            <li key={label} className="rounded-control border border-line bg-surface p-2.5">
+              <a href={url} target="_blank" rel="noreferrer" className="font-bold underline editorial-accent">{label}</a>
+              <p className="mt-0.5">{note}</p>
+            </li>
+          ))}
+        </ul>
+        <p className="text-xs text-ink-secondary">Capturas Global dos Sparks TS Climax Scenario, Our Grand Concert e Grandmasters fornecidas para o guia.</p>
+        <a href="https://github.com/Kaneek0/carotlabs/blob/main/CREDITS.md" target="_blank" rel="noreferrer"
+          className="text-xs underline editorial-accent">Créditos completos do projeto</a>
       </Panel>
 
       <Panel as="section" accent="gold" className="p-3.5 sm:p-5 space-y-2.5">

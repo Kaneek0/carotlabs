@@ -126,7 +126,7 @@ describe('Fase 3 — Acessibilidade (A5, ARIA, labels e reduced motion)', () => 
     unmount();
   });
 
-  it('InventoryTab expõe aria-label nos botões +, aria-expanded nas bandejas, role="checkbox" e labels nos selects', () => {
+  it('InventoryTab expõe aria-label nos botões +, aria-expanded nas bandejas, role="checkbox" e labels nos filtros', () => {
     const ownedUmas = repo.getAllUmas().slice(0, 2).map((u) => ({
       umaId: u.id,
       starUnlock: u.baseRarity || 3,
@@ -234,11 +234,17 @@ describe('Fase 3 — Acessibilidade (A5, ARIA, labels e reduced motion)', () => 
     expect(checkboxes[0].getAttribute('aria-checked')).toBe('true');
     expect(checkboxes[1].getAttribute('aria-checked')).toBe('false');
 
-    const selects = Array.from(container.querySelectorAll('select'));
-    expect(selects.length).toBeGreaterThan(0);
-    for (const sel of selects) {
-      expect(getAccessibleName(sel).length).toBeGreaterThan(0);
+    const filters = Array.from(container.querySelectorAll('.inventory-filter > button[aria-controls]'));
+    expect(filters).toHaveLength(5);
+    for (const filter of filters) {
+      expect(getAccessibleName(filter)).toMatch(/^Filtrar /);
+      expect(filter.getAttribute('aria-expanded')).toBe('false');
+      expect(document.getElementById(filter.getAttribute('aria-controls'))?.hasAttribute('inert')).toBe(true);
     }
+    act(() => filters[0].click());
+    expect(filters[0].getAttribute('aria-expanded')).toBe('true');
+    const panel = document.getElementById(filters[0].getAttribute('aria-controls'));
+    expect(panel?.hasAttribute('inert')).toBe(false);
 
     const expandedButtons = container.querySelectorAll('button[aria-expanded="true"]');
     expect(expandedButtons.length).toBeGreaterThanOrEqual(6);
@@ -265,6 +271,10 @@ describe('Fase 3 — Acessibilidade (A5, ARIA, labels e reduced motion)', () => 
     );
     expect(collapseBtn).not.toBeNull();
     expect(collapseBtn.getAttribute('aria-expanded')).toBe('true');
+    const body = document.getElementById(collapseBtn.getAttribute('aria-controls'));
+    expect(body?.hasAttribute('inert')).toBe(false);
+    act(() => collapseBtn.click());
+    expect(body?.hasAttribute('inert')).toBe(true);
     unmount();
   });
 

@@ -1,5 +1,6 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "ignorePatterns": ["public/vendor/umalator/simulator.worker.js"],
   "env": {
     "browser": true,
     "es2024": true,

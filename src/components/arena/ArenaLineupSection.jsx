@@ -1,10 +1,11 @@
+import AnimatedSelect from '../ui/AnimatedSelect';
 import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowLeftRight, RotateCcw, Search, TrendingUp, X } from 'lucide-react';
 import { UmaAvatar } from '../GameVisuals';
 import { getAptitudeBadgeStyle } from '../gameVisualHelpers';
 import SectionDrawer from '../SectionDrawer';
-import { Panel, Select } from '../ui';
+import { Panel } from '../ui';
 
 const SWAP_FILTERS = [
   { id: 'ALL', label: 'Todas' },
@@ -178,7 +179,7 @@ export default function ArenaLineupSection({
             }}
             className="fixed inset-0 tracen-modal-backdrop flex justify-center items-center p-2.5 sm:p-4 z-[60]"
           >
-            <div className="bg-surface border border-line-strong border-t-4 border-t-turf-solid rounded-card max-w-4xl w-full max-h-[88dvh] flex flex-col overflow-hidden shadow-paper">
+            <div className="bg-surface border border-line-strong border-t-4 border-t-[var(--panel-trim)] rounded-card max-w-4xl w-full max-h-[88dvh] flex flex-col overflow-hidden shadow-paper">
             <div className="p-3.5 sm:p-4 border-b border-line space-y-2.5 shrink-0">
               <div className="flex items-start justify-between gap-2.5">
                 <div className="min-w-0 flex-1 space-y-0.5">
@@ -240,7 +241,7 @@ export default function ArenaLineupSection({
                     <button
                       key={f.id}
                       type="button"
-                      onClick={() => setSwapFilter(f.id)}
+                      aria-pressed={swapFilter === f.id} onClick={() => setSwapFilter(f.id)}
                       className={`px-2.5 py-1 rounded-control text-2xs font-bold border transition-colors ${
                         swapFilter === f.id
                           ? 'bg-turf-solid text-turf-on border-turf'
@@ -461,7 +462,7 @@ export default function ArenaLineupSection({
       <SectionDrawer
         variant="panel"
         defaultOpen={false}
-        icon={<TrendingUp className="w-4 h-4 text-sakura" />}
+        icon={<TrendingUp className="w-4 h-4 text-sakura editorial-icon" />}
         title="Posição de corrida para todo o time"
         subtitle="Para ajustar só uma Uma, abra o guia dela."
         summary={
@@ -474,6 +475,7 @@ export default function ArenaLineupSection({
         <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
+            data-theme-selected={customStyleCount === 0}
             onClick={() => handleApplyAllArenaStyles('AUTO')}
             className={`px-3 py-1.5 rounded-control text-2xs font-bold border transition-all ${
               customStyleCount === 0
@@ -491,6 +493,7 @@ export default function ArenaLineupSection({
               <button
                 key={opt.id}
                 type="button"
+                data-theme-selected={allMatch}
                 onClick={() => handleApplyAllArenaStyles(opt.id)}
                 className={`px-3 py-1.5 rounded-control text-2xs font-bold border transition-colors ${
                   allMatch
@@ -503,7 +506,7 @@ export default function ArenaLineupSection({
             );
           })}
           {customStyleCount > 0 && (
-            <span className="text-2xs font-bold px-2.5 py-1 rounded-control bg-sakura-bg text-sakura border border-sakura">
+            <span className="text-2xs font-bold px-2.5 py-1 rounded-control bg-sakura-bg text-sakura border border-sakura editorial-badge">
               {customStyleCount} personalizada{customStyleCount > 1 ? 's' : ''}
             </span>
           )}
@@ -528,12 +531,12 @@ export default function ArenaLineupSection({
               return (
                 <div
                   key={item.umaInstance.umaId}
-                  className={`p-2.5 rounded-control border space-y-1.5 transition-all ${
+                  className={`arena-inventory-rank-card p-2.5 rounded-control border space-y-1.5 transition-colors duration-150 ${
                     isSelected
-                      ? 'bg-sakura-bg border-sakura'
+                      ? 'bg-sakura-bg border-sakura theme-arena-selected'
                       : item.assignedSlot
-                        ? 'bg-turf-bg border-turf hover:border-turf-solid'
-                        : 'bg-subsurface border-line hover:border-line-strong'
+                        ? 'theme-arena-positive'
+                        : 'bg-subsurface border-line'
                   }`}
                 >
                   <button
@@ -565,7 +568,7 @@ export default function ArenaLineupSection({
                     <span
                       className={`text-2xs font-black px-2 py-0.5 rounded-chip shrink-0 ${
                         item.assignedSlot
-                          ? 'bg-surface text-turf border border-turf'
+                          ? 'bg-surface text-turf border border-turf editorial-badge'
                           : 'bg-surface text-ink-secondary border border-line'
                       }`}
                     >
@@ -577,7 +580,7 @@ export default function ArenaLineupSection({
                     <span className="text-2xs text-ink-secondary font-bold shrink-0">
                       Posição:
                     </span>
-                    <Select
+                    <AnimatedSelect
                       value={currentOverride}
                       onChange={(e) => {
                         handleSetArenaUmaStyle(item.umaInstance.umaId, e.target.value);
@@ -594,7 +597,7 @@ export default function ArenaLineupSection({
                           {opt.label} (Apt {item.master?.styleAptitude?.[opt.id] || 'G'})
                         </option>
                       ))}
-                    </Select>
+                    </AnimatedSelect>
                   </div>
                 </div>
               );

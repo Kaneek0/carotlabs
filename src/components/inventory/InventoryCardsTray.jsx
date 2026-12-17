@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import {
   Trash2,
   Edit3,
@@ -23,13 +23,28 @@ import {
   Panel,
   Pennant,
   SakuraPetals,
-  Select,
   StatChip,
   formatStatLabel,
 } from '../ui';
 import { getScenarioLinksForCard } from '../../data/scenarioGuidesData';
 
-const CARDS_PAGE_SIZE = 48;
+import InventoryFilterDrawer from './InventoryFilterDrawer';
+import InventoryPagination from './InventoryPagination';
+import { useInventoryPagination } from '../../hooks/useInventoryPagination';
+
+const RARITY_OPTIONS = [
+  { value: 'ALL', label: 'Raridade' },
+  ...['SSR', 'SR', 'R'].map((value) => ({ value, label: value })),
+];
+const TYPE_OPTIONS = [
+  { value: 'ALL', label: 'Todos os Tipos' },
+  ...['Speed', 'Stamina', 'Power', 'Guts', 'Wisdom', 'Friend', 'Group']
+    .map((value) => ({
+      value,
+      label: formatStatLabel(value),
+      icon: <SupportTypeIcon type={value} size="2xs" />,
+    })),
+];
 
 export default function InventoryCardsTray({
   repo,
@@ -57,18 +72,11 @@ export default function InventoryCardsTray({
   openBulkEditCardsModal,
   onOpenScenarioGuide,
 }) {
-  const cardFilterKey = `${normalizedCardSearch}|${inventoryCardRarityFilter}|${inventoryCardTypeFilter}`;
-  const [cardsPagination, setCardsPagination] = useState({ key: '', limit: CARDS_PAGE_SIZE });
-  const visibleCardsLimit =
-    cardsPagination.key === cardFilterKey ? cardsPagination.limit : CARDS_PAGE_SIZE;
-  const displayedOwnedCards =
-    filteredOwnedCards.length > visibleCardsLimit
-      ? filteredOwnedCards.slice(0, visibleCardsLimit)
-      : filteredOwnedCards;
-  const remainingCardsCount = Math.max(0, filteredOwnedCards.length - displayedOwnedCards.length);
+  const pagination = useInventoryPagination(filteredOwnedCards, JSON.stringify([normalizedCardSearch, inventoryCardRarityFilter, inventoryCardTypeFilter]));
+  const displayedOwnedCards = pagination.items;
 
   return (
-    <Panel accent="sky" className="overflow-hidden">
+    <Panel accent="sky" className="inventory-filter-host overflow-hidden">
       <div className="px-3 py-3 sm:px-5 sm:py-4 flex flex-wrap justify-between items-center gap-3 bg-surface">
         <button
           type="button"
@@ -111,7 +119,7 @@ export default function InventoryCardsTray({
                   inventoryCardTypeFilter !== 'ALL';
                 openBulkEditCardsModal(hasFilter ? 'filtered' : 'all');
               }}
-              className="px-3 py-1.5 rounded-control bg-surface border border-sky/70 hover:bg-sky-bg hover:border-sky text-xs font-bold text-sky flex items-center gap-1.5 transition-colors"
+              className="px-3 py-1.5 rounded-control inventory-tray-action [--tray-action-ink:var(--sky)] bg-sky-bg border border-sky/60 hover:bg-sky-solid hover:text-sky-on hover:border-sky-solid text-xs font-bold text-sky flex items-center gap-1.5 transition-colors"
             >
               <Edit3 className="w-3.5 h-3.5" /> Editar todas ({ownedCards.length})
             </button>
@@ -215,35 +223,14 @@ export default function InventoryCardsTray({
               )}
             </div>
 
-            <Select
-              value={inventoryCardRarityFilter}
-              onChange={(e) => setInventoryCardRarityFilter(e.target.value)}
-              aria-label="Filtrar cartas por raridade"
-              className="w-auto h-9 bg-surface px-2.5 text-xs font-bold focus:border-sky"
-            >
-              <option value="ALL">Raridade</option>
-              <option value="SSR">SSR</option>
-              <option value="SR">SR</option>
-              <option value="R">R</option>
-            </Select>
-
-            <Select
-              value={inventoryCardTypeFilter}
-              onChange={(e) => setInventoryCardTypeFilter(e.target.value)}
-              aria-label="Filtrar cartas por tipo"
-              className="w-auto h-9 bg-surface px-2.5 text-xs font-bold focus:border-sky"
-            >
-              <option value="ALL">Todos Tipos</option>
-              {['Speed', 'Stamina', 'Power', 'Guts', 'Wisdom', 'Friend', 'Group'].map((t) => (
-                <option key={t} value={t}>
-                  {formatStatLabel(t)}
-                </option>
-              ))}
-            </Select>
+            <InventoryFilterDrawer label="Filtrar cartas por raridade"
+              value={inventoryCardRarityFilter} onChange={setInventoryCardRarityFilter} options={RARITY_OPTIONS} />
+            <InventoryFilterDrawer label="Filtrar cartas por tipo"
+              value={inventoryCardTypeFilter} onChange={setInventoryCardTypeFilter} options={TYPE_OPTIONS} />
 
             {filteredOwnedCards.length > 0 &&
               (() => {
-                const allVisibleSelected = filteredOwnedCards.every((c) =>
+                const allVisibleSelected = displayedOwnedCards.every((c) =>
                   selectedCardSet.has(c.cardId)
                 );
                 return (
@@ -252,14 +239,14 @@ export default function InventoryCardsTray({
                     aria-pressed={allVisibleSelected}
                     onClick={() => {
                       if (allVisibleSelected) {
-                        const visibleSet = new Set(filteredOwnedCards.map((c) => c.cardId));
+                        const visibleSet = new Set(displayedOwnedCards.map((c) => c.cardId));
                         setSelectedDeleteCardIds((prev) =>
                           prev.filter((id) => !visibleSet.has(id))
                         );
                       } else {
                         setSelectedDeleteCardIds((prev) =>
                           Array.from(
-                            new Set([...prev, ...filteredOwnedCards.map((c) => c.cardId)])
+                            new Set([...prev, ...displayedOwnedCards.map((c) => c.cardId)])
                           )
                         );
                       }
@@ -271,8 +258,8 @@ export default function InventoryCardsTray({
                     }`}
                   >
                     {allVisibleSelected
-                      ? 'Desmarcar visíveis'
-                      : `Selecionar visíveis (${filteredOwnedCards.length})`}
+                      ? 'Desmarcar página'
+                      : `Selecionar página (${displayedOwnedCards.length})`}
                   </button>
                 );
               })()}
@@ -342,6 +329,7 @@ export default function InventoryCardsTray({
             </Panel>
           ) : (
             <div className="space-y-4">
+              <InventoryPagination label="cartas" pagination={pagination} />
               {cardsTrayCompact ? (
                 <div className="grid grid-cols-[repeat(auto-fill,minmax(165px,1fr))] gap-2.5">
                   {displayedOwnedCards.map((c) => {
@@ -397,13 +385,14 @@ export default function InventoryCardsTray({
                               {master?.name || c.cardId}
                             </div>
                             <span
-                              className={`inline-flex items-center px-1.5 py-0.5 rounded-chip font-mono text-2xs font-extrabold tabular-nums whitespace-nowrap ${
+                              className={`inventory-card-level inline-flex max-w-full flex-wrap items-center gap-x-1 px-1.5 py-0.5 rounded-chip font-mono text-2xs font-extrabold tabular-nums ${
                                 c.uncapLevel === 4
                                   ? 'bg-gold-bg text-gold-text'
                                   : 'bg-sky-bg text-sky'
                               }`}
                             >
-                              Lv{level}/{lbCap} · {c.uncapLevel === 4 ? 'MLB' : `${c.uncapLevel}LB`}
+                              <span className="whitespace-nowrap">Lv{level}/{lbCap}</span>
+                              <span className="whitespace-nowrap">{c.uncapLevel === 4 ? 'MLB' : `${c.uncapLevel}LB`}</span>
                             </span>
                           </div>
                         </div>
@@ -423,7 +412,7 @@ export default function InventoryCardsTray({
                                   type="button"
                                   onClick={() => onOpenScenarioGuide?.(lnk.scenarioId)}
                                   title={`${lnk.scenarioName}: ${lnk.effect}`}
-                                  className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-chip border text-2xs font-extrabold transition-colors ${lnk.badgeClass}`}
+                                  className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-chip border text-2xs font-extrabold transition-colors editorial-badge`}
                                 >
                                   <Link2 className="w-2.5 h-2.5" />
                                   <span>Link: {lnk.scenarioName}</span>
@@ -445,7 +434,7 @@ export default function InventoryCardsTray({
                           <button
                             type="button"
                             onClick={() => handleRemoveCard(c.cardId)}
-                            className="min-h-[40px] min-w-[40px] sm:min-h-0 sm:min-w-0 p-2 sm:p-1.5 bg-surface border border-sakura/35 hover:bg-sakura-bg text-sakura rounded-control inline-flex items-center justify-center"
+                            className="min-h-[40px] min-w-[40px] sm:min-h-0 sm:min-w-0 p-2 sm:p-1.5 bg-surface border border-sakura/35 hover:bg-sakura-bg text-sakura rounded-control inline-flex items-center justify-center theme-inventory-danger"
                             title="Remover"
                             aria-label={`Remover carta ${master?.name || c.cardId}`}
                           >
@@ -561,6 +550,7 @@ export default function InventoryCardsTray({
                               master={master}
                               stats={lbStats}
                               uncapLevel={c.uncapLevel}
+                              className="inventory-card-stats"
                               powerScore={cardPower}
                               variant="grid"
                             />
@@ -569,7 +559,7 @@ export default function InventoryCardsTray({
 
                         <div className="flex flex-wrap justify-between items-center pt-2.5 mt-auto border-t border-line gap-2">
                           <span
-                            className={`inline-flex items-center px-2 py-0.5 rounded-chip font-mono text-xs font-extrabold whitespace-nowrap tabular-nums ${
+                            className={`inventory-card-level inline-flex items-center px-2 py-0.5 rounded-chip font-mono text-xs font-extrabold whitespace-nowrap tabular-nums ${
                               c.uncapLevel === 4
                                 ? 'bg-gold-bg text-gold-text'
                                 : 'bg-sky-bg text-sky'
@@ -593,7 +583,7 @@ export default function InventoryCardsTray({
                               onClick={() => handleRemoveCard(c.cardId)}
                               title="Remover"
                               aria-label={`Remover carta ${master?.name || c.cardId}`}
-                              className="min-h-[40px] min-w-[40px] sm:min-h-0 sm:min-w-0 p-2 sm:p-1.5 bg-subsurface border border-sakura/35 hover:bg-sakura-bg text-sakura rounded-control inline-flex items-center justify-center"
+                              className="min-h-[40px] min-w-[40px] sm:min-h-0 sm:min-w-0 p-2 sm:p-1.5 bg-subsurface border border-sakura/35 hover:bg-sakura-bg text-sakura rounded-control inline-flex items-center justify-center theme-inventory-danger"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
@@ -605,44 +595,7 @@ export default function InventoryCardsTray({
                 </div>
               )}
 
-              {remainingCardsCount > 0 && (
-                <div
-                  data-testid="inventory-cards-pagination"
-                  className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-line"
-                >
-                  <span className="text-xs font-semibold text-ink-secondary tabular-nums">
-                    Exibindo {displayedOwnedCards.length} de {filteredOwnedCards.length} cartas
-                  </span>
-                  <div className="flex items-center gap-2">
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      size="xs"
-                      onClick={() =>
-                        setCardsPagination({
-                          key: cardFilterKey,
-                          limit: visibleCardsLimit + CARDS_PAGE_SIZE,
-                        })
-                      }
-                    >
-                      Mostrar +{Math.min(CARDS_PAGE_SIZE, remainingCardsCount)} cartas
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="tertiary"
-                      size="xs"
-                      onClick={() =>
-                        setCardsPagination({
-                          key: cardFilterKey,
-                          limit: filteredOwnedCards.length,
-                        })
-                      }
-                    >
-                      Mostrar todas ({filteredOwnedCards.length})
-                    </Button>
-                  </div>
-                </div>
-              )}
+              <InventoryPagination label="cartas" pagination={pagination} bottom />
             </div>
           )}
         </div>

@@ -11,12 +11,24 @@ import {
   List,
 } from 'lucide-react';
 import { UmaAvatar, ParentLineageIcon } from '../GameVisuals';
-import { Button, Input, Panel, SakuraPetals, Select } from '../ui';
+import { Button, Input, Panel, SakuraPetals } from '../ui';
+import InventoryFilterDrawer from './InventoryFilterDrawer';
 import {
   computeParentLineageSummary,
   getWhiteSparkName,
   getWhiteSparkStars,
 } from '../../engine/UmaMoeParentHelper';
+
+const BLUE_OPTIONS = [
+  { value: 'ALL', label: 'Todos Blue Sparks' },
+  ...['Speed', 'Stamina', 'Power', 'Guts', 'Wisdom']
+    .map((value) => ({ value, label: value === 'Wisdom' ? 'Wit' : value })),
+];
+const SOURCE_OPTIONS = [
+  { value: 'ALL', label: 'Todas Origens' },
+  { value: 'owned', label: 'Meu Legado' },
+  { value: 'friend', label: 'Empréstimo (Friend)' },
+];
 
 const PINK_APTITUDE_LABELS = {
   Turf: 'Turf',
@@ -64,7 +76,7 @@ export default function InventoryParentsTray({
   openEditParentModal,
 }) {
   return (
-    <Panel accent="group" className="overflow-hidden">
+    <Panel accent="group" className="inventory-filter-host overflow-hidden">
       <div className="px-3 py-3 sm:px-5 sm:py-4 flex flex-wrap justify-between items-center gap-3 bg-surface">
         <button
           type="button"
@@ -100,7 +112,7 @@ export default function InventoryParentsTray({
           <button
             type="button"
             onClick={openAddParentModal}
-            className="px-3 py-1.5 rounded-control bg-stat-group-bg border border-stat-group-text/50 hover:border-stat-group-text hover:opacity-90 text-xs font-bold text-stat-group-text flex items-center gap-1.5 transition-colors"
+            className="px-3 py-1.5 rounded-control inventory-tray-action [--tray-action-ink:var(--stat-group-text)] bg-stat-group-bg border border-stat-group-text/50 hover:border-stat-group-text hover:opacity-90 text-xs font-bold text-stat-group-text flex items-center gap-1.5 transition-colors"
           >
             <Plus className="w-3.5 h-3.5" /> Novo Parente
           </button>
@@ -200,30 +212,12 @@ export default function InventoryParentsTray({
               )}
             </div>
 
-            <Select
-              value={inventoryParentBlueFilter}
-              onChange={(e) => setInventoryParentBlueFilter(e.target.value)}
-              aria-label="Filtrar parentes por Blue Spark"
-              className="w-auto h-9 bg-surface px-2.5 text-xs font-bold focus:border-stat-group-text"
-            >
-              <option value="ALL">Todos Blue Sparks</option>
-              {['Speed', 'Stamina', 'Power', 'Guts', 'Wisdom'].map((stat) => (
-                <option key={stat} value={stat}>
-                  {stat === 'Wisdom' ? 'Wit' : stat}
-                </option>
-              ))}
-            </Select>
-
-            <Select
-              value={inventoryParentSourceFilter}
-              onChange={(e) => setInventoryParentSourceFilter(e.target.value)}
-              aria-label="Filtrar parentes por origem"
-              className="w-auto h-9 bg-surface px-2.5 text-xs font-bold focus:border-stat-group-text"
-            >
-              <option value="ALL">Todas Origens</option>
-              <option value="owned">Meu Legado</option>
-              <option value="friend">Empréstimo (Friend)</option>
-            </Select>
+            <InventoryFilterDrawer label="Filtrar parentes por Blue Spark"
+              value={inventoryParentBlueFilter} onChange={setInventoryParentBlueFilter}
+              options={BLUE_OPTIONS} />
+            <InventoryFilterDrawer label="Filtrar parentes por origem"
+              value={inventoryParentSourceFilter} onChange={setInventoryParentSourceFilter}
+              options={SOURCE_OPTIONS} />
 
             {filteredOwnedParents.length > 0 &&
               (() => {

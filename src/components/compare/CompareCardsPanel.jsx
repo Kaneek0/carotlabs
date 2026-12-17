@@ -207,11 +207,11 @@ export default function CompareCardsPanel({
         <Panel accent="sky" className="p-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-xs font-extrabold text-ink uppercase">
-              <Scale className="w-4 h-4 text-sky" />
+              <Scale className="w-4 h-4 text-sky editorial-icon" />
               <span>Veredito Completo: Atributos + Skills + Eventos &amp; Energia</span>
             </div>
             <span
-              className={`text-xs font-black px-3.5 py-1 rounded-control border ${
+              className={`text-xs font-black px-3.5 py-1 rounded-control border theme-verdict-chip ${
                 overallCompareA === overallCompareB
                   ? 'bg-sky-bg text-sky border-sky/40'
                   : overallCompareA > overallCompareB
@@ -254,7 +254,7 @@ export default function CompareCardsPanel({
                 {' vs '}
                 <span className="text-sky">{evalB.powerScore}</span>
               </div>
-              <div className="text-2xs font-bold text-gold-text">
+              <div className="text-2xs font-bold text-gold-text theme-warning-copy">
                 {evalA.powerScore === evalB.powerScore
                   ? 'Empate em atributos'
                   : evalA.powerScore > evalB.powerScore
@@ -272,7 +272,7 @@ export default function CompareCardsPanel({
                 {' vs '}
                 <span className="text-sky">{bestSkillScoreB}</span>
               </div>
-              <div className="text-2xs font-bold text-turf break-words">
+              <div className="text-2xs font-bold editorial-accent break-words">
                 {bestSkillScoreA === bestSkillScoreB
                   ? 'Empate em skills'
                   : bestSkillScoreA > bestSkillScoreB
@@ -294,7 +294,7 @@ export default function CompareCardsPanel({
                   {evalB.eventEval.eventEnergyScore}
                 </span>
               </div>
-              <div className="text-2xs font-bold text-turf">
+              <div className="text-2xs font-bold text-turf editorial-accent">
                 {evalA.eventEval.eventEnergyScore === evalB.eventEval.eventEnergyScore
                   ? 'Mesma nota em energia/eventos'
                   : evalA.eventEval.eventEnergyScore > evalB.eventEval.eventEnergyScore
@@ -490,7 +490,7 @@ export default function CompareCardsPanel({
                     {entry.bench && (
                       <span
                         className={`font-mono font-black tabular-nums ${
-                          entry.bench.isTopRef ? 'text-turf' : 'text-gold-text'
+                          entry.bench.isTopRef ? 'editorial-accent' : 'text-gold-text theme-warning-copy'
                         }`}
                       >
                         {entry.bench.isTopRef || entry.bench.powerGap === 0
@@ -518,7 +518,7 @@ export default function CompareCardsPanel({
                 {compareMetaSummary.missingKeyCards.map((mc) => (
                   <span
                     key={mc.cardId}
-                    className="px-2 py-0.5 rounded-chip bg-gold-bg text-gold-text border border-gold-solid font-bold"
+                    className="px-2 py-0.5 rounded-chip text-gold-text border theme-soft-pill font-bold"
                   >
                     {mc.name} ({mc.cardType})
                   </span>
@@ -738,13 +738,13 @@ export default function CompareCardsPanel({
                       onClick={() => slot.setUncapOverride(4)}
                       className={`p-2 rounded-control border text-left transition-colors ${
                         effectiveUncap === 4
-                          ? 'bg-surface border-gold-solid shadow-paper'
+                          ? 'bg-surface border-line-strong shadow-paper'
                           : 'bg-surface/60 border-line hover:border-line-strong'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-1">
-                        <span className="font-extrabold text-gold-text">MLB (4LB)</span>
-                        <span className="font-mono font-black text-turf tabular-nums">
+                        <span className="font-extrabold editorial-accent">MLB (4LB)</span>
+                        <span className="font-mono font-black editorial-accent tabular-nums">
                           {scoreMLB} pts{' '}
                           {scoreMLB > score0LB ? `(+${scoreMLB - score0LB})` : ''}
                         </span>
@@ -844,7 +844,7 @@ export default function CompareCardsPanel({
                     <span className="text-ink-muted font-bold block">
                       Power ({distanceLabel})
                     </span>
-                    <span className="font-black text-gold-text tabular-nums">
+                    <span className="font-black editorial-accent tabular-nums">
                       {score} pts
                     </span>
                   </div>
@@ -855,12 +855,12 @@ export default function CompareCardsPanel({
                 <Panel variant="subpanel" className="p-3.5 space-y-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-1.5 text-xs font-extrabold text-ink">
-                      <BatteryCharging className="w-4 h-4 text-turf shrink-0" />
+                      <BatteryCharging className="w-4 h-4 editorial-icon shrink-0" />
                       <span>Eventos, Energia &amp; RNG da Gold</span>
                     </div>
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span
-                        className={`text-2xs font-black px-2 py-0.5 rounded-chip border ${eventToneClass(
+                        className={`text-2xs font-black px-2 py-0.5 rounded-chip border theme-soft-pill ${eventToneClass(
                           slot.cardEval.eventEval.tone
                         )}`}
                       >
@@ -879,7 +879,7 @@ export default function CompareCardsPanel({
                           pts)
                         </span>
                       )}
-                      <span className="text-2xs font-black text-turf tabular-nums">
+                      <span className="text-2xs font-black editorial-accent tabular-nums">
                         {slot.cardEval.eventEval.eventEnergyScore} pts
                       </span>
                     </div>
@@ -917,7 +917,7 @@ export default function CompareCardsPanel({
                       <span className="text-ink-muted font-bold block">
                         Ganho em Eventos
                       </span>
-                      <span className="font-extrabold text-turf tabular-nums">
+                      <span className="font-extrabold editorial-accent tabular-nums">
                         +{slot.cardEval.eventEval.summary.totalBestEnergy} Energia
                       </span>
                     </div>
@@ -970,7 +970,7 @@ export default function CompareCardsPanel({
                     <ul className="space-y-0.5 text-2xs text-ink-secondary">
                       {slot.cardEval.eventEval.highlights.slice(0, 3).map((hl) => (
                         <li key={hl} className="flex items-start gap-1.5">
-                          <span className="text-turf font-bold">
+                          <span className="editorial-accent font-bold">
                             •
                           </span>
                           <span>{hl}</span>
@@ -984,13 +984,13 @@ export default function CompareCardsPanel({
               {sa && (
                 <div className="space-y-3">
                   {sa.bestSkill ? (
-                    <div className="uma-skill-gold rounded-card p-3.5 space-y-1.5">
+                    <div className="theme-guide-skill uma-skill-gold rounded-card p-3.5 space-y-1.5">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-2xs font-black uppercase tracking-wider px-2 py-0.5 rounded-chip bg-surface text-turf border border-turf">
+                        <span className="text-2xs font-black uppercase tracking-wider px-2 py-0.5 rounded-chip border editorial-badge">
                           Melhor Skill desta Carta ({master?.rarity})
                         </span>
                         <span
-                          className={`text-2xs font-black px-2 py-0.5 rounded-chip border ${tierStyle(
+                          className={`text-2xs font-black px-2 py-0.5 rounded-chip border theme-soft-pill ${tierStyle(
                             sa.bestSkill.tier
                           )}`}
                         >
@@ -998,7 +998,7 @@ export default function CompareCardsPanel({
                         </span>
                       </div>
                       <div className="text-base font-black flex items-center gap-2">
-                        <Star className="w-4 h-4 text-gold-text fill-gold-solid shrink-0" />
+                        <Star className="w-4 h-4 editorial-icon shrink-0" />
                         <span className="truncate">{sa.bestSkill.skillName}</span>
                       </div>
                       <div className="text-2xs opacity-90 leading-snug">
@@ -1063,7 +1063,7 @@ export default function CompareCardsPanel({
                               </div>
                               <div className="flex items-center gap-1.5 shrink-0">
                                 <span
-                                  className={`text-2xs font-black px-1.5 py-0.5 rounded-chip border ${tierStyle(
+                                  className={`text-2xs font-black px-1.5 py-0.5 rounded-chip border theme-soft-pill ${tierStyle(
                                     sk.tier
                                   )}`}
                                 >
@@ -1319,7 +1319,7 @@ export default function CompareCardsPanel({
                         <span
                           className={`text-2xs font-bold px-1.5 py-0.5 rounded-chip border ${
                             item.owned
-                              ? 'bg-turf-bg text-turf border-turf/30'
+                              ? 'editorial-badge'
                               : 'bg-surface text-ink-secondary border-line'
                           }`}
                         >
@@ -1329,7 +1329,7 @@ export default function CompareCardsPanel({
 
                       <div className="flex flex-wrap items-center gap-1.5 text-2xs min-w-0">
                         <span
-                          className={`text-2xs font-black px-2 py-0.5 rounded-chip border ${eventToneClass(
+                          className={`text-2xs font-black px-2 py-0.5 rounded-chip border theme-soft-pill ${eventToneClass(
                             ev.tone
                           )}`}
                         >
@@ -1337,7 +1337,7 @@ export default function CompareCardsPanel({
                         </span>
                         {goldBadgeFor(ev) && (
                           <span
-                            className={`text-2xs font-black px-2 py-0.5 rounded-chip border ${
+                            className={`text-2xs font-black px-2 py-0.5 rounded-chip border theme-soft-pill ${
                               goldBadgeFor(ev).cls
                             }`}
                           >
@@ -1381,7 +1381,7 @@ export default function CompareCardsPanel({
                       </div>
 
                       {ev.goldTradeoff?.worthDespiteRng && (
-                        <div className="w-full text-2xs font-bold text-gold-text bg-gold-bg border border-gold-solid rounded-control px-2.5 py-1.5 break-words">
+                        <div className="w-full text-2xs font-bold text-gold-text border theme-soft-pill rounded-control px-2.5 py-1.5 break-words">
                           Balança: {ev.goldTradeoff.verdictNote}
                         </div>
                       )}
@@ -1392,7 +1392,7 @@ export default function CompareCardsPanel({
                           stats={item.powerBreakdown.stats}
                           uncapLevel={item.effectiveUncap}
                           variant="chips"
-                          className="w-full pt-0.5"
+                          className="w-full pt-0.5 theme-stat-pills"
                         />
                       )}
                     </div>
@@ -1424,14 +1424,14 @@ export default function CompareCardsPanel({
                       <button
                         type="button"
                         onClick={() => setCompareCard1(item.cardId)}
-                        className="min-h-[40px] sm:min-h-0 px-2.5 py-1.5 sm:px-2 sm:py-1 rounded-control text-2xs font-extrabold bg-sakura-bg text-sakura border border-sakura/30 hover:border-sakura whitespace-nowrap"
+                        className="min-h-[40px] sm:min-h-0 px-2.5 py-1.5 sm:px-2 sm:py-1 rounded-control text-2xs font-extrabold bg-sakura-bg text-sakura border theme-compare-action whitespace-nowrap"
                       >
                         Pôr em A
                       </button>
                       <button
                         type="button"
                         onClick={() => setCompareCard2(item.cardId)}
-                        className="min-h-[40px] sm:min-h-0 px-2.5 py-1.5 sm:px-2 sm:py-1 rounded-control text-2xs font-extrabold bg-sky-bg text-sky border border-sky/30 hover:border-sky whitespace-nowrap"
+                        className="min-h-[40px] sm:min-h-0 px-2.5 py-1.5 sm:px-2 sm:py-1 rounded-control text-2xs font-extrabold bg-sky-bg text-sky border theme-compare-action whitespace-nowrap"
                       >
                         Pôr em B
                       </button>

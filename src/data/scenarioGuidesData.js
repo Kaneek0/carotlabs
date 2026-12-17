@@ -1,3 +1,13 @@
+import { SCENARIO_FIELD_GUIDES } from './scenarioFieldGuides.js';
+import { SCENARIO_ILLUSTRATED_DECISIONS } from './scenarioIllustratedDecisions.js';
+import { SCENARIO_SPARKS } from './scenarioSparks.js';
+import { SCENARIO_SPECIAL_RACES } from './scenarioSpecialRaces.js';
+import { SCENARIO_VISUAL_FOCUS } from './scenarioVisualFocus.js';
+
+export const grandmastersFragmentPath = (color, kind) =>
+  `assets/guide/grandmasters-fragments/fragment-${color}-${kind}.webp`;
+export const grandmastersGoddessPath = (file) => `assets/guide/grandmasters-goddesses/${file}.webp`;
+
 import { SCENARIO_DECK_RATIOS, formatDeckRatio } from './deckRatios.js';
 
 export const SCENARIO_LINK_GROUPS_BY_ID = {
@@ -202,24 +212,60 @@ const SCENARIO_PLAYBOOKS = {
       "Guts": 1300,
       "Wisdom": 1300
     },
-    "summary": "Você mantém as metas da Uma e usa fragmentos para ativar as três Divine Wisdoms. O ganho maior vem de sincronizar a cor com um turno que aproveite seu efeito, sem travar a árvore por tempo demais.",
+    "summary": "Você mantém as metas da Uma e usa fragmentos para ativar as sabedorias das três deusas. O ganho maior vem de sincronizar a cor com um turno que aproveite seu efeito, sem travar a árvore por tempo demais.",
     "linkCardNote": "Ancestors & Guides / Progenitors and Guides facilita direcionar a cor com o evento pós-treino. Se a carta não cabe no seu inventário, avalie usar a vaga de empréstimo nela.",
     "loop": "Olhe o próximo objetivo → confira fragmentos e quantidade → escolha a ação → ative a sabedoria no turno em que ela rende.",
+    "fragmentGuide": {
+      "title": "Tipos de fragmento",
+      "intro": "Cada Insight Fragment tem duas informações: o símbolo indica qual bônus ele dá no treino, e a cor indica a deusa. Qualquer um dos seis tipos pode vir nas três cores.",
+      "types": [
+        ["Speed", "speed", "Bônus de Speed no treino."],
+        ["Stamina", "stamina", "Bônus de Stamina no treino."],
+        ["Power", "power", "Bônus de Power no treino."],
+        ["Guts", "guts", "Bônus de Guts no treino."],
+        ["Wit", "wit", "Bônus de Wit no treino."],
+        ["Skill Pts", "skill_pts", "Pontos extras para comprar skills, não um atributo."]
+      ],
+      "colors": [
+        ["Vermelho", "Darley Arabian", "red"],
+        ["Azul", "Godolphin Barb", "blue"],
+        ["Amarelo", "Byerley Turk", "yellow"]
+      ],
+      "example": "Um fragmento de Power vermelho e um azul dão bônus de Power enquanto estão na árvore. O que muda é a cor que cada um conta para a sabedoria.",
+      "iconSource": "https://mihonostudios.com/pt-br/scenarios/grandmasters#fragments",
+      "source": "https://umamusume.jp/contents/game/scenario/grandmasters/"
+    },
     "mechanics": [
       {
         "title": "Fragmentos e cores",
         "bullets": [
           "Treinar, correr, descansar ou passear pode preencher a árvore. Olhe o ícone da ação antes de confirmar; um ×2 acelera o ciclo quando há espaço.",
-          "O 1º e o 5º fragmento delimitam as cores possíveis da Wisdom. Se coincidirem, a cor é certa; se forem diferentes, vence a que aparece mais entre as duas candidatas. Empate é sorteio.",
-          "Oito fragmentos deixam a Wisdom pronta. A ativação é manual e a árvore cheia não recebe mais fragmentos."
+          "O 1º e o 5º fragmento delimitam as cores possíveis da sabedoria. Se coincidirem, a cor é certa; se forem diferentes, vence a que aparece mais entre as duas candidatas. Empate é sorteio.",
+          "Oito fragmentos deixam a sabedoria pronta. A ativação é manual e a árvore cheia não recebe mais fragmentos."
         ]
       },
       {
-        "title": "Qual Wisdom usar?",
-        "bullets": [
-          "Vermelha — Darley Arabian: recupera energia e humor, fortalece as instalações e dá Race Bonus naquele turno. Boa para uma corrida especial ou um treino excelente em dia de energia baixa.",
-          "Azul — Godolphin Barb: os suportes no treino dão Hints. Use numa instalação com várias cartas que ensinem skills úteis para a sua distância e estilo.",
-          "Amarela — Byerley Turk: transforma os suportes presentes em Friendship Training, mesmo fora da especialidade. Reserve para um treino cheio, não para uma instalação vazia."
+        "title": "Qual sabedoria usar?",
+        "imageSource": "https://mihonostudios.com/pt-br/scenarios/grandmasters",
+        "goddesses": [
+          {
+            "name": "Darley Arabian", "color": "Vermelha", "key": "red",
+            "portrait": "darley-arabian", "icon": "icon-9040",
+            "effect": "Recupera Energy e Mood, eleva o nível efetivo das instalações e dá Race Bonus naquele turno.",
+            "when": "Antes de uma corrida especial ou para aproveitar um treino forte mesmo com pouca Energy."
+          },
+          {
+            "name": "Godolphin Barb", "color": "Azul", "key": "blue",
+            "portrait": "godolphin-barb", "icon": "icon-9041",
+            "effect": "Ativa Hints dos suportes presentes no treino que você escolher.",
+            "when": "Quando várias cartas daquela instalação ensinam skills úteis para sua distância e seu estilo."
+          },
+          {
+            "name": "Byerley Turk", "color": "Amarela", "key": "yellow",
+            "portrait": "byerley-turk", "icon": "icon-9042",
+            "effect": "Permite Friendship Training com os suportes presentes, mesmo fora da especialidade.",
+            "when": "Quando uma instalação já está cheia de suportes. Uma instalação vazia não aproveita o efeito."
+          }
         ]
       },
       {
@@ -271,6 +317,7 @@ const SCENARIO_PLAYBOOKS = {
     "exclusiveSkills": [
       {
         "name": "Wisdom of the Sun / Sea / Earth",
+        "skillNames": ["Wisdom of the Sun", "Wisdom of the Sea", "Wisdom of the Earth"],
         "type": "gold",
         "desc": "Rare Skill correspondente à deusa escolhida.",
         "condition": "Escolha uma deusa com Insight 4+ no evento antes da última prova. Com 12 níveis somados, o Hint raro pode vir no nível 3."
@@ -308,7 +355,7 @@ const SCENARIO_PLAYBOOKS = {
       {
         "url": "https://media.gametora.com/umamusume/article/grand_masters/grand_masters_knowledge_table.png",
         "alt": "Árvore de Insight com duas ramificações de cristais.",
-        "note": "Na árvore, confira a primeira e a quinta posição da fila inferior e a Wisdom resultante no topo."
+        "note": "Na árvore, confira a primeira e a quinta posição da fila inferior e veja no topo qual sabedoria da deusa ficou pronta."
       },
       {
         "url": "https://media.gametora.com/umamusume/article/grand_masters/grand_masters_knowledge_fragment_obtainment.png",
@@ -401,7 +448,13 @@ const SCENARIO_PLAYBOOKS = {
         "name": "GIRLS’ LEGEND U · versão especial",
         "type": "normal",
         "desc": "Variante do concerto, não uma Skill de corrida.",
-        "condition": "Aprenda 18 outras músicas até o fim de dezembro no Senior."
+        "condition": "Aprenda 18 outras músicas antes do concerto de dezembro no Senior."
+      },
+      {
+        "name": "I Wanna Win with You",
+        "type": "gold",
+        "desc": "Hint do show especial, separado da música que toca no encerramento.",
+        "condition": "Com menos de 18 músicas no repertório, o show dá o Hint On the Way to Our Dream."
       },
       {
         "name": "Grand Live Scenario",
@@ -646,12 +699,14 @@ const SCENARIO_PLAYBOOKS = {
     "exclusiveSkills": [
       {
         "name": "Ignited Spirit · variante do atributo",
+        "skillNames": ["Ignited Spirit SPD", "Ignited Spirit STA", "Ignited Spirit PWR", "Ignited Spirit GUTS", "Ignited Spirit WIT"],
         "type": "normal",
         "desc": "Hint ligado à instalação onde o treino aconteceu.",
         "condition": "Dispare um Extreme Spirit Burst no atributo desejado."
       },
       {
         "name": "Skills Gold da Unity Cup",
+        "skillNames": ["Burning Spirit SPD", "Burning Spirit STA", "Burning Spirit PWR", "Burning Spirit GUTS", "Burning Spirit WIT"],
         "type": "gold",
         "desc": "A variante depende do atributo mais forte da equipe.",
         "condition": "Confira o evento de Team Zenith no fim de novembro do Senior; não é escolha livre do jogador."
@@ -722,7 +777,7 @@ const SCENARIO_PLAYBOOKS = {
         "title": "Duelos com Happy Meek",
         "bullets": [
           "O ícone laranja indica que um treino bem-sucedido leva a um duelo. Escolha entre três desafios; os símbolos na tela indicam qual deles tem maior chance.",
-          "Vitórias rendem atributos, SP e Hints. Cinco vitórias fazem uma Happy Meek mais forte entrar na final; derrotá-la abre um bônus adicional."
+          "Vitórias rendem atributos, SP e Hints. Chegue ao duelo MAX e vença esse desafio para enfrentar a Happy Meek reforçada; derrotá-la na final abre um bônus adicional."
         ]
       },
       {
@@ -755,7 +810,7 @@ const SCENARIO_PLAYBOOKS = {
         "goal": "Confira fevereiro, abril e dezembro.",
         "details": [
           "Faça a conta de fãs antes das datas e treine com Akikawa quando o treino também fizer sentido.",
-          "Se estiver tentando a Happy Meek reforçada, não deixe os cinco duelos para o fim."
+          "Se estiver tentando a Happy Meek reforçada, não deixe a progressão até o duelo MAX para o fim."
         ]
       },
       {
@@ -826,7 +881,16 @@ export const SCENARIO_GUIDES_BY_ID = Object.fromEntries(
   Object.entries(SCENARIO_PLAYBOOKS).map(([id, guide]) => [id, {
     ...guide,
     id,
+    fieldGuide: SCENARIO_FIELD_GUIDES[id],
     badgeClass: SCENARIO_BADGE_STYLES[id],
+    visualFocus: SCENARIO_VISUAL_FOCUS[id],
+    specialRaces: SCENARIO_SPECIAL_RACES[id],
+    scenarioSpark: SCENARIO_SPARKS[id],
+    exclusiveSkills: guide.exclusiveSkills.filter((reward) => reward.name !== SCENARIO_SPARKS[id]?.previousName),
+    illustratedDecisions: SCENARIO_ILLUSTRATED_DECISIONS[id],
+    sources: SCENARIO_FIELD_GUIDES[id]
+      ? [...guide.sources, { label: 'Uma Musume Hub · guia e tutorial Global', url: SCENARIO_FIELD_GUIDES[id].source }]
+      : guide.sources,
     deckAdvice: ['Sprint / Mile', 'Medium / Long'].map((label, index) => ({
       label,
       ratio: formatDeckRatio(SCENARIO_DECK_RATIOS[id][index === 0 ? 'shortMile' : 'mediumLong'], { separator: ' · ' }),

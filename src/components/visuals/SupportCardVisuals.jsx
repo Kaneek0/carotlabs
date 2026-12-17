@@ -95,7 +95,7 @@ function SupportAttributeBonus({ stat, value, inline = false }) {
   const { label, className } = resolveStatConfig(stat);
   const tone = inline
     ? resolveStatMeterConfig(stat).text
-    : `px-1.5 py-0.5 rounded-chip border border-current ${className}`;
+    : `px-1.5 py-0.5 rounded-chip border border-current support-attribute-bonus ${className}`;
 
   return <span className={tone}>+{value} {label}</span>;
 }
@@ -198,9 +198,9 @@ export function SupportCardStatsStrip({
           failProt > 0 ||
           witRec > 0 ||
           powerScore !== null) && (
-          <div className="flex flex-wrap items-center gap-1 text-2xs font-bold tabular-nums">
+          <div className="theme-stat-pills flex flex-wrap items-center gap-1 text-2xs font-bold tabular-nums">
             {powerScore !== null && (
-              <span className="px-1.5 py-0.5 rounded-chip bg-gold-bg text-gold-text border border-gold-solid font-black">
+              <span className="px-1.5 py-0.5 rounded-chip bg-gold-bg text-gold-text border border-gold-solid font-black support-power-score">
                 Poder {powerScore} pts
               </span>
             )}

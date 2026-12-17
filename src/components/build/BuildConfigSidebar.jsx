@@ -1,8 +1,9 @@
+import AnimatedSelect from '../ui/AnimatedSelect';
 import React from 'react';
 import { Sparkles, Trophy } from 'lucide-react';
 import { UmaDropdown, UmaStarStatsBar, UmaAptitudesPanel } from '../GameVisuals';
 import SectionDrawer from '../SectionDrawer';
-import { Panel, Button, ChoiceGroup, Select } from '../ui';
+import { Panel, Button, ChoiceGroup } from '../ui';
 
 export default function BuildConfigSidebar({
   repo,
@@ -124,7 +125,7 @@ export default function BuildConfigSidebar({
               }`}
             >
               <div className="flex items-center gap-1.5 text-xs font-extrabold">
-                <Sparkles className="w-3.5 h-3.5 text-sakura shrink-0" />
+                <Sparkles className="w-3.5 h-3.5 text-sakura shrink-0 editorial-icon" />
                 <span>Modo Carreira</span>
               </div>
               <div className="text-2xs text-ink-secondary leading-tight">
@@ -147,7 +148,7 @@ export default function BuildConfigSidebar({
               }`}
             >
               <div className="flex items-center gap-1.5 text-xs font-extrabold">
-                <Trophy className="w-3.5 h-3.5 text-gold-text shrink-0" />
+                <Trophy className="w-3.5 h-3.5 text-gold-text shrink-0 editorial-icon" />
                 <span>Team Trials</span>
               </div>
               <div className="text-2xs text-ink-secondary leading-tight">
@@ -164,7 +165,7 @@ export default function BuildConfigSidebar({
           >
             Cenário de Treino
           </label>
-          <Select
+          <AnimatedSelect
             id="build-scenario-select"
             aria-label="Cenário de Treino"
             value={buildParams.scenarioId}
@@ -173,18 +174,18 @@ export default function BuildConfigSidebar({
               setSelectedDeckIndex(0);
               setExpandedSwapSlot(null);
             }}
-            className="p-2.5 text-sm font-bold"
+            className="w-full p-2.5 text-sm font-bold"
           >
             {allScenarios.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.name}
               </option>
             ))}
-          </Select>
+          </AnimatedSelect>
           {scenarioLinkMaster && (
             <div className="text-2xs text-ink-secondary px-0.5">
               Carta Link do cenário:{' '}
-              <span className="font-bold text-gold-text">
+              <span className="font-bold text-gold-text editorial-accent">
                 {scenarioLinkMaster.name}
               </span>
             </div>

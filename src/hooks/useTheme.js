@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 
 export const THEME_STORAGE_KEY = 'umaoptima_theme';
-export const THEME_MODES = ['tracen', 'midnight', 'obsidian', 'abyss'];
+export const THEME_MODES = ['tracen', 'midnight', 'obsidian', 'abyss', 'graphite'];
 
 export const THEME_META = {
   tracen: {
@@ -21,6 +21,12 @@ export const THEME_META = {
     shortLabel: 'Obsidiana',
     label: 'Obsidiana Âmbar',
     description: 'Bronze e luz de fim de tarde',
+  },
+  graphite: {
+    id: 'graphite',
+    shortLabel: 'Grafite',
+    label: 'Grafite',
+    description: 'Cinza fosco e azul-petróleo',
   },
   abyss: {
     id: 'abyss',

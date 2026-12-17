@@ -256,7 +256,7 @@ export default function ParentWhiteSparksSection({
             <button
               key={tab.id}
               type="button"
-              onClick={() => setWhiteSparkCategory(tab.id)}
+              aria-pressed={whiteSparkCategory === tab.id} onClick={() => setWhiteSparkCategory(tab.id)}
               className={`px-2.5 py-1 rounded-control border text-2xs font-bold transition-colors ${
                 whiteSparkCategory === tab.id
                   ? 'bg-stat-group-text border-stat-group-text text-surface'

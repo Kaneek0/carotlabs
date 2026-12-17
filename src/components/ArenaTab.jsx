@@ -1,6 +1,7 @@
+import AnimatedSelect from './ui/AnimatedSelect';
 import React, { useEffect, useMemo, useState } from 'react';
 import { RotateCcw, Zap } from 'lucide-react';
-import { Panel, Button, Select, Tabs } from './ui';
+import { Panel, Button, Tabs } from './ui';
 import ArenaLineupSection from './arena/ArenaLineupSection';
 import ArenaSelectedGuide from './arena/ArenaSelectedGuide';
 import ArenaMetaCompareTab from './arena/ArenaMetaCompareTab';
@@ -270,7 +271,7 @@ export default function ArenaTab({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <Select
+          <AnimatedSelect
             aria-label="Cenário do Team Trials"
             value={arenaScenarioId}
             onChange={(e) => setArenaScenarioId(e.target.value)}
@@ -281,7 +282,7 @@ export default function ArenaTab({
                 {s.name}
               </option>
             ))}
-          </Select>
+          </AnimatedSelect>
 
           <Button
             variant="primary"
@@ -317,7 +318,7 @@ export default function ArenaTab({
         <Panel
           role="status"
           aria-live="polite"
-          accent="turf"
+          accent="theme"
           className="p-5 space-y-3"
         >
           <div className="flex items-center justify-between gap-3">

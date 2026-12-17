@@ -1,7 +1,8 @@
+import raceCatalog from '../src/data/umalatorGlobalRace.json' with { type: 'json' };
 import { FIRST_CAREER, PLAY_CHAPTERS } from '../src/data/howToPlayGuide.js';
 import { DECK_DISTANCES, DECK_TYPES, DECK_RECIPES, DISTANCE_DECK_TIPS, CARD_STATS, DECK_EXAMPLES } from '../src/data/deckBuildingPlaybook.js';
 import { PLAY_IMAGES, DECK_IMAGES } from '../src/data/gameGuideImages.js';
-import { SCENARIO_GUIDES_BY_ID } from '../src/data/scenarioGuidesData.js';
+import { SCENARIO_GUIDES_BY_ID, grandmastersFragmentPath, grandmastersGoddessPath } from '../src/data/scenarioGuidesData.js';
 
 import { CM_TITLE, CM_INTRO, CM_SECTIONS, CM_IMAGES, CM_SOURCES } from '../src/data/championsMeetingGuide.js';
 
@@ -14,11 +15,48 @@ const section = (title, body) => '<section><h2>' + e(title) + '</h2>' + body + '
 const sub = (title) => '<h3>' + e(title) + '</h3>';
 const list = (items, tag = 'ul') => '<' + tag + '>' + items.map((item) => '<li>' + e(item) + '</li>').join('') + '</' + tag + '>';
 const terms = (entries) => '<dl>' + entries.map(([name, note]) => '<dt>' + e(name) + '</dt><dd>' + e(note) + '</dd>').join('') + '</dl>';
-const figures = (images) => '<div class="figures">' + images.map(({title, url, alt, note}, i) =>
+const figures = (images, includeCredit = true) => '<div class="figures">' + images.map(({title, url, alt, note}, i) =>
   '<figure><a href="' + e(url) + '"><img loading="lazy" decoding="async" src="' + e(url) + '" alt="' + e(alt) +
   '"></a><figcaption><strong>' + e(title || 'Captura ' + (i + 1)) + '.</strong> ' + e(note) + '</figcaption></figure>').join('') +
-  '</div><p class="muted">Capturas do jogo © Cygames, via <a href="https://gametora.com/umamusume">GameTora</a>.</p>';
+  '</div>' + (includeCredit ? '<p class="muted">Capturas do jogo © Cygames, via <a href="https://gametora.com/umamusume">GameTora</a>.</p>' : '');
 const gm = SCENARIO_GUIDES_BY_ID.scenario_grandmasters;
+
+const fragmentTable = ({ types, colors }) => '<table class="fragment-table" aria-label="Tipos de fragmento por cor"><thead><tr><th scope="col">Tipo</th>' +
+  colors.map(([color]) => '<th scope="col">' + e(color) + '</th>').join('') + '</tr></thead><tbody>' +
+  types.map(([label, kind, note]) => '<tr><th scope="row">' + e(label) + '<small>' + e(note) + '</small></th>' +
+    colors.map(([color, , key]) => '<td><img width="96" height="96" loading="lazy" decoding="async" src="../../' +
+      e(grandmastersFragmentPath(key, kind)) + '" alt="' + e(label + ' · ' + color) + '"></td>').join('') + '</tr>').join('') + '</tbody></table>';
+
+
+const goddessCards = ({ goddesses }) => '<div class="goddess-cards">' +
+  goddesses.map(({ name, color, portrait, icon, effect, when }) =>
+    '<article><h4><img width="64" height="64" alt="" loading="lazy" src="../../' +
+    e(grandmastersGoddessPath(icon)) + '">' + e(name) + '</h4><p>' + e('Sabedoria ' + color.toLowerCase()) +
+    '</p><img class="goddess-portrait" width="511" height="900" alt="' + e('Arte de ' + name) +
+    '" loading="lazy" src="../../' + e(grandmastersGoddessPath(portrait)) + '">' + p(effect) +
+    '<p><strong>Quando usar:</strong> ' + e(when) + '</p></article>').join('') +
+  '</div>';
+
+const visualFocus = (shot) => section(shot.title,
+  '<figure><a href="' + e(shot.url) + '"><img loading="lazy" decoding="async" src="../../' + e(shot.localPath) +
+  '" alt="' + e(shot.alt) + '"></a><figcaption>' + e(shot.note) + ' ' + e(shot.edition) +
+  '</figcaption></figure>' +
+  terms([['Onde olhar', shot.look], ['Como decidir', shot.decision], ['Evite este erro', shot.avoid]]));
+
+const specialRaces = ({ title, intro, pictures, stages }) => section(title, p(intro) +
+  '<div class="figures">' + pictures.map((shot) => '<figure><img loading="lazy" decoding="async" src="../../' + e(shot.localPath) +
+    '" alt="' + e(shot.alt) + '"><figcaption>' + e(shot.note) + ' ' + e(shot.edition) + '</figcaption></figure>').join('') + '</div>' + terms(stages));
+
+const rewardIconByName = new Map(Object.values(raceCatalog.skills).map(([, name, , , icon]) => [name, icon]));
+const rewards = (entries) => '<dl>' + entries.map(({ name, desc, condition, skillNames }) => {
+  const icons = (skillNames || [name]).flatMap((skill) => {
+    const icon = rewardIconByName.get(skill);
+    return icon ? ['<span><img width="24" height="24" loading="lazy" alt="" src="../../vendor/umalator/skill-icons/utx_ico_skill_' +
+      e(icon) + '.png">' + e(skill) + '</span>'] : [];
+  });
+  return '<dt>' + e(name) + '</dt><dd>' + (icons.length ? '<div class="guide-reward-icons">' + icons.join('') + '</div>' : '') +
+    e(desc + ' ' + condition) + '</dd>';
+}).join('') + '</dl>';
 
 const pages = [
   {
@@ -50,16 +88,30 @@ const pages = [
   {
     path: 'guias/grandmasters/',
     title: 'Guia de Grandmasters no Umamusume Global',
-    description: 'Entenda os fragmentos, as três Divine Wisdoms e quando ativar cada cor. Veja o plano de Junior a Final, decks e skills do cenário.',
+    description: 'Entenda os fragmentos, as sabedorias das três deusas e quando ativar cada cor. Veja o plano de Junior a Final, decks e skills do cenário.',
     topic: 'Cenários · Legacies Immortal',
     linkLabel: 'Grandmasters',
-    body: () => section('Como funciona o cenário', p(gm.summary) + p(gm.loop) +
-      gm.mechanics.map(({title, bullets}) => sub(title) + list(bullets)).join('')) +
+    body: () => visualFocus(gm.visualFocus) + section('Como funciona o cenário', p(gm.summary) + p(gm.loop) +
+      gm.mechanics.map((entry) => sub(entry.title) + (entry.goddesses ? goddessCards(entry) : list(entry.bullets))).join('')) +
+      section(gm.fragmentGuide.title, p(gm.fragmentGuide.intro) +
+        fragmentTable(gm.fragmentGuide) +
+        terms(gm.fragmentGuide.colors.map(([color, goddess]) => [color, goddess])) +
+        p(gm.fragmentGuide.example) + '<p><a href="' + e(gm.fragmentGuide.source) + '">Sobre o cenário na Cygames (JP)</a></p>') +
+      section('Decisões ilustradas', gm.illustratedDecisions.map((shot) => sub(shot.title) +
+        '<figure><a href="' + e(shot.url) + '"><img loading="lazy" decoding="async" src="../../' + e(shot.localPath) +
+        '" alt="' + e(shot.alt) + '"></a><figcaption>' + e(shot.edition) + '</figcaption></figure>' +
+        terms([['Onde olhar', shot.look], ['O que fazer', shot.action], ['Antes de confirmar', shot.tip]])).join('')) +
+      specialRaces(gm.specialRaces) +
       section('Prioridades de Junior a Final', gm.timeline.map(({phase, goal, details}) => sub(phase) + p(goal) + list(details)).join('')) +
       section('Decks por distância e carta Link', terms(gm.deckAdvice.map(({label, ratio, note}) => [label, ratio + '. ' + note])) + p(gm.linkCardNote)) +
-      section('Skills exclusivas do cenário', terms(gm.exclusiveSkills.map(({name, desc, condition}) => [name, desc + ' ' + condition]))) +
+      section('Skills exclusivas do cenário', rewards(gm.exclusiveSkills)) +
+      section('Spark de cenário: ' + gm.scenarioSpark.name,
+        p('Se ativar na herança, pode aumentar ' + gm.scenarioSpark.stats.join(' e ') + '. Não é garantido.') +
+        '<figure><img loading="lazy" decoding="async" src="../../' + e(gm.scenarioSpark.image.localPath) + '" alt="' +
+        e(gm.scenarioSpark.image.alt) + '"><figcaption>' + e(gm.scenarioSpark.image.edition) + '</figcaption></figure>') +
       section('Erros comuns', list(gm.commonMistakes)) +
-      (gm.images?.length ? section('Como a árvore aparece no jogo', figures(gm.images)) : ''),
+      (gm.images?.length ? section('Como a árvore aparece no jogo', figures(gm.images, false)) : '') +
+      '<p><a href="../../?tab=informacoes">Créditos das imagens em Informações</a></p>',
   },
   {
     path: 'guias/champions-meeting/',

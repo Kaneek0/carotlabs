@@ -1,7 +1,8 @@
+import AnimatedSelect from '../ui/AnimatedSelect';
 import React from 'react';
 import { Search, X } from 'lucide-react';
 import { UmaAvatar } from '../GameVisuals';
-import { Button, Input, Select } from '../ui';
+import { Button, Input } from '../ui';
 
 export default function BulkEditUmasModal({
   repo,
@@ -158,7 +159,7 @@ export default function BulkEditUmasModal({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <Select
+            <AnimatedSelect
               aria-label="Definir estrelas em massa"
               value={bulkApplyUmaStar}
               onChange={(e) => setBulkApplyUmaStar(e.target.value)}
@@ -170,9 +171,9 @@ export default function BulkEditUmasModal({
                   Definir {s}★ (mín. base)
                 </option>
               ))}
-            </Select>
+            </AnimatedSelect>
 
-            <Select
+            <AnimatedSelect
               aria-label="Definir Awakening Potential em massa"
               value={bulkApplyUmaPotential}
               onChange={(e) => setBulkApplyUmaPotential(e.target.value)}
@@ -184,7 +185,7 @@ export default function BulkEditUmasModal({
                   Awakening Lv {lv}
                 </option>
               ))}
-            </Select>
+            </AnimatedSelect>
 
             <Button
               type="button"
@@ -248,7 +249,7 @@ export default function BulkEditUmasModal({
                   </div>
 
                   <div className="flex items-center gap-2 shrink-0">
-                    <Select
+                    <AnimatedSelect
                       aria-label={`Estrelas de ${master?.name || u.umaId}`}
                       value={String(draft.starUnlock)}
                       onChange={(e) =>
@@ -267,9 +268,9 @@ export default function BulkEditUmasModal({
                             {s}★
                           </option>
                         ))}
-                    </Select>
+                    </AnimatedSelect>
 
-                    <Select
+                    <AnimatedSelect
                       aria-label={`Potential de ${master?.name || u.umaId}`}
                       value={String(draft.potentialLevel)}
                       onChange={(e) =>
@@ -282,7 +283,7 @@ export default function BulkEditUmasModal({
                           Awk Lv {lv}
                         </option>
                       ))}
-                    </Select>
+                    </AnimatedSelect>
                   </div>
                 </div>
               );

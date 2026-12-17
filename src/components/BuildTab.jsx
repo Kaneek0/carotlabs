@@ -19,9 +19,9 @@ const EMPTY_SLOTS = {};
 
 const VERDICT_STYLES = {
   excellent: {
-    box: 'bg-turf-bg border-turf',
-    badge: 'bg-turf-solid text-turf-on',
-    text: 'text-turf',
+    box: 'bg-turf-bg border-turf editorial-badge',
+    badge: 'bg-turf-solid text-turf-on theme-positive-pill',
+    text: 'text-turf editorial-accent',
     label: 'EXCELENTE',
   },
   good: {
@@ -836,6 +836,14 @@ export default function BuildTab({
 
   return (
     <div data-scenario={buildParams.scenarioId} className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      {buildParams.cmRace && buildParams.surface === buildParams.cmRace.surface && buildParams.distance === buildParams.cmRace.distance && (
+        <aside className="lg:col-span-3 rounded-card border border-line bg-surface p-3 text-sm text-ink-secondary flex flex-wrap items-center justify-between gap-2" aria-label="Pista do Champions Meeting">
+          <p><strong className="text-ink">{buildParams.cmRace.label} · {buildParams.cmRace.track} · {buildParams.cmRace.meters} m</strong>
+            {' · '}{buildParams.cmRace.surface}{buildParams.cmRace.projected ? ' · Projeção JP' : ''}. Referência da prova; o Simulador usa a faixa de distância, não o traçado.
+            {buildParams.cmRace.requestedStyle === 'Runaway' && ' A sugestão de deck usa a base de Front Runner. Teste Runaway no Simulador de Corridas.'}</p>
+          <button type="button" className="font-bold text-turf hover:underline" onClick={() => setBuildParams((prev) => ({ ...prev, cmRace: null }))}>Limpar pista de referência</button>
+        </aside>
+      )}
       <BuildConfigSidebar
         repo={repo}
         ownedUmas={ownedUmas}

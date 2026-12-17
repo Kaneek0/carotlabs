@@ -2,175 +2,26 @@ import React from 'react';
 
 export function UmaBackgroundShapes() {
   return (
-    <div
-      aria-hidden="true"
-      className="uma-app-ornaments fixed inset-0 pointer-events-none select-none overflow-hidden z-0"
-    >
-      {/* Topo esquerdo: arcos concêntricos de pista + estrelas Tracen */}
-      <svg
-        viewBox="0 0 420 420"
-        fill="none"
-        className="absolute -top-24 -left-24 w-[360px] h-[360px] sm:w-[460px] sm:h-[460px] opacity-80"
-      >
-        <circle
-          cx="110"
-          cy="110"
-          r="180"
-          stroke="var(--theme-accent)"
-          strokeOpacity="0.12"
-          strokeWidth="1.5"
-        />
-        <circle
-          cx="110"
-          cy="110"
-          r="142"
-          stroke="var(--theme-accent)"
-          strokeOpacity="0.1"
-          strokeWidth="1"
-          strokeDasharray="8 10"
-        />
-        <circle
-          cx="110"
-          cy="110"
-          r="98"
-          stroke="var(--theme-highlight)"
-          strokeOpacity="0.09"
-          strokeWidth="1"
-        />
-        {/* Estrela de 4 pontas (brilho de corrida) */}
-        <path
-          d="M278 118l4 13 13 4-13 4-4 13-4-13-13-4 13-4 4-13z"
-          fill="var(--theme-highlight)"
-          fillOpacity="0.22"
-          className="uma-bg-float"
-        />
-        <path
-          d="M226 232l2.5 8 8 2.5-8 2.5-2.5 8-2.5-8-8-2.5 8-2.5 2.5-8z"
-          fill="var(--theme-accent)"
-          fillOpacity="0.2"
-        />
+    <div aria-hidden="true"
+      className="uma-app-ornaments fixed inset-0 pointer-events-none select-none overflow-hidden z-0">
+      {/* Large translucent facets, tinted by the active palette. */}
+      <svg focusable="false" viewBox="0 0 1440 900" preserveAspectRatio="none"
+        className="hidden size-full sm:block">
+        <path d="M0 0h566q42 0 6 20L0 244Z" fill="var(--theme-highlight)" opacity=".09" />
+        <path d="M120 0h884q38 0 2 19L624 202q-18 8-38 4L0 97V54Z" fill="var(--surface)" opacity=".60" />
+        <path d="M1209 0h231v900h-353l153-491q5-20-18-29l-322-110Z"
+          fill="var(--theme-accent)" opacity=".10" />
+        <path d="M1440 110v790h-151l-151-500q-6-22 15-34Z"
+          fill="var(--theme-highlight)" opacity=".085" />
+        <path d="M0 345l366 118q28 9 14 36L186 900H0Z" fill="var(--raised)" opacity=".36" />
+        <path d="M0 700l245-203q25-19 14 10L132 900H0Z" fill="var(--theme-accent)" opacity=".06" />
       </svg>
-
-      {/* Topo direito: losangos geométricos + chevrons de velocidade (>>) */}
-      <svg
-        viewBox="0 0 440 360"
-        fill="none"
-        className="absolute top-12 -right-20 w-[320px] h-[260px] sm:w-[440px] sm:h-[360px] opacity-85"
-      >
-        {/* Losango grande vazado */}
-        <rect
-          x="230"
-          y="46"
-          width="112"
-          height="112"
-          rx="14"
-          transform="rotate(45 286 102)"
-          stroke="var(--theme-accent)"
-          strokeOpacity="0.14"
-          strokeWidth="1.5"
-        />
-        {/* Losango menor preenchido sutil */}
-        <rect
-          x="252"
-          y="68"
-          width="68"
-          height="68"
-          rx="10"
-          transform="rotate(45 286 102)"
-          fill="var(--theme-accent)"
-          fillOpacity="0.05"
-          stroke="var(--theme-highlight)"
-          strokeOpacity="0.12"
-          strokeWidth="1"
-        />
-        {/* Chevrons de corrida estilo menu Umamusume */}
-        <path
-          d="M96 92l18 18-18 18M118 92l18 18-18 18M140 92l18 18-18 18"
-          stroke="var(--theme-highlight)"
-          strokeOpacity="0.16"
-          strokeWidth="2.5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        <path
-          d="M198 228l3.5 11 11 3.5-11 3.5-3.5 11-3.5-11-11-3.5 11-3.5 3.5-11z"
-          fill="var(--theme-accent)"
-          fillOpacity="0.22"
-          className="uma-bg-float-slow"
-        />
-      </svg>
-
-      {/* Meio esquerdo: losango sutil + pontos geométricos */}
-      <svg
-        viewBox="0 0 220 260"
-        fill="none"
-        className="hidden lg:block absolute top-[46%] -left-10 w-[200px] h-[240px] opacity-75"
-      >
-        <rect
-          x="46"
-          y="68"
-          width="74"
-          height="74"
-          rx="10"
-          transform="rotate(45 83 105)"
-          stroke="var(--theme-highlight)"
-          strokeOpacity="0.13"
-          strokeWidth="1.4"
-        />
-        <rect
-          x="62"
-          y="84"
-          width="42"
-          height="42"
-          rx="6"
-          transform="rotate(45 83 105)"
-          fill="var(--theme-highlight)"
-          fillOpacity="0.045"
-        />
-        <circle cx="148" cy="186" r="4" fill="var(--theme-accent)" fillOpacity="0.18" />
-        <circle cx="164" cy="172" r="2.5" fill="var(--theme-accent)" fillOpacity="0.2" />
-      </svg>
-
-      {/* Base direita: arco de pista + cluster de losangos e estrela dourada */}
-      <svg
-        viewBox="0 0 460 360"
-        fill="none"
-        className="absolute -bottom-24 -right-24 w-[340px] h-[270px] sm:w-[460px] sm:h-[360px] opacity-80"
-      >
-        <circle
-          cx="350"
-          cy="280"
-          r="210"
-          stroke="var(--theme-highlight)"
-          strokeOpacity="0.11"
-          strokeWidth="1.5"
-        />
-        <circle
-          cx="350"
-          cy="280"
-          r="164"
-          stroke="var(--theme-accent)"
-          strokeOpacity="0.1"
-          strokeWidth="1.2"
-          strokeDasharray="6 10"
-        />
-        <rect
-          x="148"
-          y="168"
-          width="54"
-          height="54"
-          rx="8"
-          transform="rotate(45 175 195)"
-          stroke="var(--theme-accent)"
-          strokeOpacity="0.15"
-          strokeWidth="1.4"
-        />
-        <path
-          d="M236 128l4 12 12 4-12 4-4 12-4-12-12-4 12-4 4-12z"
-          fill="var(--theme-highlight)"
-          fillOpacity="0.22"
-          className="uma-bg-float"
-        />
+      <svg focusable="false" viewBox="0 0 390 844" preserveAspectRatio="none"
+        className="size-full sm:hidden">
+        <path d="M0 0h239q18 0 2 8L0 113Z" fill="var(--theme-highlight)" opacity=".10" />
+        <path d="M285 0h105v844h-91l68-541-268-131Z" fill="var(--theme-accent)" opacity=".10" />
+        <path d="M0 225l282 98q17 8 8 23L0 753Z" fill="var(--raised)" opacity=".35" />
+        <path d="M390 413v431H193l108-281q5-12 12-23Z" fill="var(--theme-highlight)" opacity=".08" />
       </svg>
     </div>
   );
