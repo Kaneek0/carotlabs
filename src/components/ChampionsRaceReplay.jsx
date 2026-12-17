@@ -222,7 +222,7 @@ export default function ChampionsRaceReplay({ edition, allMasterUmas, seedUmas, 
 
   return <Panel as="section" accent="scenario" className="p-3 space-y-3" aria-label="Simulador de corrida">
     <h4 className="flex items-center gap-2 font-extrabold text-ink"><Flag className="size-4 editorial-icon" aria-hidden="true" /> Simulador de corrida</h4>
-    <p className="text-sm text-ink-secondary">Duas builds simuladas e reproduzidas no navegador. O motor do Umalator estima trajetórias e efeitos; não modela toda a dinâmica de um pelotão do jogo.</p>
+    <p className="text-sm text-ink-secondary">Compare duas builds no navegador. A simulação estima trajetórias e efeitos, sem reproduzir toda a dinâmica do pelotão do jogo.</p>
     {!match || slots.length !== 2 ? <p className="text-sm text-ink-secondary">O motor Global não tem um traçado inequívoco para esta edição. Não substituímos por outra pista.</p> : <>
       {(!edition.condition || !edition.weather || !edition.season) && <p className="text-xs text-ink-secondary">
         Condições não listadas nesta projeção usam Firm, Sunny ou Spring como padrão de simulação, sem confirmar o evento.

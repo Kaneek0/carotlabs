@@ -3,6 +3,7 @@ import { ArrowRight, ChevronDown, Crosshair, ExternalLink, Trophy } from 'lucide
 import { Button, Panel, StatChip } from './ui';
 import { UmaAvatar } from './GameVisuals';
 
+import ChampionsInheritancePlan from './ChampionsInheritancePlan';
 import { PISCES_SKILL_BUILDS } from '../data/championsPiscesRecipes';
 import { CmDebuffSkillPlan, CmDebuffTargetSkills, CmDeckRecipes, CmSkillsNotes, CmTrackSkills } from './ChampionsBuildDetails';
 import { CourseMapInspector } from './ChampionsCourseMap';
@@ -32,7 +33,7 @@ function SourceLink({ href, children }) {
   </a>;
 }
 
-function UmaList({ list, label, empty, builds = {}, skillBuilds = {}, onUseBuild, onSeeDeck }) {
+function UmaList({ list, label, empty, builds = {}, skillBuilds = {}, inheritanceStyle, catalog, onUseBuild, onSeeDeck }) {
   return <div className="space-y-2 min-w-0">
     <h4 className="font-extrabold text-ink">{label}</h4>
     {!list.length && <p className="text-sm text-ink-secondary">{empty}</p>}
@@ -47,10 +48,15 @@ function UmaList({ list, label, empty, builds = {}, skillBuilds = {}, onUseBuild
           </div>
         </div>
         {!builds[uma.id] && onUseBuild && <Button size="xs" variant="tertiary" className="mt-2" onClick={() => onUseBuild(uma.id)}>Testar esta Uma</Button>}
+        {!builds[uma.id] && inheritanceStyle && <details className="mt-2 space-y-2 border-t border-line pt-2">
+          <summary className="cursor-pointer text-sm font-bold editorial-accent">Ver Parents e Sparks</summary>
+          <ChampionsInheritancePlan style={inheritanceStyle} uma={uma} catalog={catalog} />
+        </details>}
         {builds[uma.id] && <details className="mt-2 pt-2 border-t border-line space-y-1 text-sm text-ink-secondary">
           <summary className="cursor-pointer font-bold text-turf editorial-accent">Ver build recomendada</summary>
           <p><strong className="text-ink">Treino:</strong> {builds[uma.id][2]}</p>
           <CmSkillsNotes list={skillBuilds[uma.id]} />
+          {inheritanceStyle && <ChampionsInheritancePlan style={inheritanceStyle} uma={uma} catalog={catalog} />}
           <div className="flex flex-wrap gap-2">
             {onSeeDeck && <Button size="xs" variant="tertiary" onClick={() => onSeeDeck(uma.id)}>Ver decks desta Uma</Button>}
             {onUseBuild && <Button size="xs" variant="tertiary" onClick={() => onUseBuild(uma.id)}>Usar esta Uma na corrida</Button>}
@@ -73,6 +79,7 @@ function EditionDetail({ edition, now, style, setStyle, allMasterUmas, ownedUmas
   const plan = CM_PLANS[edition.number];
   const match = findUmalatorCourse(edition);
   const training = plan?.byStyle[style];
+  const inheritanceStyle = edition.number === 23 ? style : undefined;
   const builds = edition.number === 23 ? PISCES_BUILDS[style] : undefined;
   const { global, inventory, alternatives } = getCmRecommendations({ edition, style, umas: allMasterUmas, ownedUmas });
   const skillBuilds = edition.number === 23 ? PISCES_SKILL_BUILDS[style] : undefined;
@@ -140,10 +147,10 @@ function EditionDetail({ edition, now, style, setStyle, allMasterUmas, ownedUmas
         <ul className="space-y-1 text-sm text-ink-secondary">{training.skills.map(([skill, why]) => <li key={skill}><strong className="text-ink">{skill}:</strong> {why}</li>)}</ul>
       </section>}
       <section aria-label="Comparação com inventário" className="grid gap-4 sm:grid-cols-2">
-        <UmaList list={global} builds={builds} skillBuilds={skillBuilds} onSeeDeck={focusDeck} onUseBuild={chooseRace} label="Melhores opções do Global" empty="Nenhuma opção editorial disponível para este estilo." />
+        <UmaList list={global} builds={builds} skillBuilds={skillBuilds} inheritanceStyle={inheritanceStyle} catalog={allMasterUmas} onSeeDeck={focusDeck} onUseBuild={chooseRace} label="Melhores opções do Global" empty="Nenhuma opção editorial disponível para este estilo." />
         <div className="space-y-4">
-          <UmaList list={inventory} builds={builds} skillBuilds={skillBuilds} onSeeDeck={focusDeck} onUseBuild={chooseRace} label="Melhores opções do seu inventário" empty={ownedUmas.length ? 'Você não possui nenhuma das variantes recomendadas para este estilo.' : 'Adicione suas Umas ao inventário para comparar.'} />
-          {!!alternatives.length && <UmaList list={alternatives} onUseBuild={match ? chooseRace : null} label="Outras Umas com aptidão B ou melhor" />}
+          <UmaList list={inventory} builds={builds} skillBuilds={skillBuilds} inheritanceStyle={inheritanceStyle} catalog={allMasterUmas} onSeeDeck={focusDeck} onUseBuild={chooseRace} label="Melhores opções do seu inventário" empty={ownedUmas.length ? 'Você não possui nenhuma das variantes recomendadas para este estilo.' : 'Adicione suas Umas ao inventário para comparar.'} />
+          {!!alternatives.length && <UmaList list={alternatives} inheritanceStyle={inheritanceStyle} catalog={allMasterUmas} onUseBuild={match ? chooseRace : null} label="Outras Umas com aptidão B ou melhor" />}
         </div>
       </section>
       {edition.number === 23 && <div ref={deckArea} tabIndex={-1} className="min-w-0 scroll-mt-28 space-y-2">
@@ -178,6 +185,7 @@ function EditionDetail({ edition, now, style, setStyle, allMasterUmas, ownedUmas
                 </div>
                 <p>{use}</p>
                 <CmDebuffSkillPlan umaId={umaId} list={PISCES_SKILL_BUILDS.debuff[umaId]} />
+                {inheritanceStyle && <ChampionsInheritancePlan style="debuff" uma={uma} catalog={allMasterUmas} />}
                 <div className="flex flex-wrap items-start gap-1.5 border-t border-line pt-2.5">
                   <Button size="xs" variant="tertiary" onClick={() => focusDeck(umaId, "debuff")}>Ver decks de debuff</Button>
                   <Button size="xs" variant="tertiary" onClick={() => chooseRace(uma.id, "LateBloomer", "debuff")}>Testar debuff na corrida</Button>
