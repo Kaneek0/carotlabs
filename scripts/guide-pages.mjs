@@ -111,7 +111,7 @@ const pages = [
         e(gm.scenarioSpark.image.alt) + '"><figcaption>' + e(gm.scenarioSpark.image.edition) + '</figcaption></figure>') +
       section('Erros comuns', list(gm.commonMistakes)) +
       (gm.images?.length ? section('Como a árvore aparece no jogo', figures(gm.images, false)) : '') +
-      '<p><a href="../../?tab=informacoes">Créditos das imagens em Informações</a></p>',
+      '<p><a href="../../?tab=informacoes#fontes-metadados">Sites, fontes e créditos em Informações</a></p>',
   },
   {
     path: 'guias/champions-meeting/',

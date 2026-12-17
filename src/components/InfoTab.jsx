@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import {
   Info,
   RefreshCw,
@@ -28,7 +28,6 @@ const METADATA_SOURCES = [
     secondaryLabel: 'Lineage Planner',
     description:
       'Fornece a versão ativa do servidor Global, busca de Trainer IDs para empréstimo de Parents, Sparks e cálculos de afinidade de linhagem.',
-    badgeClass: 'bg-stat-group-bg text-stat-group-text',
   },
   {
     name: 'UmaTools (daftuyda.moe)',
@@ -38,7 +37,6 @@ const METADATA_SOURCES = [
     secondaryLabel: 'Repositório GitHub',
     description:
       'Base estruturada de Umas, bônus por Limit Break, hints das cartas de suporte e ferramentas auxiliares como planejadores de cenário.',
-    badgeClass: 'bg-turf-bg text-turf',
   },
   {
     name: 'GameTora',
@@ -47,8 +45,7 @@ const METADATA_SOURCES = [
     secondaryUrl: 'https://gametora.com/umamusume/supports',
     secondaryLabel: 'Lista de Suportes',
     description:
-      'Referência detalhada de mecânicas dos cenários, tabelas comparativas de cartas, eventos de treino, evolução de skills e ilustrações oficiais.',
-    badgeClass: 'bg-sky-bg text-sky',
+      'Referência detalhada de mecânicas dos cenários, tabelas comparativas de cartas, eventos de treino, evolução de skills e capturas do jogo usadas nos guias.',
   },
   {
     name: 'Game8 (Global)',
@@ -58,7 +55,6 @@ const METADATA_SOURCES = [
     secondaryLabel: 'Tier List & Guias',
     description:
       'Guias práticos para a versão Global, recomendações de Race Bonus %, proporções de decks por distância e dicas de preparação para Champions Meeting.',
-    badgeClass: 'bg-gold-bg text-gold-text',
   },
   {
     name: 'UmamusumeDB',
@@ -66,15 +62,59 @@ const METADATA_SOURCES = [
     url: 'https://github.com/shiyuzi-ship-it/umamusumedb',
     description:
       'Fonte de títulos completos das cartas de suporte, nomes de habilidades das corredoras e retratos em alta resolução usados no aplicativo.',
-    badgeClass: 'bg-sakura-bg text-sakura',
   },
   {
-    name: 'Umalator',
+    name: 'Umalator Global',
     tag: 'Simulador de Corridas',
     url: 'https://alpha123.github.io/uma-tools/umalator-global/',
+    secondaryUrl: 'https://github.com/alpha123/uma-tools/tree/b6d960efaf4119f968c3bd0ebd987bb5654f6c3c/icons/skill',
+    secondaryLabel: 'Ícones de skills',
     description:
-      'Simulador de pista e comparação de skills para testar acelerações, consumo de stamina e ganho real de distância em Champions Meeting.',
-    badgeClass: 'bg-turf-bg text-turf',
+      'Simulador de pista e comparação de skills para testar acelerações, consumo de stamina e ganho de distância em Champions Meeting. Fonte dos mapas e dos ícones de skills usados no simulador, no comparador e nos guias.',
+  },
+  {
+    name: "Uma Musume Hub",
+    tag: "Cenários, Ícones e Capas",
+    url: "https://mihonostudios.com/pt-br/scenarios",
+    description: "Guia e imagens de mecânicas, deusas, fragmentos e corridas. Fornece também os ícones da Pro Shop de Trackblazer e as capas de Lessons de Grand Concert.",
+    secondaryUrl: "https://mihonostudios.com/database/items/trackblazer",
+    secondaryLabel: "Pro Shop",
+  },
+  {
+    name: "uma.guide",
+    tag: "Guias e Capturas Global",
+    url: "https://uma.guide/guides/unity-cup-career-guide",
+    description: "Capturas da versão Global de Unity Cup e Grand Concert.",
+  },
+  {
+    name: "Umamusume Wiki",
+    tag: "Ícones e Carimbos",
+    url: "https://umamusu.wiki/",
+    description: "Ícones de atributos e carimbos originais do jogo.",
+  },
+  {
+    name: "GameDaily",
+    tag: "Apresentações de Cenário",
+    url: "https://gamedaily.com/games/umamusume-pretty-derby-unveils-the-unity-cup-a-better-scenario-to-succeed-ura-finale",
+    description: "Quadros de vídeos oficiais da Cygames sobre Unity Cup e Trackblazer.",
+  },
+  {
+    name: "LDPlayer",
+    tag: "Captura Global",
+    url: "https://www.ldplayer.net/blog/umamusume-pretty-derby-trackblazer-scenario-guide.html",
+    description: "Captura da tela da Pro Shop de Trackblazer.",
+  },
+  {
+    name: "ResetEra",
+    tag: "Captura Global",
+    url: "https://www.resetera.com/threads/umamusume-pretty-derby-ot-horse-girls-neighing-their-way-around-the-world.1227732/page-85",
+    description: "Captura do Spark URA Finale.",
+  },
+  {
+    name: "r/UmamusumeGame",
+    tag: "Captura Global",
+    url: "https://www.reddit.com/r/UmamusumeGame/comments/1ur7dz2/arguably_my_best_parent_uma/",
+    description: "Captura do Spark Unity Cup.",
   },
 ];
 
@@ -83,7 +123,6 @@ const APP_MODULES = [
     tabId: 'inventory',
     title: 'Meu Inventário',
     icon: InventoryTabIcon,
-    accent: 'text-turf bg-turf-bg border-turf',
     description:
       'Gerencie suas Umas (estrelas e Potential), Cartas de Suporte (Limit Break e nível) e Parentes salvos, com importação/exportação em JSON.',
   },
@@ -91,7 +130,6 @@ const APP_MODULES = [
     tabId: 'build',
     title: 'Simulador de Build',
     icon: BuildSimTabIcon,
-    accent: 'text-sakura bg-sakura-bg border-sakura',
     description:
       'Calcula o melhor deck com suas cartas + alternativas de empréstimo, alvos de atributos por cenário, skills prioritárias e linhagem de Parents.',
   },
@@ -99,7 +137,6 @@ const APP_MODULES = [
     tabId: 'arena',
     title: 'Team Trials',
     icon: TeamTrialsTabIcon,
-    accent: 'text-gold-text bg-gold-bg border-gold-solid',
     description:
       'Otimiza a escalação completa das 5 distâncias (Sprint, Mile, Medium, Long e Dirt) maximizando pontuação de skills, aptidões e bônus de deck.',
   },
@@ -107,7 +144,6 @@ const APP_MODULES = [
     tabId: 'compare',
     title: 'Cartas, Meta & Upgrades',
     icon: CompareMetaTabIcon,
-    accent: 'text-sky bg-sky-bg border-sky',
     description:
       'Compare cartas lado a lado por LB, pesquise skills de meta, compare duas skills e veja o plano de prioridade de Limit Break e Potential.',
   },
@@ -115,7 +151,6 @@ const APP_MODULES = [
     tabId: 'scenarios',
     title: 'Guia de Cenários',
     icon: ScenarioGuideTabIcon,
-    accent: 'text-stat-group-text bg-stat-group-bg border-line-strong',
     description:
       'Guias completos dos 5 cenários do servidor Global com mecânicas, tetos de atributos, cartas ligadas a cada cenário, decks e metas por ano.',
   },
@@ -145,13 +180,19 @@ export default function InfoTab({
 }) {
   const hasRemoteSync = Boolean(dbMeta?.syncedAt);
 
+  useEffect(() => {
+    if (window.location.hash === '#fontes-metadados') {
+      document.getElementById('fontes-metadados')?.scrollIntoView({ block: 'start' });
+    }
+  }, []);
+
   return (
-    <div className="space-y-5">
+    <div className="space-y-5" data-testid="info-tab">
       <Panel as="section" className="p-3 sm:p-5 space-y-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="w-8 h-8 rounded-control bg-turf-bg border border-turf flex items-center justify-center text-turf">
+              <span className="w-8 h-8 rounded-control border editorial-badge flex items-center justify-center">
                 <Info className="w-4 h-4" />
               </span>
               <h2 className="text-lg sm:text-xl font-display font-extrabold text-ink">
@@ -167,7 +208,7 @@ export default function InfoTab({
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 rounded-control border border-line bg-subsurface overflow-hidden divide-x divide-y divide-line">
           <div className="p-3.5 space-y-1">
             <div className="text-2xs font-bold text-ink-muted">Versão Global</div>
-            <div className="text-base font-mono font-bold text-turf tabular-nums">
+            <div className="text-base font-mono font-bold editorial-accent tabular-nums">
               {dbMeta?.appVersion ? `v${dbMeta.appVersion}` : 'Local'}
             </div>
             <div className="text-2xs text-ink-secondary break-words font-mono tabular-nums">
@@ -181,7 +222,7 @@ export default function InfoTab({
               {allMasterUmas.length}
             </div>
             <div className="text-2xs text-ink-secondary tabular-nums">
-              Suas Umas: <strong className="text-sakura">{ownedUmas.length}</strong>
+              Suas Umas: <strong className="editorial-accent">{ownedUmas.length}</strong>
             </div>
           </div>
 
@@ -191,7 +232,7 @@ export default function InfoTab({
               {allMasterCards.length}
             </div>
             <div className="text-2xs text-ink-secondary tabular-nums">
-              Suas Cartas: <strong className="text-sky">{ownedCards.length}</strong>
+              Suas Cartas: <strong className="editorial-accent">{ownedCards.length}</strong>
             </div>
           </div>
 
@@ -205,7 +246,7 @@ export default function InfoTab({
 
           <div className="p-3.5 space-y-1">
             <div className="text-2xs font-bold text-ink-muted">Parentes Salvos</div>
-            <div className="text-base font-mono font-bold text-stat-group-text tabular-nums">
+            <div className="text-base font-mono font-bold editorial-accent tabular-nums">
               {ownedParents.length}
             </div>
             <div className="text-2xs text-ink-secondary">Legado &amp; Empréstimos</div>
@@ -227,7 +268,7 @@ export default function InfoTab({
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="space-y-1 max-w-2xl">
             <div className="flex items-center gap-2">
-              <Database className="w-4 h-4 text-turf" />
+              <Database className="w-4 h-4 editorial-icon" />
               <h3 className="text-base font-display font-extrabold text-ink">
                 Sincronização de Banco de Dados
               </h3>
@@ -251,7 +292,7 @@ export default function InfoTab({
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
           <Panel variant="subpanel" className="p-3.5 flex items-start gap-2.5">
-            <CheckCircle2 className="w-4 h-4 text-turf mt-0.5 shrink-0" />
+            <CheckCircle2 className="w-4 h-4 editorial-icon mt-0.5 shrink-0" />
             <div className="space-y-0.5 text-xs">
               <div className="font-bold text-ink">O que é atualizado na sincronização</div>
               <p className="text-2xs text-ink-secondary leading-relaxed">
@@ -261,7 +302,7 @@ export default function InfoTab({
           </Panel>
 
           <Panel variant="subpanel" className="p-3.5 flex items-start gap-2.5">
-            <Clock className="w-4 h-4 text-sky mt-0.5 shrink-0" />
+            <Clock className="w-4 h-4 editorial-icon mt-0.5 shrink-0" />
             <div className="space-y-0.5 text-xs">
               <div className="font-bold text-ink">Armazenamento seguro no navegador</div>
               <p className="text-2xs text-ink-secondary leading-relaxed">
@@ -272,16 +313,16 @@ export default function InfoTab({
         </div>
       </Panel>
 
-      <Panel as="section" accent="none" className="p-3 sm:p-5 space-y-4">
+      <Panel as="section" accent="theme" id="fontes-metadados" aria-labelledby="titulo-fontes-metadados" className="p-3 sm:p-5 space-y-4 scroll-mt-24">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <Globe className="w-4 h-4 text-turf" />
-            <h3 className="text-base font-display font-extrabold text-ink">
+            <Globe className="w-4 h-4 editorial-icon" />
+            <h3 id="titulo-fontes-metadados" className="text-base font-display font-extrabold text-ink">
               Sites &amp; Fontes de Metadados
             </h3>
           </div>
           <p className="text-xs text-ink-secondary">
-            Bases de dados, simuladores e guias da comunidade utilizados como referência para estatísticas, eventos, linhagens e estratégias de cenário.
+            Fontes de dados, guias e referências visuais do CarotLabs. As capturas, ilustrações e ícones originais do jogo são da Cygames, Inc.
           </p>
         </div>
 
@@ -296,7 +337,7 @@ export default function InfoTab({
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <h4 className="text-sm font-display font-extrabold text-ink min-w-0">{source.name}</h4>
                   <span
-                    className={`text-2xs font-bold px-2 py-0.5 rounded-chip max-w-full break-words ${source.badgeClass}`}
+                    className="text-2xs font-bold px-2 py-0.5 rounded-chip border editorial-badge max-w-full break-words"
                   >
                     {source.tag}
                   </span>
@@ -310,7 +351,7 @@ export default function InfoTab({
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label={`Acessar site ${source.name}`}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-pill bg-surface border border-line-strong border-b-[3px] text-xs font-bold text-ink hover:bg-canvas active:translate-y-[1px] active:border-b transition-transform"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-pill border editorial-badge text-xs font-bold hover:underline"
                 >
                   <span>Acessar site</span>
                   <ExternalLink className="w-3 h-3" />
@@ -320,7 +361,7 @@ export default function InfoTab({
                     href={source.secondaryUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-pill bg-surface border border-line-strong border-b-[3px] text-xs font-bold text-ink-secondary hover:text-ink hover:bg-canvas active:translate-y-[1px] active:border-b transition-transform"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-pill bg-surface border border-line text-xs font-bold text-ink-secondary hover:text-ink hover:underline"
                   >
                     <span>{source.secondaryLabel}</span>
                     <ExternalLink className="w-3 h-3" />
@@ -330,9 +371,14 @@ export default function InfoTab({
             </Panel>
           ))}
         </div>
+        <p className="text-xs text-ink-secondary">
+          As capturas Global dos Sparks de Trackblazer, Our Grand Concert e Grandmasters foram fornecidas para o guia.{' '}
+          <a href="https://github.com/Kaneek0/carotlabs/blob/main/CREDITS.md" target="_blank" rel="noreferrer"
+            className="font-bold underline editorial-accent">Créditos completos do projeto</a>.
+        </p>
       </Panel>
 
-      <Panel as="section" accent="none" className="p-3 sm:p-5 space-y-4">
+      <Panel as="section" accent="theme" className="p-3 sm:p-5 space-y-4">
         <div className="space-y-1">
           <h3 className="text-base font-display font-extrabold text-ink">
             Como Usar Cada Aba do Assistente
@@ -354,7 +400,7 @@ export default function InfoTab({
                 <div className="space-y-2">
                   <div className="flex items-center gap-2.5">
                     <span
-                      className={`w-8 h-8 rounded-control border flex items-center justify-center shrink-0 ${mod.accent}`}
+                      className="w-8 h-8 rounded-control border editorial-badge flex items-center justify-center shrink-0"
                     >
                       <Icon className="w-4 h-4" />
                     </span>
@@ -381,37 +427,9 @@ export default function InfoTab({
         </div>
       </Panel>
 
-      <Panel as="section" className="p-3.5 sm:p-5 space-y-2.5" id="creditos-imagens">
-        <h3 className="text-sm sm:text-base font-display font-extrabold text-ink">Créditos das imagens</h3>
-        <p className="text-xs text-ink-secondary">Capturas, retratos, logos e ícones do jogo © Cygames, Inc.</p>
-        <ul className="grid gap-2 sm:grid-cols-2 text-xs text-ink-secondary">
-          {[
-            ['Uma Musume Hub', 'https://mihonostudios.com/pt-br/scenarios', 'Mecânicas, deusas, fragmentos, corridas e Sparks dos cenários.'],
-            ['ResetEra', 'https://www.resetera.com/threads/umamusume-pretty-derby-ot-horse-girls-neighing-their-way-around-the-world.1227732/page-85', 'Captura Global do Spark URA Finale.'],
-            ['r/UmamusumeGame', 'https://www.reddit.com/r/UmamusumeGame/comments/1ur7dz2/arguably_my_best_parent_uma/', 'Captura Global do Spark Unity Cup.'],
-            ['Uma Musume Hub · Pro Shop', 'https://mihonostudios.com/database/items/trackblazer', 'Ícones dos itens do Trackblazer.'],
-            ['Uma Musume Hub · Grand Concert', 'https://mihonostudios.com/pt-br/scenarios/grand-concert', 'Capas das músicas de Lessons.'],
-            ['GameTora', 'https://gametora.com/umamusume/scenarios', 'Telas das carreiras e referências visuais dos guias.'],
-            ['uma.guide', 'https://uma.guide/guides/unity-cup-career-guide', 'Capturas Global, incluindo Unity Cup e Grand Concert.'],
-            ['GameDaily', 'https://gamedaily.com/games/umamusume-pretty-derby-unveils-the-unity-cup-a-better-scenario-to-succeed-ura-finale', 'Quadros de apresentações oficiais de cenários.'],
-            ['LDPlayer', 'https://www.ldplayer.net/blog/umamusume-pretty-derby-trackblazer-scenario-guide.html', 'Captura Global do Pro Shop de Trackblazer.'],
-            ['Umalator Global', 'https://github.com/alpha123/uma-tools/tree/b6d960efaf4119f968c3bd0ebd987bb5654f6c3c/icons/skill', 'Ícones das skills usados no simulador, no comparador e nos guias.'],
-            ['Umamusume Wiki', 'https://umamusu.wiki/', 'Ícones de atributos e carimbos do jogo.'],
-          ].map(([label, url, note]) => (
-            <li key={label} className="rounded-control border border-line bg-surface p-2.5">
-              <a href={url} target="_blank" rel="noreferrer" className="font-bold underline editorial-accent">{label}</a>
-              <p className="mt-0.5">{note}</p>
-            </li>
-          ))}
-        </ul>
-        <p className="text-xs text-ink-secondary">Capturas Global dos Sparks TS Climax Scenario, Our Grand Concert e Grandmasters fornecidas para o guia.</p>
-        <a href="https://github.com/Kaneek0/carotlabs/blob/main/CREDITS.md" target="_blank" rel="noreferrer"
-          className="text-xs underline editorial-accent">Créditos completos do projeto</a>
-      </Panel>
-
-      <Panel as="section" accent="gold" className="p-3.5 sm:p-5 space-y-2.5">
+      <Panel as="section" accent="theme" className="p-3.5 sm:p-5 space-y-2.5">
         <div className="flex items-center gap-2">
-          <span className="w-7 h-7 rounded-control bg-gold-bg border border-gold-solid/50 flex items-center justify-center text-gold-text shrink-0">
+          <span className="w-7 h-7 rounded-control border editorial-badge flex items-center justify-center shrink-0">
             <ShieldAlert className="w-4 h-4" />
           </span>
           <h3 className="text-sm sm:text-base font-display font-extrabold text-ink">
@@ -422,7 +440,7 @@ export default function InfoTab({
           <p>
             <strong className="text-ink">Umamusume: Pretty Derby</strong>, todos os seus
             personagens, nomes, ilustrações, ícones, marcas registradas e demais conteúdos originais
-            são propriedade exclusiva da <strong className="text-gold-text">Cygames, Inc.</strong>
+            são propriedade exclusiva da <strong className="editorial-accent">Cygames, Inc.</strong>
           </p>
           <p>
             O <strong className="text-ink">CarotLabs</strong> é um{' '}
