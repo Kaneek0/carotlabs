@@ -54,7 +54,7 @@ const GUIDE_CARDS = [
     footerLeft: 'Duração & Efeitos',
     footerRight: 'Duelo Direto',
     scenarioAccent: 'scenario_grand_live',
-    stickerSrc: './assets/stickers/guide-skills.png?v=2',
+    stickerSrc: './assets/stickers/tm-opera-o.png',
   },
   {
     id: 'tierlist',
@@ -84,7 +84,7 @@ const GUIDE_CARDS = [
     footerLeft: 'Trio & Skills',
     footerRight: 'Ligas',
     scenarioAccent: 'scenario_grandmasters',
-    stickerSrc: './assets/stickers/guide-champions-meeting.png',
+    stickerSrc: './assets/stickers/guide-skills.png?v=2',
   },
   {
     id: 'upgrades',

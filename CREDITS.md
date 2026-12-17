@@ -28,7 +28,7 @@ O **CarotLabs** utiliza dados compilados pela comunidade de *Umamusume: Pretty D
 
 - **Sticker do guia Como Jogar**: carimbo in-game Global de Sakura Bakushin O (“BAKU SHIIIN!!!”), © Cygames, Inc., via [Umamusume Wiki](https://umamusu.wiki/File:100025GL.png). Cópia do PNG original em `public/assets/stickers/guide-how-to-play.png`.
 
-- **Sticker do guia Champions Meeting**: carimbo in-game Global de Symboli Rudolf, © Cygames, Inc., via [Umamusume Wiki](https://umamusu.wiki/File:100014GL.png). PNG original em `public/assets/stickers/guide-champions-meeting.png`.
+- **Sticker de Skills & Comparar Skills**: carimbo in-game de T.M. Opera O, © Cygames, Inc., via [Umamusume Wiki](https://umamusu.wiki/File:100013.png). PNG original em `public/assets/stickers/tm-opera-o.png`.
 
 ## Propriedade Intelectual do Jogo
 
