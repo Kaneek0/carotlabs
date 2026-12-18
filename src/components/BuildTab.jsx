@@ -19,26 +19,26 @@ const EMPTY_SLOTS = {};
 
 const VERDICT_STYLES = {
   excellent: {
-    box: 'bg-turf-bg border-turf editorial-badge',
-    badge: 'bg-turf-solid text-turf-on theme-positive-pill',
+    box: 'build-theme-note',
+    badge: 'rounded-chip border editorial-badge',
     text: 'text-turf editorial-accent',
     label: 'EXCELENTE',
   },
   good: {
-    box: 'bg-sky-bg border-sky',
-    badge: 'bg-sky-solid text-sky-on',
+    box: 'build-theme-note',
+    badge: 'rounded-chip border editorial-badge',
     text: 'text-sky',
     label: 'BOA',
   },
   caution: {
-    box: 'bg-gold-bg border-gold-solid',
-    badge: 'bg-gold-solid text-gold-on',
+    box: 'build-theme-note build-tone-gold',
+    badge: 'rounded-chip border build-tone-chip text-gold-text',
     text: 'text-gold-text',
     label: 'ATENÇÃO',
   },
   bad: {
-    box: 'bg-sakura-bg border-sakura',
-    badge: 'bg-sakura-solid text-sakura-on',
+    box: 'build-theme-note build-tone-pink',
+    badge: 'rounded-chip border build-tone-chip text-sakura',
     text: 'text-sakura',
     label: 'NÃO RECOMENDADA',
   },

@@ -170,7 +170,7 @@ export default function BuildHeroSummary({
             {(portfolio.missing || []).map((role) => (
               <span
                 key={`miss-${role}`}
-                className="px-2 py-0.5 rounded-chip bg-sakura-bg text-sakura border border-sakura font-bold"
+                className="px-2 py-0.5 rounded-chip build-tone-chip text-sakura border font-bold"
               >
                 Falta: {role}
               </span>
@@ -209,7 +209,7 @@ export default function BuildHeroSummary({
           {activeHarmony.warnings.slice(0, 2).map((warn) => (
             <div
               key={warn}
-              className="text-xs text-gold-text bg-gold-bg border border-gold-solid rounded-control px-3 py-2 flex items-center gap-2 font-medium"
+              className="text-xs text-ink build-theme-note build-tone-gold border rounded-control px-3 py-2 flex items-center gap-2 font-medium"
             >
               <AlertCircle className="w-4 h-4 text-gold-text shrink-0" />
               <span>{warn}</span>

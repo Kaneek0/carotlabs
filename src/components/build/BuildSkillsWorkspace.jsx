@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
-import { Award, Zap, Sparkles } from 'lucide-react';
+import { Award, Zap } from 'lucide-react';
 import { Panel, formatSkillRoleLabel } from '../ui';
+import GameSkillIcon from '../visuals/GameSkillIcon';
+import { findSkillIconId } from '../../engine/skills/skillIconCatalog';
 
 export default function BuildSkillsWorkspace({
   activeHarmony,
@@ -27,7 +29,7 @@ export default function BuildSkillsWorkspace({
       <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-sm font-extrabold text-ink">
-            <Zap className="w-4 h-4 text-gold-text" />
+            <Zap className="w-4 h-4 editorial-icon" />
             <span>{goalMode === 'team_trials' ? 'Prioridade de skills para Team Trials' : 'Prioridade de compra na Carreira'}</span>
           </div>
           <div className="flex flex-wrap gap-1">
@@ -36,11 +38,7 @@ export default function BuildSkillsWorkspace({
                 key={role}
                 type="button"
                 aria-pressed={skillRoleFilter === role} onClick={() => setSkillRoleFilter(role)}
-                className={`px-2.5 py-1 rounded-control text-2xs font-bold border transition-colors ${
-                  skillRoleFilter === role
-                    ? 'bg-turf-solid text-turf-on border-turf'
-                    : 'bg-subsurface text-ink-secondary border-line hover:border-line-strong'
-                }`}
+                className="theme-choice px-2.5 py-1 rounded-control text-2xs font-bold border border-line bg-subsurface text-ink-secondary transition-colors"
               >
                 {role === 'ALL' ? 'All' : formatSkillRoleLabel(role)}
               </button>
@@ -52,8 +50,7 @@ export default function BuildSkillsWorkspace({
           {modes.map((mode) => (
             <button key={mode.id} type="button" aria-pressed={view === mode.id}
               onClick={() => { setView(mode.id); setSkillRoleFilter('ALL'); }}
-              className={`min-h-[40px] rounded-control border px-2.5 text-xs font-bold ${view === mode.id
-                ? 'bg-turf-bg border-turf text-turf' : 'bg-subsurface border-line text-ink-secondary'}`}>
+              className="theme-choice min-h-[40px] rounded-control border border-line bg-subsurface px-2.5 text-xs font-bold text-ink-secondary">
               {mode.label}
             </button>
           ))}
@@ -76,32 +73,21 @@ export default function BuildSkillsWorkspace({
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
             {filteredSkills.map((sk) => {
-              const rankBadge =
-                sk.priorityRank === 'S'
-                  ? 'bg-gold-solid text-gold-on rounded-chip'
-                  : sk.priorityRank === 'A'
-                    ? 'bg-turf-solid text-turf-on rounded-chip'
-                    : 'bg-subsurface border border-line text-ink-secondary rounded-chip';
-
-              const plateClass =
-                sk.sourceType === 'unique'
-                  ? 'uma-skill-unique'
-                  : sk.hasEvolution
-                    ? 'uma-skill-evolved'
-                    : sk.isGold
-                      ? 'uma-skill-gold'
-                      : 'uma-skill-normal';
+              const tone = sk.sourceType === 'unique' ? 'unique'
+                : sk.hasEvolution ? 'evolved' : sk.isGold ? 'gold' : 'normal';
 
               return (
-                <div key={sk.skillName} className={`p-3 space-y-1.5 ${plateClass}`}>
+                <div key={sk.skillName} data-skill-tone={tone} className="build-skill-card min-w-0 rounded-control p-3 space-y-1.5">
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
                       <span
-                        className={`text-2xs font-black px-1.5 py-0.5 shrink-0 ${rankBadge}`}
+                        data-priority={sk.priorityRank}
+                        className="build-skill-rank rounded-chip border text-2xs font-black px-1.5 py-0.5 shrink-0"
                       >
                         {sk.priorityRank}
                       </span>
-                      <span className="text-xs font-extrabold truncate" title={sk.skillName}>
+                      <GameSkillIcon iconId={findSkillIconId(sk.skillName)} className="size-6" />
+                      <span className="build-skill-name text-xs font-extrabold truncate" title={sk.skillName}>
                         {sk.skillName}
                       </span>
                     </div>
@@ -112,7 +98,7 @@ export default function BuildSkillsWorkspace({
 
                   {sk.evolvedSkill && (
                     <div className="text-2xs font-extrabold uma-skill-evo-label flex items-center gap-1">
-                      <Sparkles className="w-3 h-3 shrink-0" />
+                      <GameSkillIcon iconId={findSkillIconId(sk.evolvedSkill.name)} className="size-4" />
                       <span className="truncate">Evolved: {sk.evolvedSkill.name}</span>
                     </div>
                   )}
@@ -128,11 +114,11 @@ export default function BuildSkillsWorkspace({
                   <div className="text-2xs opacity-85 leading-snug">{sk.reason}</div>
 
                   <div className="flex items-center justify-between gap-2 text-2xs pt-0.5">
-                    <span className="uma-skill-source font-bold truncate">
+                    <span className="editorial-accent font-bold truncate">
                       Fonte: {sk.sourceLabel}
                     </span>
                     {sk.sourceType === 'awakening' && !sk.unlocked && (
-                      <span className="uma-skill-req font-black shrink-0">
+                      <span className="editorial-badge rounded-chip border px-1.5 py-0.5 font-black shrink-0">
                         Requer Lv{sk.potentialRequired}
                       </span>
                     )}
@@ -166,14 +152,16 @@ export default function BuildSkillsWorkspace({
               {activeHarmony.compatibleGolds.map((g) => (
                 <div
                   key={`${g.sourceType}-${g.skillName}`}
-                  className={`px-3 py-2 rounded-control flex items-center justify-between gap-2 text-xs ${
-                    g.isEvolved ? 'uma-skill-evolved' : 'uma-skill-gold'
-                  }`}
+                  data-skill-tone={g.isEvolved ? 'evolved' : 'gold'}
+                  className="build-skill-card min-w-0 rounded-control px-3 py-2 flex items-center justify-between gap-2 text-xs"
                 >
-                  <div className="min-w-0">
-                    <div className="font-extrabold truncate">{g.skillName}</div>
-                    <div className="text-2xs opacity-85 break-words">
-                      {g.sourceLabel} · {formatSkillRoleLabel(g.role)}
+                  <div className="flex min-w-0 items-center gap-2">
+                    <GameSkillIcon iconId={findSkillIconId(g.skillName)} className="size-6" />
+                    <div className="min-w-0">
+                      <div className="build-skill-name font-extrabold truncate" title={g.skillName}>{g.skillName}</div>
+                      <div className="text-2xs opacity-85 break-words">
+                        {g.sourceLabel} · {formatSkillRoleLabel(g.role)}
+                      </div>
                     </div>
                   </div>
                   <span className="text-2xs font-black shrink-0">

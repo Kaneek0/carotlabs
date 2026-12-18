@@ -18,7 +18,7 @@ export default function BuildUmaWorkspace({
       {/* COMPARATIVO DOS 4 ESTILOS */}
       <div className="space-y-2.5">
         <div className="flex items-center gap-2 text-sm font-extrabold text-ink">
-          <ShieldCheck className="w-4 h-4 text-turf" />
+          <ShieldCheck className="w-4 h-4 editorial-icon" />
           <span>
             Comparativo por Estratégia ({buildParams.surface} · {buildParams.distance})
           </span>
@@ -34,6 +34,7 @@ export default function BuildUmaWorkspace({
               <button
                 key={rep.id}
                 type="button"
+                aria-pressed={isSelected}
                 onClick={() => {
                   setBuildParams((prev) => ({ ...prev, style: rep.id }));
                   setSelectedDeckIndex(0);
@@ -41,28 +42,28 @@ export default function BuildUmaWorkspace({
                 }}
                 className={`text-left p-3.5 rounded-control border transition-colors space-y-2 ${
                   isSelected
-                    ? 'bg-turf-bg border-2 border-turf'
+                    ? 'build-theme-note'
                     : 'bg-subsurface border-line hover:border-line-strong'
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <div className="font-extrabold text-sm text-ink flex items-center gap-2">
+                  <div className="font-extrabold text-sm text-ink flex flex-wrap items-center gap-2 min-w-0">
                     <span
                       className={`text-2xs font-black px-1.5 py-0.5 rounded-chip border ${
                         isSelected
-                          ? 'bg-turf-solid border-turf-solid text-turf-on'
+                          ? 'editorial-badge'
                           : 'bg-surface border-line-strong text-ink-secondary'
                       }`}
                     >
                       {rep.label}
                     </span>
                     {isBestStyle && (
-                      <span className="text-2xs font-black text-gold-text">★ Melhor Fit</span>
+                      <span className="text-2xs font-black editorial-accent">★ Melhor Fit</span>
                     )}
                   </div>
                   <div className="flex items-center gap-1.5 shrink-0">
                     <span
-                      className={`text-xs font-black px-2 py-0.5 border ${getAptitudeBadgeStyle(
+                      className={`build-aptitude-badge rounded-chip text-xs font-black px-2 py-0.5 border ${getAptitudeBadgeStyle(
                         rep.styleRank
                       )}`}
                     >
@@ -77,7 +78,7 @@ export default function BuildUmaWorkspace({
                 </div>
                 <div className="text-2xs text-ink-secondary font-medium">
                   {rep.primaryDeck.ratioSummary} · Deck{' '}
-                  <span className="font-extrabold text-turf tabular-nums">
+                  <span className="font-extrabold editorial-accent tabular-nums">
                     {rep.primaryDeck.deckScore} pts
                   </span>{' '}
                   · {rep.analysis.matchingCount}/{rep.analysis.totalSkillsCount} skills da Uma
@@ -97,7 +98,7 @@ export default function BuildUmaWorkspace({
             className="flex items-start gap-2 text-xs text-ink px-3.5 py-2.5 font-medium"
           >
             {r.type === 'ok' ? (
-              <CheckCircle2 className="w-4 h-4 text-turf shrink-0 mt-0.5" />
+              <CheckCircle2 className="w-4 h-4 editorial-icon shrink-0 mt-0.5" />
             ) : r.type === 'warn' ? (
               <AlertCircle className="w-4 h-4 text-gold-text shrink-0 mt-0.5" />
             ) : (
@@ -117,7 +118,7 @@ export default function BuildUmaWorkspace({
                 <div className="text-sm font-extrabold text-ink">{comp.targetValue}</div>
               </div>
               <span
-                className={`text-base font-black px-2.5 py-1 rounded-chip border ${getAptitudeBadgeStyle(
+                className={`build-aptitude-badge text-base font-black px-2.5 py-1 rounded-chip border ${getAptitudeBadgeStyle(
                   comp.rank
                 )}`}
               >
@@ -125,22 +126,22 @@ export default function BuildUmaWorkspace({
               </span>
             </div>
             <div className="text-2xs text-ink-secondary leading-snug">{comp.impact}</div>
-            <div className="text-2xs font-bold text-stat-group-text pt-1.5 border-t border-line">
+            <div className="text-2xs font-bold editorial-accent pt-1.5 border-t border-line">
               Herança: {comp.sparksNeeded}
             </div>
           </Panel>
         ))}
       </div>
 
-      <div className="uma-skill-unique rounded-card p-4 space-y-1.5">
+      <div data-skill-tone="unique" className="build-skill-card rounded-card p-4 space-y-1.5">
         <div className="flex items-center justify-between gap-2 text-2xs font-extrabold">
-          <span className="text-sakura uppercase tracking-wider">
+          <span className="editorial-accent uppercase tracking-wider">
             Unique Skill
           </span>
-          <span className="text-sakura">Sempre Ativa</span>
+          <span className="editorial-accent">Sempre Ativa</span>
         </div>
-        <div className="text-lg font-black text-sakura flex items-center gap-2">
-          <Star className="w-5 h-5 text-gold-solid fill-gold-solid shrink-0" />
+        <div className="text-lg font-black build-skill-name flex items-center gap-2">
+          <Star className="w-5 h-5 editorial-icon fill-current shrink-0" aria-hidden="true" />
           <span>{activeAnalysis.uniqueSkill.name}</span>
         </div>
         <p className="text-xs text-ink font-medium">{activeAnalysis.uniqueSkill.note}</p>
@@ -151,36 +152,23 @@ export default function BuildUmaWorkspace({
         defaultOpen={false}
         title="Skills de Awakening Potential (Lv2 ~ Lv5)"
         summary={`${activeAnalysis.awakeningSkills.length} skills`}
-        accentClass="text-stat-group-text"
+        accentClass="editorial-accent"
       >
         <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
           {activeAnalysis.awakeningSkills.map((sk) => (
             <div
               key={`${sk.potentialLevel}-${sk.skillName}`}
-              className={`p-3 rounded-control space-y-1.5 ${
-                sk.hasEvolution
-                  ? 'uma-skill-evolved'
-                  : sk.isGold
-                    ? 'uma-skill-gold'
-                    : 'uma-skill-normal'
-              } ${!sk.unlocked ? 'opacity-70' : ''}`}
+              data-skill-tone={sk.hasEvolution ? 'evolved' : sk.isGold ? 'gold' : 'normal'}
+              className="build-skill-card rounded-control p-3 space-y-1.5"
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
                   <span
-                    className={`text-2xs font-black px-1.5 py-0.5 rounded-chip shrink-0 ${
-                      sk.unlocked
-                        ? sk.hasEvolution
-                          ? 'bg-sakura-solid text-sakura-on'
-                          : sk.isGold
-                            ? 'bg-gold-solid text-gold-on'
-                            : 'bg-sky-solid text-sky-on'
-                        : 'bg-subsurface border border-line text-ink-secondary'
-                    }`}
+                    className="text-2xs font-black px-1.5 py-0.5 rounded-chip border shrink-0 editorial-badge"
                   >
                     Lv{sk.potentialLevel}
                   </span>
-                  <span className="text-xs font-extrabold truncate">{sk.skillName}</span>
+                  <span className="text-xs font-extrabold build-skill-name truncate">{sk.skillName}</span>
                 </div>
                 <span className="text-2xs font-bold shrink-0">
                   {sk.matchesRace ? 'Boa p/ corrida' : 'Outra corrida'}
@@ -207,8 +195,8 @@ export default function BuildUmaWorkspace({
                 <span
                   className={
                     sk.unlocked
-                      ? 'bg-turf-bg border-turf text-turf rounded-chip px-1.5 py-0.5 border font-extrabold'
-                      : 'uma-skill-req font-extrabold'
+                      ? 'editorial-badge rounded-chip px-1.5 py-0.5 border font-extrabold'
+                      : 'build-tone-chip text-gold-text rounded-chip px-1.5 py-0.5 border font-extrabold'
                   }
                 >
                   {sk.unlocked
@@ -226,7 +214,7 @@ export default function BuildUmaWorkspace({
         defaultOpen={false}
         title="Skills Nativas (Innate)"
         summary={`${activeAnalysis.innateSkills.length} skills`}
-        accentClass="text-turf"
+        accentClass="editorial-accent"
       >
         <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
           {activeAnalysis.innateSkills.map((sk) => (
@@ -235,7 +223,7 @@ export default function BuildUmaWorkspace({
                 <span className="text-xs font-extrabold text-ink truncate">{sk.skillName}</span>
                 <span
                   className={`text-2xs font-black shrink-0 ${
-                    sk.matchesRace ? 'text-turf' : 'text-ink-muted'
+                    sk.matchesRace ? 'editorial-accent' : 'text-ink-muted'
                   }`}
                 >
                   {sk.matchesRace ? 'Útil' : 'Situacional'}

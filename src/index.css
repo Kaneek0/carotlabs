@@ -1110,6 +1110,80 @@ input:is([type="checkbox"], [type="radio"], [type="range"]) {
   color: var(--theme-accent-on);
 }
 
+/* Simulator skill recommendations use the palette; rarity only tints accents. */
+.build-skill-card {
+  --build-skill-ink: var(--ink);
+  --build-skill-edge: var(--theme-accent);
+  color: var(--ink);
+  background-color: color-mix(in srgb, var(--subsurface) 96%, var(--theme-accent));
+  border: 1px solid var(--line);
+  border-inline-start: 2px solid color-mix(in srgb, var(--line) 73%, var(--build-skill-edge));
+}
+.build-skill-card[data-skill-tone="gold"] { --build-skill-ink: var(--gold-text); --build-skill-edge: var(--gold-text); }
+.build-skill-card[data-skill-tone="evolved"] { --build-skill-ink: var(--sakura); --build-skill-edge: var(--sakura); }
+.build-skill-card[data-skill-tone="unique"] { --build-skill-ink: var(--theme-accent); }
+.build-skill-name { color: var(--build-skill-ink); }
+.build-skill-rank {
+  color: var(--ink-secondary);
+  background-color: var(--surface);
+  border-color: var(--line);
+}
+.build-skill-rank:is([data-priority="S"], [data-priority="A"]) {
+  color: var(--theme-accent);
+  background-color: var(--theme-accent-bg);
+  border-color: color-mix(in srgb, var(--line) 78%, var(--theme-accent));
+}
+.build-skill-rank[data-priority="S"] { border-color: color-mix(in srgb, var(--line) 58%, var(--theme-accent)); }
+
+/* Simulator status panels retain semantic ink without saturated surfaces. */
+.build-theme-note {
+  --build-note-ink: var(--theme-accent);
+  background-color: color-mix(in srgb, var(--subsurface) 94%, var(--build-note-ink));
+  border-color: color-mix(in srgb, var(--line) 80%, var(--build-note-ink));
+}
+.build-theme-note.build-tone-gold { --build-note-ink: var(--gold-text); }
+.build-theme-note.build-tone-pink { --build-note-ink: var(--sakura); }
+.build-theme-note.build-tone-blue { --build-note-ink: var(--sky); }
+button.build-choice[role="radio"][aria-checked="true"],
+button.build-choice[role="radio"][aria-checked="false"]:enabled:hover {
+  border-color: color-mix(in srgb, var(--line) 52%, var(--theme-accent));
+}
+.build-choice:focus-visible {
+  outline-width: 1px;
+  outline-offset: 1px;
+}
+.build-aptitude-badge {
+  background-color: color-mix(in srgb, var(--surface) 94%, currentColor);
+  border-color: color-mix(in srgb, var(--line) 78%, currentColor);
+}
+.build-tone-chip {
+  background-color: color-mix(in srgb, var(--surface) 91%, currentColor);
+  border-color: color-mix(in srgb, var(--line) 77%, currentColor);
+}
+.build-theme-outline {
+  border-color: color-mix(in srgb, var(--line) 54%, var(--theme-accent));
+}
+.build-accent-hover:is(:hover, :focus-visible) { border-color: var(--theme-accent); }
+
+/* The links in Parents use the same palette as the rest of the build. */
+.build-parent-link {
+  color: var(--theme-accent);
+  background-color: var(--surface);
+  border-color: color-mix(in srgb, var(--line) 76%, var(--theme-accent));
+}
+.build-parent-link:is(:hover, :focus-visible) {
+  background-color: var(--theme-accent-bg);
+  border-color: var(--theme-accent);
+}
+.build-parent-link.build-parent-primary {
+  color: var(--theme-accent-on);
+  background-color: var(--theme-accent);
+  border-color: var(--theme-accent);
+}
+.build-parent-link.build-parent-primary:is(:hover, :focus-visible) {
+  background-color: color-mix(in srgb, var(--theme-accent) 92%, var(--ink));
+}
+
 /* Team Trials: keep identification colors in the content, not across full cards. */
 .theme-arena-positive,
 .theme-arena-selected,
@@ -1164,7 +1238,8 @@ button[data-theme-selected="true"] {
 
 
 /* Card comparison keeps category colors in the text, with theme-neutral edges. */
-.theme-card-info {
+.theme-card-info,
+.support-card-stat-pills > span {
   background-color: color-mix(in srgb, var(--subsurface) 95%, currentColor);
   border-color: color-mix(in srgb, var(--line) 92%, var(--theme-accent));
 }

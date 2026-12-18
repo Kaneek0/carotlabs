@@ -13,6 +13,8 @@ describe('bônus de atributos das cartas', () => {
     const statBonus = { Speed: 1, Stamina: 2, Power: 3, Guts: 4, Wisdom: 5, Unknown: 6, Wit: 0 };
     try {
       act(() => root.render(<SupportCardStatsStrip variant={variant} stats={{ statBonus }} />));
+      const themedPills = container.querySelector('.support-card-stat-pills');
+      expect(Boolean(themedPills)).toBe(variant !== 'inline');
       const spans = Array.from(container.querySelectorAll('span'));
       for (const [text, key] of [
         ['+1 Speed', 'speed'],

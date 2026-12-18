@@ -75,7 +75,7 @@ export default function BuildConfigSidebar({
           repoInstance={repo}
         />
         {!targetOwned && targetMaster && (
-          <div className="text-xs text-gold-text bg-gold-bg border border-gold-solid rounded-control px-3 py-2 font-medium">
+          <div className="text-xs text-ink build-theme-note build-tone-gold border rounded-control px-3 py-2 font-medium">
             Simulação de catálogo ({effectiveInstance.starUnlock}★ · Awakening Lv{' '}
             {effectiveInstance.potentialLevel}).
           </div>

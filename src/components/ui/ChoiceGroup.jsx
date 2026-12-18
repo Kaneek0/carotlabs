@@ -69,11 +69,7 @@ export function ChoiceGroup({
               tabIndex={isFocusable ? 0 : -1}
               onClick={() => onChange && onChange(opt.value)}
               onKeyDown={(e) => handleKeyDown(e, idx)}
-              className={`min-h-[40px] py-2 px-2.5 rounded-control border text-xs font-bold flex items-center justify-between gap-1.5 transition-colors cursor-pointer ${
-                isSelected
-                  ? 'bg-[var(--theme-accent-bg)] border-[var(--theme-accent)] text-[var(--theme-accent)]'
-                  : 'bg-subsurface border-line text-ink-secondary hover:border-line-strong'
-              }`}
+              className="build-choice min-h-[40px] py-2 px-2.5 rounded-control border border-line bg-subsurface text-ink-secondary text-xs font-bold flex items-center justify-between gap-1.5 transition-colors cursor-pointer"
             >
               <span className="flex items-center gap-1.5 min-w-0">
                 {isSelected && (
@@ -86,9 +82,7 @@ export function ChoiceGroup({
                   <>
                     <span
                       aria-hidden="true"
-                      className={`text-xs leading-none ${
-                        isSelected ? 'text-[var(--theme-accent)]' : 'text-gold-text'
-                      }`}
+                      className="text-xs leading-none editorial-accent"
                     >
                       ★
                     </span>
@@ -97,7 +91,7 @@ export function ChoiceGroup({
                 )}
                 {opt.grade !== undefined && (
                   <span
-                    className={`font-mono text-2xs font-extrabold px-1.5 py-0.5 rounded-chip border leading-none ${badgeClass}`}
+                    className={`build-aptitude-badge font-mono text-2xs font-extrabold px-1.5 py-0.5 rounded-chip border leading-none ${badgeClass}`}
                   >
                     {gradeLetter}
                   </span>

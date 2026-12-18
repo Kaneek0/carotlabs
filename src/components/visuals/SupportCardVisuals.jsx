@@ -198,7 +198,7 @@ export function SupportCardStatsStrip({
           failProt > 0 ||
           witRec > 0 ||
           powerScore !== null) && (
-          <div className="theme-stat-pills flex flex-wrap items-center gap-1 text-2xs font-bold tabular-nums">
+          <div className="support-card-stat-pills theme-stat-pills flex flex-wrap items-center gap-1 text-2xs font-bold tabular-nums">
             {powerScore !== null && (
               <span className="px-1.5 py-0.5 rounded-chip bg-gold-bg text-gold-text border border-gold-solid font-black support-power-score">
                 Poder {powerScore} pts
@@ -260,7 +260,7 @@ export function SupportCardStatsStrip({
   }
 
   return (
-    <div className={`flex flex-wrap items-center gap-1 text-2xs font-bold tabular-nums ${className}`}>
+    <div className={`support-card-stat-pills flex flex-wrap items-center gap-1 text-2xs font-bold tabular-nums ${className}`}>
       <span
         className={`px-1.5 py-0.5 rounded-chip border ${
           friend > 0

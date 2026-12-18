@@ -7,6 +7,8 @@ import {
   getWhiteSparkStars,
 } from '../engine/UmaMoeParentHelper';
 
+const parentLink = 'build-parent-link inline-flex items-center justify-center gap-1.5 min-h-9 rounded-control border px-3 py-1.5 text-xs font-bold transition-colors';
+
 export default function UmaMoeParentsPanel({
   parentRec,
   targetMaster,
@@ -30,10 +32,10 @@ export default function UmaMoeParentsPanel({
 
   const affinityToneClass =
     pairAffinity?.tier?.tone === 'emerald'
-      ? 'bg-stat-wit-bg text-stat-wit-text border-turf-solid/40'
+      ? 'text-stat-wit-text'
       : pairAffinity?.tier?.tone === 'sky'
-        ? 'bg-stat-speed-bg text-stat-speed-text border-sky-solid/40'
-        : 'bg-stat-power-bg text-stat-power-text border-gold-solid/40';
+        ? 'text-stat-speed-text'
+        : 'text-stat-power-text';
 
   return (
     <div className="space-y-4 pt-4 border-t border-line">
@@ -41,7 +43,7 @@ export default function UmaMoeParentsPanel({
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2.5">
             <h4 className="text-base font-extrabold text-ink flex items-center gap-2">
-              <Layers className="w-4 h-4 text-stat-group-text" />
+              <Layers className="w-4 h-4 editorial-icon" />
               Recomendação de Parents &amp; Linhagem
             </h4>
           </div>
@@ -55,7 +57,7 @@ export default function UmaMoeParentsPanel({
             href={combinedDatabaseUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-pill bg-stat-group-text hover:opacity-95 text-surface text-xs font-bold border-b-[3px] border-line-strong active:translate-y-[1px] transition-transform"
+            className={parentLink + " build-parent-primary"}
           >
             <Search className="w-3.5 h-3.5" />
             <span>Buscar Pais Online</span>
@@ -67,7 +69,7 @@ export default function UmaMoeParentsPanel({
               href={combinedWithRentalUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-pill bg-surface border border-line-strong border-b-[3px] text-xs font-bold text-ink hover:bg-subsurface active:translate-y-[1px] active:border-b transition-transform"
+              className={parentLink}
               title={`Filtrar também pela carta de empréstimo: ${rentalCardName}`}
             >
               <span>+ Carta {rentalCardName.split(' (')[0]}</span>
@@ -79,7 +81,7 @@ export default function UmaMoeParentsPanel({
             href={lineagePlannerUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-pill bg-surface border border-line-strong border-b-[3px] text-xs font-bold text-ink-secondary hover:text-ink hover:bg-subsurface active:translate-y-[1px] active:border-b transition-transform"
+            className={parentLink}
           >
             <span>Lineage Planner</span>
             <ExternalLink className="w-3 h-3" />
@@ -90,7 +92,7 @@ export default function UmaMoeParentsPanel({
       {pairAffinity && parents.length >= 2 && (
         <div className="bg-subsurface border border-line rounded-control px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
           <div className="flex flex-wrap items-center gap-2.5">
-            <span className={`text-2xs font-black px-2.5 py-0.5 rounded-control border ${affinityToneClass}`}>
+            <span className={`text-2xs font-black px-2.5 py-0.5 rounded-control border build-tone-chip ${affinityToneClass}`}>
               {pairAffinity.tier.symbol} {pairAffinity.tier.label}
             </span>
             <span className="text-ink-secondary font-semibold">
@@ -99,9 +101,9 @@ export default function UmaMoeParentsPanel({
             </span>
           </div>
           <div className="text-2xs text-ink-secondary font-medium tabular-nums">
-            Alvo×P1 <strong className="text-turf">+{pairAffinity.targetToP1}</strong> · Alvo×P2{' '}
-            <strong className="text-turf">+{pairAffinity.targetToP2}</strong> · P1×P2{' '}
-            <strong className="text-sky">+{pairAffinity.p1ToP2}</strong>
+            Alvo×P1 <strong className="editorial-accent">+{pairAffinity.targetToP1}</strong> · Alvo×P2{' '}
+            <strong className="editorial-accent">+{pairAffinity.targetToP2}</strong> · P1×P2{' '}
+            <strong className="editorial-accent">+{pairAffinity.p1ToP2}</strong>
           </div>
         </div>
       )}
@@ -110,11 +112,7 @@ export default function UmaMoeParentsPanel({
         {parents.map((par) => (
           <div
             key={`${par.slotLabel}-${par.umaId}`}
-            className={`p-4 rounded-card border space-y-3 transition-colors shadow-paper ${
-              par.owned
-                ? 'bg-turf-bg border-turf-solid/40'
-                : 'bg-stat-group-bg border-stat-group-text/30'
-            }`}
+            className="p-4 rounded-card border space-y-3 transition-colors build-theme-note shadow-paper"
           >
             <div className="flex items-start justify-between gap-2">
               <div className="flex items-center gap-3 min-w-0">
@@ -124,13 +122,13 @@ export default function UmaMoeParentsPanel({
                   starLevel={par.ownedInstance?.starUnlock || par.uma.baseRarity || 3}
                 />
                 <div className="min-w-0">
-                  <div className="text-2xs font-extrabold uppercase tracking-wide text-stat-group-text">
+                  <div className="text-2xs font-extrabold uppercase tracking-wide editorial-accent">
                     {par.slotLabel} · {par.owned ? 'No Inventário' : 'Via Empréstimo'}
                   </div>
                   <div className="text-sm font-extrabold text-ink truncate">
                     {par.uma.name}
                     {par.uma.title ? (
-                      <span className="text-xs text-sakura font-semibold ml-1.5">
+                      <span className="text-xs text-ink-secondary font-semibold ml-1.5">
                         [{par.uma.title}]
                       </span>
                     ) : null}
@@ -142,12 +140,12 @@ export default function UmaMoeParentsPanel({
               </div>
             </div>
 
-            <div className="text-xs text-sky bg-surface border border-sky-solid/40 rounded-control px-3 py-2 font-semibold">
+            <div className="text-xs editorial-accent build-theme-note border rounded-control px-3 py-2 font-semibold">
               Sparks Alvo: {par.sparksToCarry}
             </div>
 
             {par.savedParent && (
-              <div className="text-2xs bg-stat-group-bg border border-stat-group-text/40 text-stat-group-text rounded-control px-3 py-1.5 font-bold flex flex-wrap items-center gap-1.5">
+              <div className="text-2xs editorial-badge border rounded-control px-3 py-1.5 font-bold flex flex-wrap items-center gap-1.5">
                 <span>Seu cadastro ({par.savedParent.source === 'friend' ? 'Empréstimo' : 'Meu Legado'}):</span>
                 <span>
                   {par.savedParent.blueSummaryLabel ||
@@ -171,7 +169,7 @@ export default function UmaMoeParentsPanel({
                 href={par.umaMoeSearchUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-control bg-stat-group-text hover:opacity-95 text-surface text-xs font-bold transition-colors"
+                className={parentLink + " build-parent-primary"}
               >
                 <Search className="w-3.5 h-3.5" />
                 <span>Buscar Parente Online</span>
@@ -181,7 +179,7 @@ export default function UmaMoeParentsPanel({
                 href={par.umaMoeBroadUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-pill bg-surface border border-line-strong border-b-[3px] text-xs font-bold text-ink-secondary hover:text-ink hover:bg-subsurface active:translate-y-[1px] active:border-b transition-transform"
+                className={parentLink}
               >
                 <span>Todos Sparks</span>
                 <ExternalLink className="w-3 h-3" />
@@ -198,7 +196,7 @@ export default function UmaMoeParentsPanel({
           title="Alternativas de Parents"
           subtitle="Para variar ou substituir os pais principais"
           summary={`${alternativeParents.length} opções`}
-          accentClass="text-stat-group-text"
+          accentClass="editorial-accent"
         >
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             {alternativeParents.map((alt) => (
@@ -222,7 +220,7 @@ export default function UmaMoeParentsPanel({
                     href={alt.umaMoeSearchUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="p-1.5 rounded-control bg-stat-group-bg border border-stat-group-text/40 hover:bg-stat-group-bg text-stat-group-text"
+                    className="build-parent-link inline-flex items-center justify-center size-9 rounded-control border transition-colors"
                     title={`Buscar ${alt.umaName} online`}
                   >
                     <ExternalLink className="w-3.5 h-3.5" />
@@ -241,17 +239,13 @@ export default function UmaMoeParentsPanel({
           title="Seus Parentes Cadastrados Compatíveis (Inventário)"
           subtitle="Ranqueados por afinidade de linhagem + compatibilidade de Blue, Pink e White Sparks"
           summary={`${savedParentsMatch.length} compatível${savedParentsMatch.length > 1 ? 'is' : ''}`}
-          accentClass="text-stat-group-text"
+          accentClass="editorial-accent"
         >
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             {savedParentsMatch.map((sp) => (
               <div
                 key={sp.id}
-                className={`p-3 rounded-control border space-y-2 ${
-                  sp.source === 'friend'
-                    ? 'bg-stat-group-bg border-stat-group-text/40'
-                    : 'bg-turf-bg border-turf'
-                }`}
+                className="p-3 rounded-control border space-y-2 build-theme-note"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-2.5 min-w-0">
@@ -265,7 +259,7 @@ export default function UmaMoeParentsPanel({
                           className={`text-2xs px-1.5 py-0.5 rounded-chip font-extrabold shrink-0 ${
                             sp.source === 'friend'
                               ? 'bg-stat-group-bg text-stat-group-text'
-                              : 'bg-turf-bg text-turf'
+                              : 'editorial-badge border'
                           }`}
                         >
                           {sp.source === 'friend' ? 'Empréstimo' : 'Meu Legado'}
@@ -279,7 +273,7 @@ export default function UmaMoeParentsPanel({
                       </div>
                     </div>
                   </div>
-                  <span className="text-2xs font-black px-2 py-0.5 rounded-control bg-surface border border-line text-stat-group-text shrink-0">
+                  <span className="text-2xs font-black px-2 py-0.5 rounded-control bg-surface border border-line editorial-accent shrink-0">
                     Score {sp.matchScore}
                   </span>
                 </div>
@@ -288,7 +282,7 @@ export default function UmaMoeParentsPanel({
                   <span
                     className={`text-2xs px-2 py-0.5 rounded-chip border font-extrabold ${
                       sp.blueMatchType === 'primary'
-                        ? 'bg-sky-bg border-sky-solid text-sky'
+                        ? 'build-tone-chip text-sky'
                         : 'bg-surface border-line text-sky'
                     }`}
                   >
@@ -297,20 +291,20 @@ export default function UmaMoeParentsPanel({
                   <span
                     className={`text-2xs px-2 py-0.5 rounded-chip border font-extrabold ${
                       sp.pinkMatchType !== 'neutral'
-                        ? 'bg-sakura-bg border-sakura-solid text-sakura'
+                        ? 'build-tone-chip text-sakura'
                         : 'bg-surface border-line text-sakura'
                     }`}
                   >
                     {sp.pinkSummaryLabel || `${sp.pinkStars}★ ${sp.pinkAptitude}`}
                   </span>
-                  <span className="text-2xs px-2 py-0.5 rounded-chip border bg-gold-bg border-gold-solid text-gold-text font-bold">
+                  <span className="text-2xs px-2 py-0.5 rounded-chip border build-tone-chip text-gold-text font-bold">
                     {sp.uniqueStars}★ Unique
                   </span>
                 </div>
 
                 {Array.isArray(sp.legacyOrigin) && sp.legacyOrigin.length > 0 && (
                   <div className="bg-surface border border-line rounded-control px-2 py-1.5 space-y-1">
-                    <div className="text-2xs font-black uppercase tracking-wide text-stat-group-text">
+                    <div className="text-2xs font-black uppercase tracking-wide editorial-accent">
                       Legacy Origin (Avós)
                     </div>
                     <div className="flex flex-wrap gap-1.5">
@@ -352,7 +346,7 @@ export default function UmaMoeParentsPanel({
                           title={parts.length > 0 ? parts.join(' + ') : undefined}
                           className={`text-2xs px-1.5 py-0.5 rounded-chip border font-semibold ${
                             matched
-                              ? 'bg-turf-bg border-turf text-turf'
+                              ? 'editorial-badge'
                               : 'bg-surface border-line text-ink-secondary'
                           }`}
                         >
@@ -406,7 +400,7 @@ export default function UmaMoeParentsPanel({
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
         {blueSparkPlan && (
-          <div className="bg-sky-bg border border-sky rounded-control p-3.5 space-y-1.5">
+          <div className="build-theme-note build-tone-blue border rounded-control p-3.5 space-y-1.5">
             <div className="flex items-center justify-between gap-2 text-2xs">
               <span className="font-black uppercase text-sky">
                 Spark Azul (Atributos)
@@ -419,7 +413,7 @@ export default function UmaMoeParentsPanel({
         )}
 
         {pinkSparkPlan && (
-          <div className="bg-sakura-bg border border-sakura rounded-control p-3.5 space-y-1.5">
+          <div className="build-theme-note build-tone-pink border rounded-control p-3.5 space-y-1.5">
             <div className="flex items-center justify-between gap-2 text-2xs">
               <span className="font-black uppercase text-sakura">
                 Spark Rosa (Aptidão)

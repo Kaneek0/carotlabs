@@ -187,8 +187,8 @@ export default function BuildDeckWorkspace({
           title={g.reason}
           className={`rounded-control px-2.5 py-1.5 border text-2xs flex items-center justify-between gap-2 ${
             goldSummary.isGuaranteed
-              ? 'bg-gold-bg border-gold-solid text-gold-text'
-              : 'bg-stat-stamina-bg border-stat-stamina-text/40 text-stat-stamina-text'
+              ? 'build-theme-note build-tone-gold text-gold-text'
+              : 'build-theme-note build-tone-gold text-stat-stamina-text'
           }`}
         >
           <span className="font-extrabold truncate">★ {g.skillName}</span>
@@ -228,7 +228,7 @@ export default function BuildDeckWorkspace({
                   Estrutura Recomendada
                 </span>
                 {activeDeck?.ratioSummary && (
-                  <span className="text-2xs font-mono font-extrabold px-2 py-0.5 rounded-chip bg-turf-bg text-turf border border-turf/40 editorial-badge">
+                  <span className="text-2xs font-mono font-extrabold px-2 py-0.5 rounded-chip border editorial-badge">
                     {activeDeck.ratioSummary}
                   </span>
                 )}
@@ -286,7 +286,7 @@ export default function BuildDeckWorkspace({
             Array.isArray(ratioPresets) &&
             ratioPresets.length > 0 &&
             onSelectRatioPreset && (
-              <div className="tracen-drawer-body rounded-card border border-turf bg-surface p-3 sm:p-4 space-y-3 shadow-paper">
+              <div className="tracen-drawer-body rounded-card border build-theme-outline bg-surface p-3 sm:p-4 space-y-3 shadow-paper">
                 <div className="flex items-start justify-between gap-2.5">
                   <div className="min-w-0 flex-1 space-y-0.5">
                     <h4 className="text-sm font-extrabold text-ink flex items-center gap-1.5">
@@ -304,7 +304,7 @@ export default function BuildDeckWorkspace({
                     onClick={() => setIsRatioPanelOpen(false)}
                     aria-label="Fechar painel de estruturas"
                     title="Fechar painel de estruturas"
-                    className="min-h-[40px] min-w-[40px] rounded-control bg-subsurface border border-line-strong hover:border-turf text-ink-secondary hover:text-ink inline-flex items-center justify-center transition-colors shrink-0"
+                    className="min-h-[40px] min-w-[40px] rounded-control bg-subsurface border border-line-strong build-accent-hover text-ink-secondary hover:text-ink inline-flex items-center justify-center transition-colors shrink-0"
                   >
                     <X className="w-4 h-4" />
                   </button>
@@ -322,7 +322,7 @@ export default function BuildDeckWorkspace({
                         key={preset.id}
                         className={`rounded-card border px-3 py-2 space-y-1.5 transition-colors ${
                           isActive
-                            ? 'border-sky bg-surface'
+                            ? 'build-theme-outline bg-surface'
                             : 'border-line bg-subsurface hover:border-line-strong'
                         }`}
                       >
@@ -350,7 +350,7 @@ export default function BuildDeckWorkspace({
 
                           <div className="shrink-0">
                             {isActive ? (
-                              <span className="px-2.5 py-1 rounded-pill border border-sky bg-sky-bg text-2xs font-extrabold text-sky whitespace-nowrap">
+                              <span className="px-2.5 py-1 rounded-pill border editorial-badge text-2xs font-extrabold whitespace-nowrap">
                                 Atual
                               </span>
                             ) : (
@@ -398,9 +398,9 @@ export default function BuildDeckWorkspace({
       )}
 
       {!isManualMode && hasSlotOverrides && (
-        <div className="text-xs text-sky bg-sky-bg border border-sky rounded-control px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 font-medium">
+        <div className="text-xs text-ink build-theme-note border rounded-control px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 font-medium">
           <span className="flex items-center gap-2">
-            <ArrowLeftRight className="w-3.5 h-3.5 text-sky shrink-0" />
+            <ArrowLeftRight className="w-3.5 h-3.5 editorial-icon shrink-0" />
             <span>
               Deck personalizado ({displayedDeckScore} pts · auditoria e skills atualizadas).
             </span>
@@ -408,7 +408,7 @@ export default function BuildDeckWorkspace({
           <button
             type="button"
             onClick={handleResetAllSlots}
-            className="px-2.5 py-1 rounded-control bg-surface border border-sky text-sky text-2xs font-extrabold flex items-center gap-1 hover:bg-sky-bg"
+            className="px-2.5 py-1 rounded-control bg-surface border border-line editorial-accent build-accent-hover text-2xs font-extrabold flex items-center gap-1"
           >
             <RotateCcw className="w-3 h-3" /> Restaurar deck
           </button>
@@ -416,7 +416,7 @@ export default function BuildDeckWorkspace({
       )}
 
       {!isManualMode && activeDeck && activeDeck.ownedCardsUsed < 5 && (
-        <div className="text-xs text-gold-text bg-gold-bg border border-gold-solid rounded-control px-3.5 py-2.5 flex items-center gap-2 font-medium">
+        <div className="text-xs text-ink build-theme-note build-tone-gold border rounded-control px-3.5 py-2.5 flex items-center gap-2 font-medium">
           <AlertCircle className="w-4 h-4 text-gold-text shrink-0" />
           <span>
             Você possui {activeDeck.ownedCardsUsed} carta(s) elegível(is) para os 5 slots
@@ -492,7 +492,7 @@ export default function BuildDeckWorkspace({
                   </div>
                 </div>
 
-                <div className="rounded-card border border-turf bg-surface p-3 sm:p-4 space-y-3 shadow-paper">
+                <div className="rounded-card border build-theme-outline bg-surface p-3 sm:p-4 space-y-3 shadow-paper">
                   <div className="flex items-start justify-between gap-2.5">
                     <div className="min-w-0 flex-1 space-y-0.5">
                       <h4
@@ -517,7 +517,7 @@ export default function BuildDeckWorkspace({
                       onClick={() => handleCloseSwapPanel(srcIdx)}
                       aria-label="Fechar painel de troca"
                       title="Fechar painel de troca"
-                      className="min-h-[40px] min-w-[40px] rounded-control bg-subsurface border border-line-strong hover:border-turf text-ink-secondary hover:text-ink inline-flex items-center justify-center transition-colors shrink-0"
+                      className="min-h-[40px] min-w-[40px] rounded-control bg-subsurface border border-line-strong build-accent-hover text-ink-secondary hover:text-ink inline-flex items-center justify-center transition-colors shrink-0"
                     >
                       <X className="w-4 h-4" />
                     </button>
@@ -532,7 +532,7 @@ export default function BuildDeckWorkspace({
                           value={swapSearch}
                           onChange={(e) => setSwapSearch(e.target.value)}
                           placeholder="Buscar carta ou Gold Skill..."
-                          className="w-full pl-8 pr-3 py-1.5 rounded-control bg-subsurface border border-line text-xs text-ink placeholder:text-ink-muted focus:border-turf focus:outline-none"
+                          className="w-full pl-8 pr-3 py-1.5 rounded-control bg-subsurface border border-line text-xs text-ink placeholder:text-ink-muted build-accent-hover focus-visible:outline-none"
                         />
                       </div>
                       <div className="flex flex-wrap items-center gap-1">
@@ -636,7 +636,7 @@ export default function BuildDeckWorkspace({
 
                             <div className="w-full min-[360px]:w-auto min-[360px]:shrink-0 flex justify-end border-t border-line pt-2 min-[360px]:border-t-0 min-[360px]:pt-0">
                               {isCurrentInSlot ? (
-                                <span className="px-2.5 py-1 rounded-pill border border-sky bg-sky-bg text-2xs font-extrabold text-sky whitespace-nowrap">
+                                <span className="px-2.5 py-1 rounded-pill border editorial-badge text-2xs font-extrabold whitespace-nowrap">
                                   Atual
                                 </span>
                               ) : isUsedInOtherSlot ? (
@@ -671,7 +671,7 @@ export default function BuildDeckWorkspace({
                   data-testid={`deck-slot-empty-${bayNum}`}
                   className={`relative p-3.5 rounded-card border flex flex-col gap-2.5 justify-between min-h-[168px] transition-colors ${
                     isSwapOpen
-                      ? 'border-2 border-turf bg-surface shadow-paper'
+                      ? 'border-2 build-theme-outline bg-surface shadow-paper'
                       : 'border-dashed border-line-strong bg-subsurface/60'
                   }`}
                 >
@@ -681,7 +681,7 @@ export default function BuildDeckWorkspace({
                         aria-label={`Baia ${bayNum}`}
                         className={`w-7 h-7 rounded-pill border-2 flex items-center justify-center font-mono text-xs font-extrabold leading-none shrink-0 ${
                           item.isRental
-                            ? 'border-sakura/60 bg-sakura-bg/40 text-sakura'
+                            ? 'editorial-badge'
                             : 'border-dashed border-line-strong bg-surface text-ink-muted'
                         }`}
                       >
@@ -694,7 +694,7 @@ export default function BuildDeckWorkspace({
                     <span
                       className={`px-2 py-0.5 rounded-chip font-mono font-extrabold whitespace-nowrap ${
                         item.isRental
-                          ? 'bg-sakura-bg text-sakura'
+                          ? 'editorial-badge border'
                           : 'bg-surface border border-line text-ink-muted'
                       }`}
                     >
@@ -734,7 +734,7 @@ export default function BuildDeckWorkspace({
                         className={`px-3 py-1.5 rounded-pill border text-xs font-extrabold inline-flex items-center gap-1.5 transition-colors ${
                           isSwapOpen
                             ? 'bg-turf-solid text-turf-on border-turf'
-                            : 'bg-surface border-line-strong text-ink hover:border-turf hover:text-turf'
+                            : 'bg-surface border-line-strong text-ink build-accent-hover'
                         }`}
                       >
                         <Plus className="w-3.5 h-3.5" />
@@ -768,11 +768,11 @@ export default function BuildDeckWorkspace({
               <div
                 className={`deck-bay-card relative min-w-0 p-3.5 rounded-card flex flex-col gap-2.5 transition-colors ${
                   isSwapOpen
-                    ? 'bg-surface border border-b-[3px] border-turf ring-1 ring-inset ring-turf shadow-paper'
+                    ? 'bg-surface border border-b-[3px] build-theme-outline shadow-paper'
                     : item.isRental
-                      ? 'bg-surface border border-b-[3px] border-sakura/60 shadow-paper-pressed'
+                      ? 'build-theme-note border border-b-[3px] shadow-paper-pressed'
                       : item.isSwapped
-                        ? 'bg-sky-bg/35 border border-b-[3px] border-sky'
+                        ? 'build-theme-note border border-b-[3px]'
                         : 'bg-subsurface border border-b-[3px] border-line hover:border-line-strong'
                 }`}
               >
@@ -783,9 +783,9 @@ export default function BuildDeckWorkspace({
                       aria-label={`Baia ${bayNum}`}
                       className={`w-6 h-6 rounded-pill border-2 flex items-center justify-center font-mono text-2xs font-extrabold leading-none shrink-0 ${
                         isSwapOpen
-                          ? 'bg-turf-bg text-turf border-turf'
+                          ? 'editorial-badge'
                           : item.isRental
-                            ? 'bg-sakura-solid text-sakura-on border-sakura-solid'
+                            ? 'editorial-badge'
                             : activeScenario?.linkCardId === item.cardId
                               ? 'bg-scn-accent text-scn-accent-on border-scn-accent'
                               : 'bg-surface text-ink border-line-strong'
@@ -801,7 +801,7 @@ export default function BuildDeckWorkspace({
                   {item.isRental ? (
                     <span
                       title={`Carta de Empréstimo · MLB Lv${getSupportCardLevel(cardMaster?.rarity || 'SSR', 4, null).level}`}
-                      className="px-1.5 py-0.5 rounded-chip bg-sakura-bg text-sakura font-mono font-extrabold whitespace-nowrap"
+                      className="px-1.5 py-0.5 rounded-chip editorial-badge border font-mono font-extrabold whitespace-nowrap"
                     >
                       EMPRÉSTIMO
                     </span>
@@ -810,8 +810,8 @@ export default function BuildDeckWorkspace({
                       title="Limit Break e Nível do seu inventário"
                       className={`px-1.5 py-0.5 rounded-chip font-mono font-extrabold whitespace-nowrap ${
                         item.uncapLevel === 4
-                          ? 'bg-gold-bg text-gold-text'
-                          : 'bg-sky-bg text-sky'
+                          ? 'build-tone-chip text-gold-text border'
+                          : 'editorial-badge border'
                       }`}
                     >
                       {(() => {
@@ -900,7 +900,7 @@ export default function BuildDeckWorkspace({
                       <span className="flex items-center gap-1 min-w-0 flex-wrap">
                         {cardMaster?.rarity && <Pennant rarity={cardMaster.rarity} size="xs" />}
                         {item.isRental && (
-                          <span className="px-1.5 py-0.5 rounded-chip bg-gold-bg text-gold-text font-mono font-extrabold whitespace-nowrap">
+                          <span className="px-1.5 py-0.5 rounded-chip build-tone-chip border text-gold-text font-mono font-extrabold whitespace-nowrap">
                             Lv{getSupportCardLevel(cardMaster?.rarity || 'SSR', 4, null).level}
                           </span>
                         )}
@@ -910,7 +910,7 @@ export default function BuildDeckWorkspace({
                           </span>
                         )}
                         {item.isSwapped && (
-                          <span className="px-1.5 py-0.5 rounded-chip bg-sky-bg text-sky font-black whitespace-nowrap">
+                          <span className="px-1.5 py-0.5 rounded-chip editorial-badge border font-black whitespace-nowrap">
                             ALT
                           </span>
                         )}
@@ -1142,7 +1142,7 @@ export default function BuildDeckWorkspace({
               <div
                 className={`grid grid-cols-1 ${cautions.length > 0 ? 'lg:grid-cols-2' : ''} gap-3`}
               >
-                <div className="rounded-control border border-turf/40 bg-turf-bg/50 p-3 space-y-2">
+                <div className="rounded-control border build-theme-note p-3 space-y-2">
                   <div className="text-2xs font-extrabold uppercase tracking-wide text-turf flex items-center gap-1.5">
                     <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                     <span>Por que este deck funciona bem</span>
@@ -1158,7 +1158,7 @@ export default function BuildDeckWorkspace({
                 </div>
 
                 {cautions.length > 0 && (
-                  <div className="rounded-control border border-gold-solid/40 bg-gold-bg/50 p-3 space-y-2">
+                  <div className="rounded-control border build-theme-note build-tone-gold p-3 space-y-2">
                     <div className="text-2xs font-extrabold uppercase tracking-wide text-gold-text flex items-center gap-1.5">
                       <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                       <span>Pontos de atenção</span>
@@ -1252,13 +1252,13 @@ export default function BuildDeckWorkspace({
                 metaComparison?.missingKeySkills?.length > 0) && (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-2xs">
                   {metaComparison.missingRoles?.length > 0 && (
-                    <div className="bg-sakura-bg border border-sakura rounded-control p-2.5 space-y-1">
+                    <div className="build-theme-note build-tone-pink border rounded-control p-2.5 space-y-1">
                       <div className="font-extrabold text-sakura uppercase">Papéis em falta</div>
                       <div className="flex flex-wrap gap-1">
                         {metaComparison.missingRoles.map((r) => (
                           <span
                             key={r}
-                            className="px-2 py-0.5 rounded-chip bg-surface border border-sakura text-sakura font-bold"
+                            className="px-2 py-0.5 rounded-chip build-tone-chip border text-sakura font-bold"
                           >
                             {r}
                           </span>
@@ -1267,7 +1267,7 @@ export default function BuildDeckWorkspace({
                     </div>
                   )}
                   {metaComparison.missingKeySkills?.length > 0 && (
-                    <div className="bg-gold-bg border border-gold-solid rounded-control p-2.5 space-y-1">
+                    <div className="build-theme-note build-tone-gold border rounded-control p-2.5 space-y-1">
                       <div className="font-extrabold text-gold-text uppercase">
                         Skills de referência ausentes
                       </div>
@@ -1275,7 +1275,7 @@ export default function BuildDeckWorkspace({
                         {metaComparison.missingKeySkills.slice(0, 6).map((sk) => (
                           <span
                             key={sk.skillName}
-                            className="px-2 py-0.5 rounded-chip bg-surface border border-gold-solid text-gold-text font-bold"
+                            className="px-2 py-0.5 rounded-chip build-tone-chip border text-gold-text font-bold"
                           >
                             {sk.skillName}
                           </span>
