@@ -1,4 +1,5 @@
 import data from '../data/umalatorGlobalRace.json';
+import freeData from '../data/umalatorFreeCourses.json';
 import { raceSkillEffect } from './raceSkillPresentation';
 
 export const RACE_STATS = [['speed','Speed'],['stamina','Stamina'],['power','Power'],['guts','Guts'],['wisdom','Wit']];
@@ -26,7 +27,15 @@ export function getUmalatorMap(courseId) {
 }
 const letter = (value) => typeof value === 'string' && /^[SABCDEFG]$/.test(value) ? value : 'G';
 
+const allCmCourses = new Map(Object.values(data.courses).flat().map((item) => [item.id, item.course]));
+export const FREE_RACE_LAYOUTS = freeData.layouts.map((entry) => ({
+  ...entry,
+  course: entry.course ?? allCmCourses.get(entry.id),
+}));
+const allFreeCourses = new Map(FREE_RACE_LAYOUTS.map((entry) => [entry.id, entry]));
+
 export function findUmalatorCourse(edition) {
+  if (edition.courseId != null) return allFreeCourses.get(String(edition.courseId)) ?? null;
   const key = [edition.track, edition.meters, edition.surface].join('|');
   const entries = (data.courses[key] ?? []).filter(({ course }) => !edition.turn || course.turn === TURN[edition.turn]);
   return entries.length === 1 ? entries[0] : null;

@@ -14,11 +14,10 @@ import {
   analyzeUmaForRace,
   analyzeCardBestSkills,
   compareMetaSkills,
-  compareTwoSkills,
 } from '../engine/SkillRecommender';
 import { useRepository } from '../hooks/useRepository';
 import { cmBuildContext } from '../data/championsMeetingEditions';
-import { createRaceLabSetup } from '../engine/raceLabSetup';
+import { createRaceLabSetup, createFreeRaceLabSetup } from '../engine/raceLabSetup';
 import { useTheme } from '../hooks/useTheme';
 import ThemePicker from './ThemePicker';
 import { useArenaOverrides } from '../hooks/useArenaOverrides';
@@ -94,7 +93,7 @@ function resolveBestFitTarget(repo, umaId, ownedUmas = []) {
   return fit?.verdict?.bestFit || fallback;
 }
 
-function createInitialUiState({ repo, ownedUmas, defaultUmaId, defaultCard1, defaultCard2 }) {
+function createInitialUiState({ repo, ownedUmas, defaultUmaId, defaultCard1 }) {
   const initialUmaId = defaultUmaId || 'uma_100201';
   const requestedTab = new URLSearchParams(window.location.search).get('tab');
   const bestFit = resolveBestFitTarget(repo, initialUmaId, ownedUmas);
@@ -120,7 +119,6 @@ function createInitialUiState({ repo, ownedUmas, defaultUmaId, defaultCard1, def
     },
     compare: {
       card1: defaultCard1 || 'card_30028',
-      card2: defaultCard2 || 'card_20013',
       mode: 'how_to_play',
       upgradeFocus: { distance: 'ALL', style: 'ALL' },
       distance: 'ALL',
@@ -129,7 +127,6 @@ function createInitialUiState({ repo, ownedUmas, defaultUmaId, defaultCard1, def
       metaRoleFilter: 'ALL',
       metaSkillSearch: '',
       skillA: 'Professor of Curvature',
-      skillB: 'Tail Held High',
     },
     arena: {
       scenarioId: 'scenario_grandmasters',
@@ -233,7 +230,6 @@ export default function AppUI() {
       ownedUmas: inventory.ownedUmas,
       defaultUmaId: inventory.ownedUmas[0]?.umaId,
       defaultCard1: inventory.ownedCards[0]?.cardId,
-      defaultCard2: inventory.ownedCards[2]?.cardId,
     },
     createInitialUiState
   );
@@ -659,7 +655,6 @@ export default function AppUI() {
             analyzeUmaForRace={analyzeUmaForRace}
             analyzeCardBestSkills={analyzeCardBestSkills}
             compareMetaSkills={compareMetaSkills}
-            compareTwoSkills={compareTwoSkills}
             ownedUmas={inventory.ownedUmas}
             ownedCards={inventory.ownedCards}
             ownedParents={inventory.ownedParents}
@@ -667,8 +662,6 @@ export default function AppUI() {
             allMasterCards={allMasterCards}
             compareCard1={ui.compare.card1}
             setCompareCard1={setCompareField('card1')}
-            compareCard2={ui.compare.card2}
-            setCompareCard2={setCompareField('card2')}
             compareMode={ui.compare.mode}
             setCompareMode={setCompareField('mode')}
             compareDistance={ui.compare.distance}
@@ -683,8 +676,6 @@ export default function AppUI() {
             setMetaSkillSearch={setCompareField('metaSkillSearch')}
             compareSkillA={ui.compare.skillA}
             setCompareSkillA={setCompareField('skillA')}
-            compareSkillB={ui.compare.skillB}
-            setCompareSkillB={setCompareField('skillB')}
             upgradeGuide={upgradeGuide}
             upgradeFocus={ui.compare.upgradeFocus}
             setUpgradeFocus={setCompareField('upgradeFocus')}
@@ -716,6 +707,10 @@ export default function AppUI() {
             onChangeRaceEdition={(editionNumber) => dispatchUi({
               type: 'SET_ROOT', field: 'raceLab',
               value: (previous) => createRaceLabSetup(previous, { editionNumber, style: previous.style }),
+            })}
+            onChangeFreeRace={(courseId, conditions) => dispatchUi({
+              type: 'SET_ROOT', field: 'raceLab',
+              value: (previous) => createFreeRaceLabSetup(previous, courseId, conditions),
             })}
             onBackToCmEdition={() => {
               dispatchUi({ type: 'SET_ROOT', field: 'cmGuideRestore', value: ui.raceLab.origin });

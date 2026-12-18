@@ -23,10 +23,10 @@ function categoryFor(skill) {
   return 'regular';
 }
 
-export default function SkillDuelPicker({ label, value, onChange, skills }) {
+export default function SkillDuelPicker({ label, value, onChange, skills, initiallyOpen = false, onCancel }) {
   const panelId = useId();
   const trigger = useRef(null);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(initiallyOpen);
   const [query, setQuery] = useState('');
   const [limit, setLimit] = useState(PAGE_SIZE);
   const keyword = query.trim().toLowerCase();
@@ -50,16 +50,17 @@ export default function SkillDuelPicker({ label, value, onChange, skills }) {
         if (open && event.key === 'Escape') {
           event.stopPropagation();
           close();
+          onCancel?.();
         }
       }}
     >
-      <button ref={trigger} type="button" aria-label={`Selecionar ${label}: ${value}`}
+      <button ref={trigger} type="button" aria-label={value ? `Selecionar ${label}: ${value}` : `Selecionar ${label}`}
         aria-expanded={open} aria-controls={panelId}
         className="flex w-full items-center gap-2 rounded-control border border-line-strong bg-surface px-3 py-1.5 text-left text-xs font-bold"
         onClick={() => { setQuery(''); setLimit(PAGE_SIZE); setOpen(!open); }}
       >
         <GameSkillIcon iconId={findSkillIconId(value)} className="size-6" />
-        <span className="flex-1 min-w-0 break-words">{value}</span>
+        <span className="flex-1 min-w-0 break-words">{value || 'Buscar no catálogo'}</span>
         {selectedGroup && <span className={`hidden shrink-0 sm:inline ${selectedGroup.ink}`}>{selectedGroup.label}</span>}
         <ChevronDown className="animated-drawer-chevron size-4 shrink-0 text-ink-muted" aria-hidden="true" />
       </button>

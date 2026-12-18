@@ -1,4 +1,5 @@
 import { lookupSkillMeta } from './classify';
+import { describeSkillTrigger } from './skillTriggers';
 
 const PHASE_LABELS_PT = {
   opening: 'Largada (Early-Race)',
@@ -8,24 +9,6 @@ const PHASE_LABELS_PT = {
   late: 'Reta / Curva Final (Late-Race)',
   last_spurt: 'Arrancada Final (Last Spurt)',
   final: 'Arrancada Final (Last Spurt)',
-};
-
-const POSITION_LABELS_PT = {
-  front: 'Na dianteira do pelotão',
-  leader: 'Em 1º lugar (liderança)',
-  mid: 'No meio do pelotão',
-  back: 'No fundo do pelotão',
-  overtake: 'Ao ultrapassar rivais',
-  blocked: 'Cercada / buscando espaço',
-};
-
-const TRACK_SHAPE_LABELS_PT = {
-  corner: 'Em curvas',
-  final_corner: 'Na curva final',
-  straight: 'Em retas',
-  final_straight: 'Na reta final',
-  uphill: 'Em subidas',
-  downhill: 'Em descidas',
 };
 
 const DISTANCE_LABELS_PT = {
@@ -46,6 +29,9 @@ function formatNumberPt(value, decimals = 2) {
   return Number(value).toFixed(decimals).replace('.', ',');
 }
 
+// The raw game table stores passive stat points in ten-thousandths.
+const PASSIVE_STAT_SCALE = 10000;
+
 function decodeSingleEffect(eff) {
   if (!eff) return null;
   const type = Number(eff.type);
@@ -59,31 +45,31 @@ function decodeSingleEffect(eff) {
   switch (type) {
     case 1:
       return {
-        label: `Speed ${sign}${Math.round(abs)}`,
+        label: `Speed ${sign}${abs / PASSIVE_STAT_SCALE}`,
         category: 'passiva',
         tone: 'sky',
       };
     case 2:
       return {
-        label: `Stamina ${sign}${Math.round(abs)}`,
+        label: `Stamina ${sign}${abs / PASSIVE_STAT_SCALE}`,
         category: 'passiva',
         tone: 'stamina',
       };
     case 3:
       return {
-        label: `Power ${sign}${Math.round(abs)}`,
+        label: `Power ${sign}${abs / PASSIVE_STAT_SCALE}`,
         category: 'passiva',
         tone: 'gold',
       };
     case 4:
       return {
-        label: `Guts ${sign}${Math.round(abs)}`,
+        label: `Guts ${sign}${abs / PASSIVE_STAT_SCALE}`,
         category: 'passiva',
         tone: 'sakura',
       };
     case 5:
       return {
-        label: `Wit ${sign}${Math.round(abs)}`,
+        label: `Wit ${sign}${abs / PASSIVE_STAT_SCALE}`,
         category: 'passiva',
         tone: 'turf',
       };
@@ -154,65 +140,6 @@ function decodeSingleEffect(eff) {
   }
 }
 
-function decodeRawConditions(raw, conditionObj = {}) {
-  const parts = [];
-  const text = String(raw || '');
-
-  if (conditionObj?.trackShape && TRACK_SHAPE_LABELS_PT[conditionObj.trackShape]) {
-    parts.push(TRACK_SHAPE_LABELS_PT[conditionObj.trackShape]);
-  } else if (/is_finalcorner==1/.test(text)) {
-    parts.push('Na curva final');
-  } else if (/corner!=0|corner>=1/.test(text)) {
-    parts.push('Em curvas');
-  } else if (/straight_random==1|corner==0/.test(text)) {
-    parts.push('Em retas');
-  }
-
-  if (/is_lastspurt==1/.test(text)) {
-    parts.push('Durante o Last Spurt');
-  }
-
-  const remainMatch = text.match(/remain_distance<=(\d+)/);
-  if (remainMatch) {
-    parts.push(`Nos últimos ${remainMatch[1]}m`);
-  }
-
-  const rateRange = text.match(/distance_rate>=(\d+).*distance_rate<=(\d+)/);
-  if (rateRange) {
-    parts.push(`Entre ${rateRange[1]}% e ${rateRange[2]}% da pista`);
-  } else {
-    const rateGe = text.match(/distance_rate>=(\d+)/);
-    if (rateGe) {
-      parts.push(`Após ${rateGe[1]}% da pista`);
-    }
-  }
-
-  if (/order==1\b/.test(text)) {
-    parts.push('Em 1º lugar');
-  } else if (/order<=3\b/.test(text)) {
-    parts.push('Entre 1º e 3º lugar');
-  } else if (/order_rate<=50\b/.test(text)) {
-    parts.push('Na metade da frente (Top 50%)');
-  } else if (/order_rate>=50\b|order_rate>50\b/.test(text)) {
-    parts.push('Na metade de trás do pelotão');
-  } else if (conditionObj?.position && POSITION_LABELS_PT[conditionObj.position]) {
-    parts.push(POSITION_LABELS_PT[conditionObj.position]);
-  }
-
-  if (/is_overtake==1|change_order_onetime<0/.test(text)) {
-    parts.push('Ao ultrapassar');
-  }
-  if (/bashin_diff_infront<=1|bashin_diff_behind<=1/.test(text)) {
-    parts.push('Em disputa próxima com rivais');
-  }
-  if (/hp_per<=/.test(text)) {
-    parts.push('Com estamina reduzida');
-  }
-
-  const deduped = Array.from(new Set(parts));
-  return deduped.length > 0 ? deduped.join(' · ') : null;
-}
-
 function buildDurationLabel(meta, role) {
   if (role === 'Passiva (Verde)' || meta?.role === 'Passiva (Verde)') {
     return 'Corrida inteira (Passiva)';
@@ -271,7 +198,7 @@ function buildUsageAndPurpose({ role, effectsList, durationLabel, phaseLabel, di
   if (effText) {
     whatItDoes =
       role === 'Passiva (Verde)'
-        ? `Concede ${effText} permanentemente durante toda a corrida quando as condições da pista batem.`
+        ? `Concede ${effText} permanentemente durante toda a corrida quando as condições da skill são atendidas.`
         : role === 'Recuperação'
           ? `Restaura ${effText} de forma imediata na fase ${phaseLabel.toLowerCase()}, reduzindo o risco de faltar fôlego na reta final.`
           : `Aplica ${effText} por ${durationLabel} na fase ${phaseLabel.toLowerCase()}.`;
@@ -300,8 +227,8 @@ function buildUsageAndPurpose({ role, effectsList, durationLabel, phaseLabel, di
       break;
     case 'Passiva (Verde)':
       whatItIsFor =
-        'Dar bônus fixo e 100% garantido de atributos sem depender de Wit para ativar, além de ativar gatilhos como Groundwork.';
-      bestUsage = `Compre quando a pista/clima da corrida alvo bater com a condição (ideal em ${distText} e Champions Meeting).`;
+        'Dar bônus de atributos durante a corrida se a passiva ativar; algumas também ajudam a cumprir o gatilho de Groundwork.';
+      bestUsage = `Compre quando a corrida alvo favorecer o gatilho da skill (ideal em ${distText} e Champions Meeting).`;
       break;
     case 'Tática / Debuff':
       whatItIsFor =
@@ -347,11 +274,8 @@ export function buildGametoraSkillGuide(skillName, fallback = {}) {
       ? 'Corrida Inteira (Passiva)'
       : PHASE_LABELS_PT[phaseKey] || 'Qualquer Fase';
 
-  const conditionSummary =
-    decodeRawConditions(meta?.condition?.raw, meta?.condition) ||
-    (role === 'Passiva (Verde)'
-      ? 'Ativa automaticamente se a pista/clima corresponder'
-      : 'Ativação padrão conforme posicionamento na fase');
+  const { summary: documentedCondition } = describeSkillTrigger(meta?.condition, { skill: (id) => lookupSkillMeta(id)?.name });
+  const conditionSummary = documentedCondition || 'Gatilho não detalhado nos metadados.';
 
   const costSp = Number(meta?.cost);
   const costLabel = Number.isFinite(costSp) && costSp > 0 ? `${costSp} SP` : null;
@@ -377,6 +301,7 @@ export function buildGametoraSkillGuide(skillName, fallback = {}) {
     phaseLabel,
     effectsList,
     conditionSummary,
+    documentedCondition,
     costLabel,
     whatItDoes,
     whatItIsFor,

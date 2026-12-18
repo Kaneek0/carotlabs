@@ -4,6 +4,7 @@ const revision = 'b6d960efaf4119f968c3bd0ebd987bb5654f6c3c';
 const raw = 'https://raw.githubusercontent.com/alpha123/uma-tools/' + revision + '/';
 const publicRoot = 'https://alpha123.github.io/uma-tools/umalator-global/';
 const racePath = 'src/data/umalatorGlobalRace.json';
+const freeRacePath = 'src/data/umalatorFreeCourses.json';
 const mapsDir = 'public/vendor/umalator/maps';
 async function getJson(name) {
   const response = await fetch(raw + 'umalator-global/' + name);
@@ -19,7 +20,7 @@ const catalog = Object.fromEntries(Object.entries(meta).flatMap(([id, record]) =
   if (!effects[id]?.alternatives?.length || !name) return [];
   return [[id,[String(record.groupId),name,effects[id].rarity,record.baseCost ?? null,record.iconId]]];
 }));
-const mapList = Object.values(index.courses).flat();
+const courseData = await getJson('course_data.json');
 await fs.mkdir(mapsDir, { recursive: true });
 const browser = await chromium.launch(process.platform === 'win32' ? { channel: 'msedge' } : {});
 try {
@@ -32,8 +33,31 @@ try {
   });
   await page.goto(publicRoot);
   await page.locator('.trackSelect select').first().waitFor();
+  const trackPicker = page.locator('.trackSelect select').first();
+  const coursePicker = page.locator('.trackSelect select').nth(1);
+  const readOptions = (picker) => picker.locator('option').evaluateAll(
+    (options) => options.map((opt) => ({ id: opt.value, label: opt.textContent.replace(/\u200b/g, '').trim() }))
+  );
+  const mapList = [];
+  for (const track of await readOptions(trackPicker)) {
+    await trackPicker.selectOption(track.id);
+    for (const option of await readOptions(coursePicker)) {
+      const course = courseData[option.id];
+      if (!course || Number(track.id) !== course.raceTrackId) throw new Error('Unexpected track layout: ' + option.id);
+      mapList.push({ id: option.id, track: track.label, label: option.label, course });
+    }
+  }
+  const selectableIds = new Set(mapList.map(({ id }) => id));
+  if (!mapList.length || selectableIds.size !== mapList.length) throw new Error('Invalid selectable courses');
+  // The table also contains internal or unavailable courses not exposed by Global.
+  const unlisted = Object.keys(courseData).filter((id) => !selectableIds.has(id));
+  console.log(mapList.length + ' selectable Global layouts; unlisted: ' + unlisted.join(', '));
   const rendered = {};
   for (const { id, course } of mapList) {
+    if (index.maps?.[id] && await fs.access(mapsDir + '/' + id + '.svg').then(() => true, () => false)) {
+      rendered[id] = index.maps[id];
+      continue;
+    }
     await page.locator('.trackSelect select').first().selectOption(String(course.raceTrackId));
     await page.locator('.trackSelect select').nth(1).selectOption(id);
     const svg = await page.locator('.racetrackView[data-courseid="' + id + '"] > svg').first().evaluate((element) => {
@@ -68,6 +92,11 @@ try {
     await fs.writeFile(mapsDir + '/' + id + '.svg', svg.svg + '\n', 'utf8');
     rendered[id] = [svg.width,svg.height];
   }
+  const existingCourses = new Set(Object.values(index.courses).flat().map(({ id }) => id));
+  const freeCourses = mapList.map(({ id, track, label, course }) => ({
+    id, track, label, ...(existingCourses.has(id) ? {} : { course }),
+  }));
+  await fs.writeFile(freeRacePath, JSON.stringify({ revision, layouts: freeCourses }) + '\n', 'utf8');
   await fs.writeFile(racePath, JSON.stringify({ ...index, skills:catalog, maps:rendered }) + '\n', 'utf8');
   console.log(Object.keys(rendered).length + ' original maps; ' + Object.keys(catalog).length + ' supported skills');
   console.log(Object.entries(catalog).filter(([,s])=>['Professor of Curvature','Corner Connoisseur','Triumphant Pulse'].includes(s[1])));

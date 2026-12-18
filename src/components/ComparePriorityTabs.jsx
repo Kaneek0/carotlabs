@@ -1,7 +1,8 @@
-import React, { useId } from 'react';
+import React, { useId, useState } from 'react';
 import HowToPlayPanel from './compare/HowToPlayPanel';
 import ChampionsMeetingPanel from './compare/ChampionsMeetingPanel';
-import CompareCardsPanel from './compare/CompareCardsPanel';
+import CardComparisonWorkspace from './compare/CardComparisonWorkspace';
+import MetaTierList from './compare/MetaTierList';
 import MetaSkillsPanel from './compare/MetaSkillsPanel';
 import DeckBuildingGuidePanel from './compare/DeckBuildingGuidePanel';
 import PriorityTab from './compare/PriorityTab';
@@ -35,17 +36,17 @@ const GUIDE_CARDS = [
     footerLeft: 'Primeira carreira',
     footerRight: 'Global',
     scenarioAccent: 'scenario_ura',
-    stickerSrc: './assets/stickers/guide-how-to-play.png',
+    stickerSrc: 'assets/stickers/guide-how-to-play.png',
   },
   {
     id: 'cards',
     orderLabel: 'Guia 1',
     title: 'Analisar & Comparar Cartas',
     badge: 'Análise Técnica',
-    footerLeft: 'Duelo A vs B',
+    footerLeft: 'Analisar ou comparar 6',
     footerRight: 'Skills & Eventos',
     scenarioAccent: 'scenario_unity_cup',
-    stickerSrc: './assets/stickers/guide-cards.png?v=2',
+    stickerSrc: 'assets/stickers/guide-cards.png?v=2',
   },
   {
     id: 'meta',
@@ -53,9 +54,9 @@ const GUIDE_CARDS = [
     title: 'Skills & Comparar Skills',
     badge: 'Ficha PT-BR',
     footerLeft: 'Duração & Efeitos',
-    footerRight: 'Duelo Direto',
+    footerRight: 'Compare até 6',
     scenarioAccent: 'scenario_grand_live',
-    stickerSrc: './assets/stickers/tm-opera-o.png',
+    stickerSrc: 'assets/stickers/tm-opera-o.png',
   },
   {
     id: 'tierlist',
@@ -63,9 +64,9 @@ const GUIDE_CARDS = [
     title: 'Tier List do Meta',
     badge: 'Ranking SS–B',
     footerLeft: 'Por Tier',
-    footerRight: 'Filtro Corrida',
+    footerRight: 'Skills · Cartas · Umas',
     scenarioAccent: 'scenario_grandmasters',
-    stickerSrc: './assets/stickers/guide-tierlist.png?v=2',
+    stickerSrc: 'assets/stickers/guide-tierlist.png?v=2',
   },
   {
     id: 'deck_guide',
@@ -75,7 +76,7 @@ const GUIDE_CARDS = [
     footerLeft: '6 Slots',
     footerRight: 'Proporções',
     scenarioAccent: 'scenario_mnt',
-    stickerSrc: './assets/stickers/guide-decks.png?v=2',
+    stickerSrc: 'assets/stickers/guide-decks.png?v=2',
   },
   {
     id: 'champions_meeting',
@@ -85,7 +86,7 @@ const GUIDE_CARDS = [
     footerLeft: 'Trio & Skills',
     footerRight: 'Ligas',
     scenarioAccent: 'scenario_grandmasters',
-    stickerSrc: './assets/stickers/guide-skills.png?v=2',
+    stickerSrc: 'assets/stickers/guide-skills.png?v=2',
   },
   {
     id: 'race_simulator',
@@ -95,7 +96,7 @@ const GUIDE_CARDS = [
     footerLeft: 'Duas Umas',
     footerRight: 'Pista & Skills',
     scenarioAccent: 'scenario_grandmasters',
-    stickerSrc: './assets/stickers/guide-race-replay.png?v=2',
+    stickerSrc: 'assets/stickers/guide-race-replay.png?v=2',
   },
   {
     id: 'upgrades',
@@ -105,7 +106,7 @@ const GUIDE_CARDS = [
     footerLeft: 'Prioridades',
     footerRight: 'Umas & Cartas',
     scenarioAccent: 'scenario_ura',
-    stickerSrc: './assets/stickers/guide-upgrades.png?v=2',
+    stickerSrc: 'assets/stickers/guide-upgrades.png?v=2',
   },
 ];
 
@@ -129,6 +130,8 @@ export function CompareTab(props) {
     onOpenTeamTrials,
     onOpenCmEditions,
   } = props;
+  const [tierMode, setTierMode] = useState('skills');
+  const [cardTierMode, setCardTierMode] = useState('usage');
   const tabsId = useId();
   const tabId = (id) => tabsId + '-' + id;
 
@@ -137,7 +140,7 @@ export function CompareTab(props) {
     (upgradeGuide?.summary?.pendingCardLevelCount || 0);
 
   const showRaceFilters =
-    compareMode === 'cards' || compareMode === 'meta' || compareMode === 'tierlist';
+    compareMode === 'cards' || compareMode === 'meta' || (compareMode === 'tierlist' && (tierMode === 'skills' || (tierMode === 'cards' && cardTierMode === 'technical')));
 
   return (
     <div className="space-y-6 min-w-0">
@@ -197,7 +200,7 @@ export function CompareTab(props) {
               >
                 <div className="relative isolate ml-1.5 flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden sm:ml-0 sm:h-auto sm:w-full sm:aspect-[4/3] sm:bg-subsurface sm:p-2.5">
                   <img
-                    src={card.stickerSrc}
+                    src={import.meta.env.BASE_URL + card.stickerSrc}
                     alt=""
                     loading="lazy"
                     decoding="async"
@@ -316,13 +319,13 @@ export function CompareTab(props) {
           <ChampionsMeetingPanel onOpenSimulator={onOpenSimulator} onOpenCmEditions={onOpenCmEditions} />
         ) : compareMode === 'race_simulator' ? (
           <RaceSimulatorGuidePanel setup={props.raceLabSetup} allMasterUmas={props.allMasterUmas} ownedUmas={props.ownedUmas}
-            onChange={props.onChangeRaceEdition} onBack={props.onBackToCmEdition} />
+            onChange={props.onChangeRaceEdition} onChangeFree={props.onChangeFreeRace} onBack={props.onBackToCmEdition} />
         ) : compareMode === 'tierlist' ? (
-          <MetaSkillsPanel {...props} viewMode="tierlist" />
+          <MetaTierList {...props} tierMode={tierMode} setTierMode={setTierMode} cardTierMode={cardTierMode} setCardTierMode={setCardTierMode} />
         ) : compareMode === 'cards' ? (
-          <CompareCardsPanel {...props} />
+          <CardComparisonWorkspace {...props} />
         ) : (
-          <MetaSkillsPanel {...props} viewMode="skills" />
+          <MetaSkillsPanel key="skills" {...props} viewMode="skills" />
         )}
       </div>
     </div>

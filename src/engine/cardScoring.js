@@ -300,6 +300,13 @@ export function calculateCardPowerScore(cardInstance, distance, uma = null, opti
   return this.getCardPowerBreakdown(cardInstance, distance, uma, options).powerScore;
 }
 
+export function estimateEventEnergy(baseEnergy, recoveryPercent) {
+  const base = Number(baseEnergy) || 0;
+  const percent = Math.max(0, Number(recoveryPercent) || 0);
+  // Event Recovery boosts restoration, not Energy costs or Maximum Energy.
+  return base > 0 ? Math.floor((base * (100 + percent)) / 100) : base;
+}
+
 export function evaluateCardEventsAndEnergy(master, uncapLevel = 4, options = {}) {
   const { distance = 'ALL', style = 'ALL' } = options || {};
   const defaultGoldInfo = {
@@ -352,6 +359,7 @@ export function evaluateCardEventsAndEnergy(master, uncapLevel = 4, options = {}
       optionalLossCount: 0,
       worstEnergyLoss: 0,
       bestEnergyGain: 0,
+      bestEstimatedEnergyGain: 0,
       totalBestEnergy: 0,
       moodBoostEvents: 0,
       maxEnergyEvents: 0,
@@ -433,6 +441,7 @@ export function evaluateCardEventsAndEnergy(master, uncapLevel = 4, options = {}
     optionalLossCount,
     worstEnergyLoss,
     bestEnergyGain,
+    bestEstimatedEnergyGain: estimateEventEnergy(bestEnergyGain, passives.eventRecovery),
     totalBestEnergy,
     moodBoostEvents,
     maxEnergyEvents,
@@ -575,9 +584,6 @@ export function evaluateCardEventsAndEnergy(master, uncapLevel = 4, options = {}
     highlights.push(`Há opção que consome ${worstEnergyLoss} Energia (pode ser evitada)`);
   }
 
-  if (totalBestEnergy > 0) {
-    highlights.push(`Recupera até +${totalBestEnergy} Energia somando eventos`);
-  }
   if (moodBoostEvents > 0) {
     highlights.push(`Eleva Humor em ${moodBoostEvents} evento(s)`);
   }

@@ -114,6 +114,26 @@ function enrichUmaWithEvolvedSkills(uma, evolvedSkillsData) {
   };
 }
 
+function fillMissingInitialStats(card, bundled) {
+  if (!bundled?.effectsByLB) return card;
+  const effectsByLB = { ...card.effectsByLB };
+  for (const [lb, bundledEffects] of Object.entries(bundled.effectsByLB)) {
+    if (!bundledEffects.initialStats || effectsByLB[lb]?.initialStats != null) continue;
+    effectsByLB[lb] = {
+      ...(effectsByLB[lb] || bundledEffects),
+      initialStats: bundledEffects.initialStats,
+    };
+  }
+  return {
+    ...card,
+    effectsByLB,
+    fixedUnique: card.fixedUnique ?? bundled.fixedUnique,
+    comparisonSupport: card.comparisonSupport ?? (
+      card.effectsByLB?.[4]?.initialStats == null ? bundled.comparisonSupport : undefined
+    ),
+  };
+}
+
 function enrichSupportCardWithEvents(card, supportEventsData) {
   if (!card) return card;
   const rawKey = String(card.rawId || String(card.id || '').replace(/^card_/, ''));
@@ -290,7 +310,10 @@ export class GameRepository {
       }
     });
 
-    [...remoteCards, ...customCards].forEach((c) => {
+    const enrichedRemoteCards = remoteCards.map((c) =>
+      fillMissingInitialStats(c, this.supportCards.get(c.id))
+    );
+    [...enrichedRemoteCards, ...customCards].forEach((c) => {
       if (c.rawId && !c.thumb && c.image) {
         this.supportCards.set(
           c.id,

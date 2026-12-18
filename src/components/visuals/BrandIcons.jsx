@@ -400,7 +400,7 @@ const LABS_PATH = toPixelPath(LABS_RECTS);
 export function CarotLabsIcon({ className = 'w-8 h-8', decorative = false }) {
   return (
     <img
-      src="./assets/carotlabs-carrot.png"
+      src={import.meta.env.BASE_URL + 'assets/carotlabs-carrot.png'}
       alt={decorative ? '' : 'CarotLabs'}
       decoding="async"
       draggable={false}

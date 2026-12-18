@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { GameRepository } from '../GameRepository';
+import gameMaster from '../../data/game_master.json';
 
 describe('GameRepository (caracterização)', () => {
   beforeEach(() => {
@@ -24,6 +25,38 @@ describe('GameRepository (caracterização)', () => {
       umaCount: repo.getAllUmas().length,
       cardCount: repo.getAllSupportCards().length,
     }).toMatchSnapshot();
+  });
+
+  it('preserva os atributos iniciais do catálogo em cartas sincronizadas antes da atualização', async () => {
+    const original = gameMaster.supportCards.find((c) => c.id === 'card_30078');
+    const effectsByLB = Object.fromEntries(
+      Object.entries(original.effectsByLB).map(([lb, values]) => {
+        const legacy = { ...values };
+        delete legacy.initialStats;
+        return [lb, legacy];
+      })
+    );
+    effectsByLB[4].trainingBonus = 12;
+    const remote = { ...original, effectsByLB };
+    const syncedStore = {
+      getMany: async () => ({ synced_cards: [remote] }),
+    };
+    const repo = new GameRepository({ syncedStore, localStorage: null });
+    await repo.init();
+    const card = repo.getSupportCard(original.id);
+    expect(card.effectsByLB[4]).toMatchObject({
+      trainingBonus: 12,
+      initialStats: { Speed: 30, Stamina: 30, Power: 30, Guts: 30, Wit: 30 },
+    });
+    expect(card.effectsByLB[0].initialStats).toEqual(original.effectsByLB[0].initialStats);
+    expect(remote.effectsByLB[4].initialStats).toBeUndefined();
+
+    // A new sync can provide its own values, including explicitly having no bonuses.
+    effectsByLB[4].initialStats = { Stamina: 35 };
+    effectsByLB[0].initialStats = {};
+    repo.loadData({ synced_cards: [remote] });
+    expect(repo.getSupportCard(original.id).effectsByLB[4].initialStats).toEqual({ Stamina: 35 });
+    expect(repo.getSupportCard(original.id).effectsByLB[0].initialStats).toEqual({});
   });
 
   it('mantém os dados locais intactos quando fetchRemoteUpdates falha', async () => {

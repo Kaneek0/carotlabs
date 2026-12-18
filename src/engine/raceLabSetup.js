@@ -1,5 +1,16 @@
 import { CM_STYLES } from '../data/championsMeetingEditions';
 
+export function createFreeRaceLabSetup(previous, courseId, conditions = previous.freeConditions) {
+  return {
+    ...previous,
+    courseId: String(courseId),
+    freeConditions: conditions ?? {},
+    umaId: null,
+    role: 'race',
+    revision: (previous.revision ?? 0) + 1,
+  };
+}
+
 export function createRaceLabSetup(previous, request) {
   const style = CM_STYLES.some(([id]) => id === request.style) ? request.style : 'PaceChaser';
   return {

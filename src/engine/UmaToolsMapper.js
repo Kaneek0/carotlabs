@@ -10,6 +10,8 @@ const LB_LEVEL_INDEX = {
   R: { 0: 4, 1: 5, 2: 6, 3: 7, 4: 8 },
 };
 
+const INITIAL_STAT_EFFECT = { 9: 'Speed', 10: 'Stamina', 11: 'Power', 12: 'Guts', 13: 'Wit' };
+
 const LEVEL_VALUES = [1, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50];
 
 const warnedUnknownEffectIds = new Set();
@@ -65,6 +67,16 @@ export function applyEffectValue(target, effectId, value) {
     case 8:
       target.trainingBonus += value;
       break;
+    case 9:
+    case 10:
+    case 11:
+    case 12:
+    case 13: {
+      const stat = INITIAL_STAT_EFFECT[effectId];
+      const initialStats = (target.initialStats ??= {});
+      initialStats[stat] = (initialStats[stat] || 0) + value;
+      break;
+    }
     case 14:
       target.initialStatGauge += value;
       break;
@@ -256,6 +268,7 @@ export function mapUmaToolsSupportCard(rawCard, titleLookup = {}) {
       witFriendshipRecovery: 0,
       skillPointBonus: 0,
       statBonus: {},
+      initialStats: {},
     };
 
     (rawCard.SupportEffects || []).forEach((eff) => {
@@ -274,6 +287,26 @@ export function mapUmaToolsSupportCard(rawCard, titleLookup = {}) {
 
     effectsByLB[String(lb)] = entry;
   }
+
+  const fixedUniqueBonus = { statBonus: {} };
+  for (const effect of rawCard.SupportUnique?.effects || []) {
+    const id = Number(effect.id);
+    if (id >= 1 && id < 100 && [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 19, 25, 26, 27, 28, 30, 31].includes(id)) {
+      if (id === 1) fixedUniqueBonus.friendshipBonus ??= 0;
+      if (id === 2) fixedUniqueBonus.moodEffect ??= 0;
+      if (id === 8) fixedUniqueBonus.trainingBonus ??= 0;
+      if (id === 14) fixedUniqueBonus.initialStatGauge ??= 0;
+      if (id === 15) fixedUniqueBonus.raceBonus ??= 0;
+      if (id === 16) fixedUniqueBonus.fanBonus ??= 0;
+      if (id === 17) fixedUniqueBonus.hintLevelBonus ??= 0;
+      if (id === 19) fixedUniqueBonus.specialtyRate ??= 0;
+      applyEffectValue(fixedUniqueBonus, id, Number(effect.value) || 0);
+    }
+  }
+  if (Object.keys(fixedUniqueBonus.statBonus).length === 0) delete fixedUniqueBonus.statBonus;
+  const fixedUnique = Object.keys(fixedUniqueBonus).length
+    ? { unlockLevel: Number(rawCard.SupportUnique.level) || 30, effects: fixedUniqueBonus }
+    : undefined;
 
   const rawId = String(rawCard.SupportId);
   const metaTitle = titleLookup[rawId];
@@ -298,6 +331,7 @@ export function mapUmaToolsSupportCard(rawCard, titleLookup = {}) {
     cardType: rawCard.SupportType === 'Wit' ? 'Wisdom' : rawCard.SupportType,
     rarity,
     server: rawCard.SupportServer || 'global',
+    ...(fixedUnique ? { fixedUnique } : {}),
     providedSkillIds: (rawCard.SupportHints || [])
       .filter((h) => h.SkillId)
       .map((h) => String(h.SkillId)),

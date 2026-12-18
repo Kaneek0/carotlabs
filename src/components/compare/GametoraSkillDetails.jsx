@@ -46,7 +46,7 @@ export default function GametoraSkillDetails({
           ))}
         </div>
         <div className="text-2xs text-ink-secondary leading-snug">
-          <strong className="text-ink">Condição:</strong> {guide.conditionSummary}
+          <strong className="text-ink">Condição:</strong> <span className="whitespace-pre-line break-words">{guide.conditionSummary.replace(/\) OU \(/g, ')\nOU (')}</span>
         </div>
       </div>
     );
@@ -90,7 +90,7 @@ export default function GametoraSkillDetails({
           </div>
           <p className="text-ink-secondary leading-relaxed">{guide.whatItDoes}</p>
           <p className="text-ink-muted leading-snug">
-            <strong className="text-ink-secondary">Gatilho:</strong> {guide.conditionSummary}
+            <strong className="text-ink-secondary">Gatilho:</strong> <span className="whitespace-pre-line break-words">{guide.conditionSummary.replace(/\) OU \(/g, ')\nOU (')}</span>
           </p>
         </div>
 

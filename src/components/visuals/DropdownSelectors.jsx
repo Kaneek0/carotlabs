@@ -147,8 +147,8 @@ export function UmaDropdown({ value, onChange, ownedUmas, repoInstance }) {
   );
 }
 
-export function SupportCardDropdown({ value, onChange, ownedCards, allCards }) {
-  const [isOpen, setIsOpen] = useState(false);
+export function SupportCardDropdown({ value, onChange, ownedCards, allCards, emptyLabel, initiallyOpen = false }) {
+  const [isOpen, setIsOpen] = useState(initiallyOpen);
   const [query, setQuery] = useState('');
   const [rarityFilter, setRarityFilter] = useState('ALL');
   const [typeFilter, setTypeFilter] = useState('ALL');
@@ -171,7 +171,7 @@ export function SupportCardDropdown({ value, onChange, ownedCards, allCards }) {
     return map;
   }, [ownedCards]);
 
-  const selectedMaster = allCards.find((c) => c.id === value) || allCards[0];
+  const selectedMaster = allCards.find((c) => c.id === value) || (emptyLabel ? null : allCards[0]);
   const normalizedQuery = query.trim().toLowerCase();
 
   const sortedCards = useMemo(() => {
@@ -214,7 +214,7 @@ export function SupportCardDropdown({ value, onChange, ownedCards, allCards }) {
               </div>
             )}
             <div className="text-sm font-bold text-ink truncate">
-              {selectedMaster?.name || 'Selecionar carta'}
+              {selectedMaster?.name || emptyLabel || 'Selecionar carta'}
             </div>
             <div className="text-2xs text-ink-secondary flex items-center gap-1.5 mt-0.5">
               {selectedMaster?.cardType && (

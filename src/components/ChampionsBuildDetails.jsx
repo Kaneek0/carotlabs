@@ -171,6 +171,6 @@ export function CmDeckRecipes({ style, uma, eligibleUmas, onPickUma, cards, owne
     <p className="text-sm text-ink-secondary" aria-live="polite"><strong className="text-ink">{preview.ownedCount}/6 no inventário</strong> · {preview.loanCount} empréstimo sugerido · faltam {preview.missingCount} além do empréstimo.
       {preview.missingCount > 0 && ' Ainda não fecha com um empréstimo.'}</p>
     {uma && <p className="text-xs text-ink-muted">Cartas da mesma personagem de {uma.name} são excluídas, assim como duplicatas no mesmo deck. Alternativas não garantem as mesmas skills; confira a fonte e o nível.</p>}
-    <ol className="grid gap-2 sm:grid-cols-2">{preview.rows.map((row,index) => <DeckCardRow key={index} row={row} />)}</ol>
+    <ol data-testid="pisces-deck-card-grid" className="grid items-start gap-2 sm:grid-cols-2">{preview.rows.map((row,index) => <DeckCardRow key={index} row={row} />)}</ol>
   </Panel>;
 }

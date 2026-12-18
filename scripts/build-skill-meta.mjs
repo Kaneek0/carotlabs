@@ -120,6 +120,12 @@ function parseCondition(groups) {
     position,
     trackShape,
     raw: rawText || null,
+    ...(groups.some((group) => group.precondition) ? {
+      groups: groups.map((group) => ({
+        precondition: group.precondition || null,
+        condition: group.condition || null,
+      })),
+    } : {}),
   };
 }
 

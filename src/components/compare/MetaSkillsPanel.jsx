@@ -1,5 +1,5 @@
 import AnimatedSelect from '../ui/AnimatedSelect';
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Zap, Search, Sparkles, Trophy } from 'lucide-react';
 import { getRarityBadgeClass } from '../gameVisualHelpers';
 import SectionDrawer from '../SectionDrawer';
@@ -7,15 +7,16 @@ import { Button, Input, Panel, formatSkillRoleLabel } from '../ui';
 import { tierStyle } from './compareStyles';
 import GametoraSkillDetails from './GametoraSkillDetails';
 import SkillDuelPicker from './SkillDuelPicker';
+import CompareSkillGroupPanel from './CompareSkillGroupPanel';
 import GameSkillIcon from '../visuals/GameSkillIcon';
 import { findSkillIconId } from '../../engine/skills/skillIconCatalog';
+import { buildSkillComparisonEntry } from '../../engine/skills/skillGroupComparison';
 
 const SKILLS_PAGE_SIZE = 24;
 const TIER_ORDER = ['SS', 'S+', 'S', 'A+', 'A', 'B'];
 
 export default function MetaSkillsPanel({
   compareMetaSkills,
-  compareTwoSkills,
   ownedCardIdSet,
   allMasterCards,
   compareDistance,
@@ -28,13 +29,14 @@ export default function MetaSkillsPanel({
   setMetaSkillSearch,
   compareSkillA,
   setCompareSkillA,
-  compareSkillB,
-  setCompareSkillB,
   setCompareMode,
   viewMode = 'skills',
 }) {
   const [visibleLimit, setVisibleLimit] = useState(SKILLS_PAGE_SIZE);
   const [onlyOwnedSources, setOnlyOwnedSources] = useState(false);
+  const [comparisonMode, setComparisonMode] = useState('analysis');
+  const [openedGroup, setOpenedGroup] = useState(false);
+  const analyzerRef = useRef(null);
 
   const metaSkillsList = compareMetaSkills({
     allCards: allMasterCards,
@@ -59,7 +61,7 @@ export default function MetaSkillsPanel({
     );
   });
 
-  const allDuelSkills = viewMode === 'skills' ? compareMetaSkills({
+  const skillCatalog = viewMode === 'skills' ? compareMetaSkills({
     allCards: allMasterCards,
     ownedCardIds: ownedCardIdSet,
     distance: 'ALL',
@@ -68,14 +70,15 @@ export default function MetaSkillsPanel({
     roleFilter: 'ALL',
   }) : [];
 
-  const skillDuel =
-    viewMode === 'skills'
-      ? compareTwoSkills(compareSkillA, compareSkillB, {
-          distance: compareDistance,
-          style: compareStyle,
-          allCards: allMasterCards,
-        })
-      : null;
+  const catalogSkill = skillCatalog.find((skill) => skill.skillName === compareSkillA);
+  const selected = catalogSkill
+    ? buildSkillComparisonEntry(catalogSkill, compareDistance, compareStyle)
+    : null;
+  const inspectSkill = (skillName) => {
+    setCompareSkillA(skillName);
+    setComparisonMode('analysis');
+    analyzerRef.current?.focus();
+  };
 
   const renderFilterToolbar = () => (
     <div className="flex flex-wrap items-center gap-2 p-2 rounded-control bg-subsurface/60 border border-line">
@@ -171,7 +174,7 @@ export default function MetaSkillsPanel({
               </h3>
               <p className="text-xs text-ink-secondary">
                 Classificação de SS até B ajustada à distância e estratégia selecionadas. Clique em
-                qualquer skill para abrir a ficha completa no Comparador de Skills.
+                Ver ficha para abrir a análise individual da skill.
               </p>
             </div>
           </div>
@@ -242,7 +245,7 @@ export default function MetaSkillsPanel({
                               {formatSkillRoleLabel(sk.role)}
                             </span>
                             {sk.ownedSourcesCount > 0 && (
-                              <span className="px-1.5 py-0.5 rounded-chip bg-turf-bg text-turf border border-turf/40 font-bold">
+                              <span className="px-1.5 py-0.5 rounded-chip editorial-badge border font-bold">
                                 Você tem ({sk.ownedSourcesCount})
                               </span>
                             )}
@@ -281,139 +284,113 @@ export default function MetaSkillsPanel({
 
   return (
     <div className="space-y-6">
-      {skillDuel && (
-        <SectionDrawer
-          variant="panel"
-          defaultOpen={true}
-          icon={<Zap className="w-4 h-4 text-gold-text editorial-icon" />}
-          title="Comparar Skills (Duelo Direto)"
-          summary={skillDuel.summary}
-          accentClass="text-gold-text"
-        >
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {[
-              {
-                label: 'Skill A',
-                value: compareSkillA,
-                onChange: setCompareSkillA,
-                data: skillDuel.skillA,
-                isWinner: skillDuel.winner === 'A',
-                accent: 'text-sakura',
-              },
-              {
-                label: 'Skill B',
-                value: compareSkillB,
-                onChange: setCompareSkillB,
-                data: skillDuel.skillB,
-                isWinner: skillDuel.winner === 'B',
-                accent: 'text-sky',
-              },
-            ].map((side) => (
-              <div
-                key={side.label}
-                className={`p-4 rounded-card border space-y-3 ${
-                  side.isWinner
-                    ? 'bg-turf-bg border-turf theme-arena-positive'
-                    : 'bg-subsurface border-line'
-                }`}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-bold text-ink-secondary uppercase">
-                    {side.label}
-                  </span>
-                  {side.isWinner && (
-                    <span className="text-2xs font-black px-2.5 py-0.5 rounded-chip bg-turf-solid text-turf-on theme-positive-pill">
-                      VENCEDORA NO META
-                    </span>
-                  )}
+      <Panel accent="theme" className="p-3 sm:p-4">
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Visualização de skills">
+          {[['analysis', 'Analisar skill'], ['group', 'Comparar até 6 skills']].map(([id, label]) => (
+            <Button key={id} type="button" size="sm" variant="tertiary" className="theme-choice"
+              aria-pressed={comparisonMode === id} onClick={() => {
+                setComparisonMode(id);
+                if (id === 'group') setOpenedGroup(true);
+              }}>{label}</Button>
+          ))}
+        </div>
+      </Panel>
+      {openedGroup && <div hidden={comparisonMode !== 'group'}>
+        <CompareSkillGroupPanel skills={skillCatalog} selectedSkillName={compareSkillA}
+          distance={compareDistance} style={compareStyle} />
+      </div>}
+      <div hidden={comparisonMode !== 'analysis'} className="space-y-6">
+      <Panel accent="theme" className="p-3 sm:p-5 space-y-4">
+        <div ref={analyzerRef} tabIndex={-1} className="space-y-2 scroll-mt-36">
+          <h3 className="flex items-center gap-2 font-display text-lg font-extrabold text-ink">
+            <Zap className="size-4 editorial-icon" aria-hidden="true" /> Análise individual da skill
+          </h3>
+          <p className="text-xs text-ink-secondary">Escolha uma skill do catálogo para ver seus efeitos, condições e fontes.</p>
+          <div className="max-w-xl">
+            <SkillDuelPicker label="skill para analisar" value={compareSkillA} onChange={setCompareSkillA} skills={skillCatalog} />
+          </div>
+        </div>
+        {selected ? <div className="min-w-0 rounded-card border border-line bg-subsurface p-3 sm:p-4 space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <div className={`flex min-w-0 items-center gap-2 text-base font-black editorial-accent`}>
+              <GameSkillIcon iconId={findSkillIconId(selected.skillName)} />
+              <span className="break-words min-w-0">{selected.skillName}</span>
+            </div>
+            <span
+              className={`text-xs font-black px-2 py-0.5 rounded-chip border shrink-0 theme-soft-pill ${tierStyle(
+                selected.tier
+              )}`}
+            >
+              {selected.compatible ? `${selected.tier} · ${selected.metaScore} pts` : 'Fora do filtro'}
+            </span>
+          </div>
+
+          <GametoraSkillDetails
+            skillName={selected.skillName}
+            fallback={selected}
+          />
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-2xs pt-2 border-t border-line">
+            <div>
+              <span className="text-ink-muted font-bold block">Categoria</span>
+              <span className="font-bold text-ink">
+                {formatSkillRoleLabel(selected.role)}
+              </span>
+            </div>
+            <div>
+              <span className="text-ink-muted font-bold block">Distâncias</span>
+              <span className="font-bold text-ink">{selected.distancesLabel}</span>
+            </div>
+            <div>
+              <span className="text-ink-muted font-bold block">Estratégias</span>
+              <span className="font-bold text-ink">{selected.stylesLabel}</span>
+            </div>
+          </div>
+
+          <div className="space-y-1 pt-2 border-t border-line">
+            <div className="text-2xs font-bold text-ink-secondary uppercase">
+              {selected.isEvolved
+                ? 'Evolved Skill (Global) · Origem'
+                : `Cartas que fornecem esta skill (${selected.cards.length})`}
+            </div>
+            {selected.isEvolved ? (
+              <div className="space-y-1 text-2xs">
+                <div className="font-bold text-sakura">
+                  Evolved from: {selected.baseSkillName} · Uma(s):{' '}
+                  {(selected.evoUmas || []).join(', ')}
                 </div>
-
-                <SkillDuelPicker label={side.label} value={side.value} onChange={side.onChange}
-                  skills={allDuelSkills} />
-
-                <div className="flex items-center justify-between gap-2">
-                  <div className={`flex min-w-0 items-center gap-2 text-base font-black ${side.accent}`}>
-                    <GameSkillIcon iconId={findSkillIconId(side.data.skillName)} />
-                    <span className="break-words min-w-0">{side.data.skillName}</span>
+                {selected.evoConditions && (
+                  <div className="text-ink-secondary">
+                    Requisito: {selected.evoConditions}
                   </div>
+                )}
+              </div>
+            ) : selected.cards.length > 0 ? (
+              <div className="flex flex-wrap gap-1">
+                {selected.cards.slice(0, 8).map((c) => (
                   <span
-                    className={`text-xs font-black px-2 py-0.5 rounded-chip border shrink-0 theme-soft-pill ${tierStyle(
-                      side.data.tier
+                    key={c.id}
+                    className={`text-2xs px-1.5 py-0.5 rounded-chip font-bold ${getRarityBadgeClass(
+                      c.rarity
                     )}`}
                   >
-                    {side.data.tier} · {side.data.metaScore} pts
+                    {c.name}
                   </span>
-                </div>
-
-                <GametoraSkillDetails
-                  skillName={side.data.skillName}
-                  fallback={side.data}
-                />
-
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-2xs pt-2 border-t border-line">
-                  <div>
-                    <span className="text-ink-muted font-bold block">Categoria</span>
-                    <span className="font-bold text-ink">
-                      {formatSkillRoleLabel(side.data.role)}
-                    </span>
-                  </div>
-                  <div>
-                    <span className="text-ink-muted font-bold block">Distâncias</span>
-                    <span className="font-bold text-ink">{side.data.distancesLabel}</span>
-                  </div>
-                  <div>
-                    <span className="text-ink-muted font-bold block">Estratégias</span>
-                    <span className="font-bold text-ink">{side.data.stylesLabel}</span>
-                  </div>
-                </div>
-
-                <div className="space-y-1 pt-2 border-t border-line">
-                  <div className="text-2xs font-bold text-ink-secondary uppercase">
-                    {side.data.isEvolved
-                      ? 'Evolved Skill (Global) · Origem'
-                      : `Cartas que fornecem esta skill (${side.data.sources.length})`}
-                  </div>
-                  {side.data.isEvolved ? (
-                    <div className="space-y-1 text-2xs">
-                      <div className="font-bold text-sakura">
-                        Evolved from: {side.data.baseSkillName} · Uma(s):{' '}
-                        {(side.data.evoUmas || []).join(', ')}
-                      </div>
-                      {side.data.evoConditions && (
-                        <div className="text-ink-secondary">
-                          Requisito: {side.data.evoConditions}
-                        </div>
-                      )}
-                    </div>
-                  ) : side.data.sources.length > 0 ? (
-                    <div className="flex flex-wrap gap-1">
-                      {side.data.sources.slice(0, 8).map((c) => (
-                        <span
-                          key={c.id}
-                          className={`text-2xs px-1.5 py-0.5 rounded-chip font-bold ${getRarityBadgeClass(
-                            c.rarity
-                          )}`}
-                        >
-                          {c.name}
-                        </span>
-                      ))}
-                      {side.data.sources.length > 8 && (
-                        <span className="text-2xs text-ink-secondary px-1 py-0.5">
-                          +{side.data.sources.length - 8} cartas
-                        </span>
-                      )}
-                    </div>
-                  ) : (
-                    <div className="text-2xs text-gold-text font-semibold">
-                      Skill Gold obtida via Evento Chain de SSR ou Awakening de Uma.
-                    </div>
-                  )}
-                </div>
+                ))}
+                {selected.cards.length > 8 && (
+                  <span className="text-2xs text-ink-secondary px-1 py-0.5">
+                    +{selected.cards.length - 8} cartas
+                  </span>
+                )}
               </div>
-            ))}
+            ) : (
+              <div className="text-2xs text-gold-text font-semibold">
+                Nenhuma carta fonte mapeada para esta skill.
+              </div>
+            )}
           </div>
-        </SectionDrawer>
-      )}
+        </div> : <p className="text-xs text-ink-secondary">Nenhuma ficha encontrada para esta seleção.</p>}
+      </Panel>
 
       <SectionDrawer
         variant="panel"
@@ -491,7 +468,7 @@ export default function MetaSkillsPanel({
                       </span>
                     )}
                     {sk.ownedSourcesCount > 0 && (
-                      <span className="px-2 py-0.5 rounded-chip bg-turf-bg text-turf border border-turf font-bold">
+                      <span className="px-2 py-0.5 rounded-chip editorial-badge border font-bold">
                         Você tem ({sk.ownedSourcesCount})
                       </span>
                     )}
@@ -511,30 +488,14 @@ export default function MetaSkillsPanel({
                             .join(', ')}`
                         : 'Obtida via Evento SSR / Awakening'}
                   </span>
-                  <div className="flex gap-1.5 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => setCompareSkillA(sk.skillName)}
-                      className={`text-2xs font-bold px-2 py-0.5 rounded-chip border ${
-                        compareSkillA === sk.skillName
-                          ? 'bg-sakura-solid text-sakura-on border-sakura'
-                          : 'bg-surface text-ink-secondary border-line-strong hover:border-sakura'
-                      }`}
-                    >
-                      Skill A
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setCompareSkillB(sk.skillName)}
-                      className={`text-2xs font-bold px-2 py-0.5 rounded-chip border ${
-                        compareSkillB === sk.skillName
-                          ? 'bg-sky-solid text-sky-on border-sky'
-                          : 'bg-surface text-ink-secondary border-line-strong hover:border-sky'
-                      }`}
-                    >
-                      Skill B
-                    </button>
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => inspectSkill(sk.skillName)}
+                    aria-label={"Ver ficha de " + sk.skillName}
+                    className="shrink-0 rounded-chip border border-line-strong bg-surface px-2 py-0.5 text-2xs font-bold editorial-accent"
+                  >
+                    Ver ficha
+                  </button>
                 </div>
               </div>
             ))}
@@ -567,6 +528,7 @@ export default function MetaSkillsPanel({
           )}
         </div>
       </SectionDrawer>
+      </div>
     </div>
   );
 }
