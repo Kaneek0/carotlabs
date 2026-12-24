@@ -1460,3 +1460,21 @@ button[aria-expanded="true"] .animated-drawer-chevron { transform: rotate(180deg
   .compare-skills-table[data-compact="true"] :is(.compare-skills-slot-word, .compare-skills-kind) { display: none; }
   .compare-skills-table[data-compact="true"] .compare-skills-value .theme-card-info { padding-inline: 0.125rem; }
 }
+
+
+/* Native skill pickers: prevent scroll chaining to/from the underlying page.
+   The selector is active only during an open dialog, including Escape/close. */
+html:has(dialog.skill-picker-dialog[open]),
+body:has(dialog.skill-picker-dialog[open]) {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+html:has(dialog.skill-picker-dialog[open]) {
+  scrollbar-gutter: stable;
+}
+
+.skill-picker-dialog,
+.skill-picker-scroll {
+  overscroll-behavior: contain;
+}

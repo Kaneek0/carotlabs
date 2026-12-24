@@ -1,6 +1,6 @@
 import AnimatedSelect from '../ui/AnimatedSelect';
 import React from 'react';
-import { Sparkles, Trophy } from 'lucide-react';
+import { Sparkles, Trophy, Dna } from 'lucide-react';
 import { UmaDropdown, UmaStarStatsBar, UmaAptitudesPanel } from '../GameVisuals';
 import SectionDrawer from '../SectionDrawer';
 import { Panel, Button, ChoiceGroup } from '../ui';
@@ -112,14 +112,14 @@ export default function BuildConfigSidebar({
           <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
-              aria-pressed={buildParams.goalMode !== 'team_trials'}
+              aria-pressed={(buildParams.goalMode || 'career') === 'career'}
               onClick={() => {
                 setBuildParams((prev) => ({ ...prev, goalMode: 'career' }));
                 setSelectedDeckIndex(0);
                 setExpandedSwapSlot(null);
               }}
               className={`p-2.5 rounded-control border text-left transition-all space-y-0.5 ${
-                buildParams.goalMode !== 'team_trials'
+                (buildParams.goalMode || 'career') === 'career'
                   ? 'bg-sakura-bg border-sakura text-ink shadow-paper'
                   : 'bg-subsurface border-line text-ink-secondary hover:border-line-strong'
               }`}
@@ -155,7 +155,19 @@ export default function BuildConfigSidebar({
                 Wit alto &amp; Gold Skills
               </div>
             </button>
+            <button type="button" aria-pressed={buildParams.goalMode === 'parents'}
+              onClick={() => { setBuildParams(prev => ({ ...prev, goalMode: 'parents', parentDistance: prev.parentDistance || prev.distance, parentStyle: prev.parentStyle || prev.style, parentSurface: prev.parentSurface || prev.surface })); setSelectedDeckIndex(0); setExpandedSwapSlot(null); }}
+              className={`col-span-2 p-2.5 rounded-control border text-left transition-all space-y-0.5 ${buildParams.goalMode === 'parents' ? 'bg-sakura-bg border-sakura text-ink shadow-paper' : 'bg-subsurface border-line text-ink-secondary hover:border-line-strong'}`}>
+              <div className="flex items-center gap-1.5 text-xs font-extrabold"><Dna className="w-3.5 h-3.5 text-sakura editorial-icon" /> Parents</div>
+              <div className="text-2xs text-ink-secondary">Blue Sparks, White Sparks e afinidade</div>
+            </button>
           </div>
+          {buildParams.goalMode === 'parents' && (
+            <ChoiceGroup label="Blue Spark desejado" columns={2}
+              value={buildParams.parentFocusStat || 'Power'}
+              onChange={stat => { setBuildParams(prev => ({ ...prev, parentFocusStat: stat })); setSelectedDeckIndex(0); setExpandedSwapSlot(null); }}
+              options={['Speed','Stamina','Power','Guts','Wisdom'].map(stat => ({value: stat, label: stat === 'Wisdom' ? 'Wit' : stat}))} />
+          )}
         </div>
 
         <div className="space-y-1">

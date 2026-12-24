@@ -30,7 +30,7 @@ export default function BuildSkillsWorkspace({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-sm font-extrabold text-ink">
             <Zap className="w-4 h-4 editorial-icon" />
-            <span>{goalMode === 'team_trials' ? 'Prioridade de skills para Team Trials' : 'Prioridade de compra na Carreira'}</span>
+            <span>{goalMode === 'team_trials' ? 'Prioridade de skills para Team Trials' : goalMode === 'parents' ? 'Skills para gerar White Sparks' : 'Prioridade de compra na Carreira'}</span>
           </div>
           <div className="flex flex-wrap gap-1">
             {roleTabs.map((role) => (
@@ -106,6 +106,8 @@ export default function BuildSkillsWorkspace({
                   <div className="flex flex-wrap gap-x-2 gap-y-1 text-2xs font-bold">
                     {sk.baseCost != null && <span>{sk.baseCost} SP base</span>}
                     {sk.sourceText && <span>{sk.sourceText}</span>}
+                    {goalMode === 'parents' && sk.sparkChance != null && <span>{sk.sparkChance}% base de gerar Spark ao aprender</span>}
+                    {goalMode === 'parents' && sk.selectedSpark && <span className="text-sakura">White Spark desejado</span>}
                     {sk.partialDistance && <span>Compatibilidade parcial ou condicional</span>}
                   </div>
                   {view === 'priority' && sk.priorityReason && (

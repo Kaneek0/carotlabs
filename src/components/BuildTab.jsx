@@ -14,6 +14,8 @@ import BuildHeroSummary from './build/BuildHeroSummary';
 import BuildDeckWorkspace from './build/BuildDeckWorkspace';
 import BuildSkillsWorkspace from './build/BuildSkillsWorkspace';
 import BuildUmaWorkspace from './build/BuildUmaWorkspace';
+import ParentTrainingPanel from './build/ParentTrainingPanel';
+import { parentTargetStats, resolveParentGoal } from '../engine/parentTraining';
 
 const EMPTY_SLOTS = {};
 
@@ -115,6 +117,12 @@ export default function BuildTab({
     []
   );
 
+  const parentGoal = useMemo(() => resolveParentGoal({
+    goalMode: buildParams.goalMode, distance: buildParams.distance, style: buildParams.style, surface: buildParams.surface,
+    parentDistance: buildParams.parentDistance, parentStyle: buildParams.parentStyle, parentSurface: buildParams.parentSurface,
+    parentSkillGoals: buildParams.parentSkillGoals,
+  }), [buildParams.goalMode, buildParams.distance, buildParams.style, buildParams.surface, buildParams.parentDistance, buildParams.parentStyle, buildParams.parentSurface, buildParams.parentSkillGoals]);
+
   const activeReport =
     strategyDefs.find((s) => s.id === buildParams.style) || strategyDefs[0] || null;
 
@@ -157,7 +165,7 @@ export default function BuildTab({
             buildParams.style,
             buildParams.surface,
             buildParams.goalMode || 'career',
-            { preferCurated: true }
+            { preferCurated: true, parentFocusStat: buildParams.parentFocusStat, parentGoal }
           )
         : null,
     [
@@ -170,6 +178,8 @@ export default function BuildTab({
       buildParams.style,
       buildParams.surface,
       buildParams.goalMode,
+      buildParams.parentFocusStat,
+      parentGoal,
     ]
   );
 
@@ -200,7 +210,8 @@ export default function BuildTab({
         buildParams.distance,
         st.id,
         buildParams.surface,
-        buildParams.goalMode || 'career'
+        buildParams.goalMode || 'career',
+        { parentFocusStat: buildParams.parentFocusStat, parentGoal }
       );
       return {
         ...st,
@@ -219,6 +230,8 @@ export default function BuildTab({
     buildParams.distance,
     buildParams.scenarioId,
     buildParams.goalMode,
+    buildParams.parentFocusStat,
+      parentGoal,
     activeAnalysis,
     activeBuildBundle,
     analyzeUmaForRace,
@@ -245,7 +258,7 @@ export default function BuildTab({
             buildParams.surface,
             buildParams.goalMode || 'career',
             ownedCards,
-            { umaInstance: effectiveInstance, preferCurated: true }
+            { umaInstance: effectiveInstance, preferCurated: true, parentFocusStat: buildParams.parentFocusStat, parentGoal }
           )
         : null,
     [
@@ -257,12 +270,14 @@ export default function BuildTab({
       buildParams.style,
       buildParams.surface,
       buildParams.goalMode,
+      buildParams.parentFocusStat,
+      parentGoal,
       ownedCards,
       effectiveInstance,
     ]
   );
 
-  const buildContextKey = `${activeUmaId || ''}|${buildParams.scenarioId}|${buildParams.surface}|${buildParams.distance}|${buildParams.style}|${buildParams.goalMode || 'career'}`;
+  const buildContextKey = `${activeUmaId || ''}|${buildParams.scenarioId}|${buildParams.surface}|${buildParams.distance}|${buildParams.style}|${buildParams.goalMode || 'career'}|${buildParams.goalMode === 'parents' ? buildParams.parentFocusStat || 'Power' : ''}|${parentGoal ? JSON.stringify(parentGoal) : ''}`;
   const [workspaceState, setWorkspaceState] = useState({
     key: '',
     mode: 'empty',
@@ -275,7 +290,7 @@ export default function BuildTab({
       ? workspaceState
       : {
           key: buildContextKey,
-          mode: 'empty',
+          mode: parentGoal ? 'recommended' : 'empty',
           revealedOptions: [],
           selectedPresetId: null,
           manualSlots: {},
@@ -322,6 +337,7 @@ export default function BuildTab({
           surface: buildParams.surface,
           uma: targetMaster,
           goalMode: buildParams.goalMode || 'career',
+          parentGoal,
           scenarioId: buildParams.scenarioId,
         });
       })
@@ -343,11 +359,15 @@ export default function BuildTab({
       prioritizeSkills: false,
       inventory: effectiveInventory,
       goalMode: buildParams.goalMode || 'career',
+      parentGoal,
       searchOverrides: { maxRatioFlexDelta: 0 },
+      searchContext: buildParams.goalMode === 'parents' ? { targetStats: parentTargetStats(activeScenario, buildParams.distance, buildParams.parentFocusStat) } : null,
       metaGuideEntry: explicitMetaGuideEntry,
     });
   }, [
     selectedRatioPreset,
+    buildParams.parentFocusStat,
+      parentGoal,
     targetMaster,
     activeScenario,
     ownedCards,
@@ -386,6 +406,7 @@ export default function BuildTab({
           surface: buildParams.surface,
           uma: targetMaster,
           goalMode: buildParams.goalMode || 'career',
+          parentGoal,
           scenarioId: buildParams.scenarioId,
         });
         return {
@@ -414,6 +435,7 @@ export default function BuildTab({
     buildParams.style,
     buildParams.surface,
     buildParams.goalMode,
+    parentGoal,
     buildParams.scenarioId,
   ]);
 
@@ -432,6 +454,7 @@ export default function BuildTab({
           surface: buildParams.surface,
           uma: targetMaster,
           goalMode: buildParams.goalMode || 'career',
+          parentGoal,
           scenarioId: buildParams.scenarioId,
         });
         return {
@@ -463,6 +486,7 @@ export default function BuildTab({
     buildParams.style,
     buildParams.surface,
     buildParams.goalMode,
+    parentGoal,
     buildParams.scenarioId,
     activeScenario?.linkCardId,
   ]);
@@ -763,8 +787,8 @@ export default function BuildTab({
   const skillPlan = useMemo(() => {
     if (normalizedDetailTab !== 'skills' || !targetMaster) return null;
     const context = {
-      distance: buildParams.distance, style: buildParams.style, surface: buildParams.surface,
-      goalMode: buildParams.goalMode || 'career', targetStamina: effectiveActiveDeck?.targetStats?.Stamina,
+      distance: parentGoal?.distance || buildParams.distance, style: parentGoal?.style || buildParams.style, surface: parentGoal?.surface || buildParams.surface,
+      parentGoal, goalMode: buildParams.goalMode || 'career', targetStamina: effectiveActiveDeck?.targetStats?.Stamina,
     };
     const { prioritySkills } = recommendSkillsForBuild({
       ...context, includeAllCandidates: true, uma: targetMaster, umaInstance: effectiveInstance,
@@ -772,7 +796,7 @@ export default function BuildTab({
     });
     return buildSimulatorSkillPlan(prioritySkills, context);
   }, [normalizedDetailTab, targetMaster, buildParams.distance, buildParams.style, buildParams.surface,
-    buildParams.goalMode, effectiveActiveDeck?.targetStats?.Stamina, effectiveInstance, displayedDeck, repo]);
+    buildParams.goalMode, parentGoal, effectiveActiveDeck?.targetStats?.Stamina, effectiveInstance, displayedDeck, repo]);
   const roleTabs = [
     'ALL',
     'Velocidade',
@@ -867,6 +891,7 @@ export default function BuildTab({
 
       {targetMaster && activeAnalysis && activeDeck ? (
         <div className="lg:col-span-2 min-w-0 space-y-5">
+          {buildParams.goalMode === 'parents' && <ParentTrainingPanel buildParams={buildParams} setBuildParams={setBuildParams} setSelectedDeckIndex={setSelectedDeckIndex} targetMaster={targetMaster} effectiveInstance={effectiveInstance} scenario={activeScenario} repo={repo} parentGoal={parentGoal} displayedDeck={displayedDeck} ownedCards={ownedCards} />}
           <BuildHeroSummary
             buildParams={buildParams}
             targetMaster={targetMaster}
@@ -894,7 +919,7 @@ export default function BuildTab({
                   {activeScenario?.name} ·{' '}
                   {buildParams.goalMode === 'team_trials'
                     ? 'Foco Team Trials (Wit alto & ativação de Gold Skills)'
-                    : 'Foco Modo Carreira (Atributos + Golds consistentes)'}
+                    : buildParams.goalMode === 'parents' ? 'Foco Parents (Sparks e afinidade)' : 'Foco Modo Carreira (Atributos + Golds consistentes)'}
                 </p>
               </div>
 
@@ -909,7 +934,7 @@ export default function BuildTab({
                     label: 'Deck',
                     badge: displayedDeck.length < 6 ? `${displayedDeck.length}/6` : 6,
                   },
-                  { id: 'skills', label: 'Skills & Golds', badge: allSkills.length },
+                  { id: 'skills', label: buildParams.goalMode === 'parents' ? 'Skills & Sparks' : 'Skills & Golds', badge: allSkills.length },
                   { id: 'parents', label: 'Parents (uma.moe)' },
                   { id: 'uma', label: 'Ficha & Estilos' },
                 ]}

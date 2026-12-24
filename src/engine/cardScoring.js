@@ -1,4 +1,5 @@
 import metaWeights from '../data/meta_weights.json';
+import { selectedParentCardMatches } from './parentTraining';
 import supportUniqueEffectsData from '../data/support_unique_effects.json';
 import {
   analyzeCardBestSkills,
@@ -802,6 +803,7 @@ export function scoreCardForBuild(
     targetStamina = null,
     opponentContext = null,
     memoCache = null,
+    parentGoal = null,
   }
 ) {
   const oppKey = opponentContext
@@ -810,8 +812,10 @@ export function scoreCardForBuild(
   const lbKey = cardInstance?.uncapLevel ?? 4;
   const lvKey = cardInstance?.cardLevel ?? 'max';
   const umaKey = uma?.id ?? 'none';
+  const effectiveParentGoal = goalMode === 'parents' ? parentGoal : null;
+  const parentKey = effectiveParentGoal ? JSON.stringify(effectiveParentGoal) : '';
   const fullKey = memoCache
-    ? `${cardInstance.cardId}|${lbKey}|${lvKey}|${distance}|${style}|${surface}|${umaKey}|${goalMode}|${scenarioId ?? ''}|${targetStamina ?? ''}|${oppKey}`
+    ? `${cardInstance.cardId}|${lbKey}|${lvKey}|${distance}|${style}|${surface}|${umaKey}|${goalMode}|${scenarioId ?? ''}|${targetStamina ?? ''}|${oppKey}|${parentKey}`
     : null;
 
   if (fullKey && memoCache.scoreCard?.has(fullKey)) {
@@ -826,15 +830,15 @@ export function scoreCardForBuild(
   const trainingScore = breakdown.powerScore;
 
   const synKey = memoCache
-    ? `${master.id}|${distance}|${style}|${surface}|${goalMode}|${targetStamina ?? ''}|${oppKey}`
+    ? `${master.id}|${distance}|${style}|${surface}|${goalMode}|${targetStamina ?? ''}|${oppKey}|${parentKey}`
     : null;
   let synergyResult = synKey ? memoCache.synergy?.get(synKey) : null;
   if (!synergyResult) {
     synergyResult = scoreCardSkillSynergy(
       master,
-      distance,
-      style,
-      surface,
+      effectiveParentGoal?.distance || distance,
+      effectiveParentGoal?.style || style,
+      effectiveParentGoal?.surface || surface,
       goalMode,
       { targetStamina, opponentContext }
     );
@@ -842,7 +846,10 @@ export function scoreCardForBuild(
       memoCache.synergy.set(synKey, synergyResult);
     }
   }
-  const { synergyScore, matchedHints, debuffHints, goldSummary } = synergyResult;
+  const parentSkillMatches = effectiveParentGoal?.skills?.length ? selectedParentCardMatches(master, effectiveParentGoal) : [];
+  const parentBonus = parentSkillMatches.reduce((sum, match) => sum + (match.chance === 40 && match.source === 'Evento Gold' ? 52 : 38), 0);
+  const { matchedHints, debuffHints, goldSummary } = synergyResult;
+  const synergyScore = synergyResult.synergyScore + Math.min(parentBonus, 240);
 
   const evKey = memoCache ? `${master.id}|${lbKey}|${distance}|${style}` : null;
   let eventEval = evKey ? memoCache.events?.get(evKey) : null;
@@ -897,6 +904,7 @@ export function scoreCardForBuild(
     trainingScore,
     cardStats: breakdown.stats,
     synergyScore,
+    parentSkillMatches,
     eventEnergyScore: eventEval.eventEnergyScore,
     goldTradeoff: eventEval.goldTradeoff,
     goldSummary,

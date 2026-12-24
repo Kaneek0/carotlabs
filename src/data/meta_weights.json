@@ -103,6 +103,11 @@
       "raceMultFactor": 1.0,
       "spMultFactor": 1.0
     },
+    "parents": {
+      "hintMultFactor": 1.5,
+      "raceMultFactor": 1.3,
+      "spMultFactor": 1.5
+    },
     "team_trials": {
       "hintMultFactor": 1.3,
       "raceMultFactor": 1.2,

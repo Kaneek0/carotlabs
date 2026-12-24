@@ -8,6 +8,8 @@ let skillMetaByName = {};
 let skillMetaLoadPromise = null;
 let skillMetaVersion = 0;
 
+export function getSkillMetaRecords() { return Object.values(skillMetaById); }
+
 export function getSkillMetaVersion() {
   return skillMetaVersion;
 }

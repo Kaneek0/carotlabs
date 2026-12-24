@@ -90,7 +90,7 @@ export default function RaceSkillPicker({ ids, onChange, number, nativeId, umaNa
       {selected.length > 3 && <li className="self-center text-ink-muted">+{selected.length-3}</li>}
     </ul>}
     <dialog ref={dialogRef} onClose={() => buttonRef.current?.focus({ preventScroll: true })} aria-labelledby={heading}
-      className="m-auto w-11/12 max-w-4xl max-h-[88dvh] overflow-hidden rounded-card border border-line-strong bg-surface p-0 text-ink shadow-paper backdrop:bg-black/60">
+      className="skill-picker-dialog m-auto w-11/12 max-w-4xl max-h-[88dvh] overflow-hidden rounded-card border border-line-strong bg-surface p-0 text-ink shadow-paper backdrop:bg-black/60">
       <div className="flex flex-col max-h-[86dvh]">
         <header className="flex items-start justify-between gap-2 border-b border-line px-3 py-2.5 sm:px-5 sm:py-4">
           <div className="min-w-0">
@@ -103,7 +103,7 @@ export default function RaceSkillPicker({ ids, onChange, number, nativeId, umaNa
           <Button size="xs" variant={mobileTab === 'catalog' ? 'primary' : 'tertiary'} aria-pressed={mobileTab === 'catalog'} onClick={() => setMobileTab('catalog')}>Catálogo</Button>
           <Button size="xs" variant={mobileTab === 'picked' ? 'primary' : 'tertiary'} aria-pressed={mobileTab === 'picked'} onClick={() => setMobileTab('picked')}>Escolhidas ({draft.length})</Button>
         </div>
-        <div className="min-h-0 overflow-y-auto grid md:grid-cols-[minmax(0,1fr)_minmax(0,0.64fr)]">
+        <div className="skill-picker-scroll min-h-0 overflow-y-auto grid md:grid-cols-[minmax(0,1fr)_minmax(0,0.64fr)]">
           <section aria-label="Catálogo de skills" className={(mobileTab === 'catalog' ? 'block' : 'hidden') + ' md:block min-w-0 space-y-2 p-3 sm:p-4'}>
             <div className="relative">
               <Search className="pointer-events-none absolute left-3 top-3 size-4 text-ink-muted" aria-hidden="true" />

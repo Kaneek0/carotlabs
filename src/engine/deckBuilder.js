@@ -22,6 +22,7 @@ import {
 } from './deckPortfolio';
 import { calculateUmaSuitabilityBreakdown } from './umaSuitability';
 import { findExplicitMetaEntry } from './metaCompare';
+import { parentTargetStats, parentDeckArchetypes, parentCoverageCount } from './parentTraining';
 
 const FLEX_TYPES_STAT = ['Speed', 'Stamina', 'Power', 'Guts', 'Wisdom'];
 
@@ -39,7 +40,8 @@ function getEngineMemoCache(engineCtx, explicitCache = null) {
   return engineCtx._memoCache;
 }
 
-function computeTargetStatsForBuild({ scenario, distance, style, goalMode }) {
+function computeTargetStatsForBuild({ scenario, distance, style, goalMode, parentFocusStat }) {
+  if (goalMode === 'parents') return parentTargetStats(scenario, distance, parentFocusStat);
   const cap = scenario?.statCap || {};
   const clampStat = (stat, value) => (cap[stat] ? Math.min(value, cap[stat]) : value);
 
@@ -179,6 +181,7 @@ export function assembleDeckFromStrategy({
   opponentContext = null,
   umaSuitabilityScore = null,
   searchContext = null,
+  parentGoal = null,
   referenceMode = false,
   searchOverrides = null,
   skipAlternatives = false,
@@ -252,6 +255,7 @@ export function assembleDeckFromStrategy({
             scenarioId: scenario.id,
             targetStamina: effectiveTargetStamina,
             opponentContext,
+            parentGoal,
           }
         )
       );
@@ -712,6 +716,7 @@ export function assembleDeckFromStrategy({
           synergySum,
           deckScore,
           objectiveScore,
+          parentCoverage: parentCoverageCount(allItems, parentGoal),
         });
       });
     };
@@ -724,6 +729,7 @@ export function assembleDeckFromStrategy({
   });
 
   candidateDecks.sort((a, b) => {
+    if (parentGoal?.skills?.length && b.parentCoverage !== a.parentCoverage) return b.parentCoverage - a.parentCoverage;
     if (referenceMode) {
       if (b.deckScore !== a.deckScore) return b.deckScore - a.deckScore;
       return b.objectiveScore - a.objectiveScore;
@@ -1026,9 +1032,9 @@ export function assembleDeckFromStrategy({
     uma,
     umaInstance,
     deckCards: selectedDeck,
-    distance,
-    style,
-    surface,
+    distance: parentGoal?.distance || distance,
+    style: parentGoal?.style || style,
+    surface: parentGoal?.surface || surface,
     goalMode,
     targetStamina: effectiveTargetStamina,
     opponentContext,
@@ -1103,6 +1109,7 @@ export function assembleDeckFromStrategy({
     goalMode,
     targetDistance: distance,
     targetStyle: style,
+    parentCoverage: parentCoverageCount(selectedDeck, parentGoal),
     ownedCardsUsed: selectedDeck.filter((c) => !c.isRental).length,
     deckScore: totalDeckScore,
     trainingScore: Math.round(totalTrainingScore),
@@ -1361,7 +1368,9 @@ function buildGame8DeckArchetypes({
   goalMode = 'career',
   primaryRatio,
   linkType = null,
+  parentFocusStat = null,
 }) {
+  if (goalMode === 'parents') return parentDeckArchetypes(parentFocusStat, linkType, distance);
   const hasLink = linkType === 'Group' || linkType === 'Friend';
   const isShortMile = distance === 'Sprint' || distance === 'Mile';
   const isLong = distance === 'Long';
@@ -1505,7 +1514,8 @@ export function generateBestDecks(
     (uma.surfaceAptitude?.Dirt === 'A' && uma.surfaceAptitude?.Turf !== 'A' ? 'Dirt' : 'Turf');
 
   const opponentContext = options?.opponentContext || null;
-  const targetStats = computeTargetStatsForBuild({ scenario, distance, style, goalMode });
+  const parentGoal = goalMode === 'parents' ? options?.parentGoal || null : null;
+  const targetStats = computeTargetStatsForBuild({ scenario, distance, style, goalMode, parentFocusStat: options?.parentFocusStat });
   const targetStamina = options?.targetStamina ?? targetStats.Stamina;
 
   const isEndurance = distance === 'Medium' || distance === 'Long';
@@ -1549,6 +1559,7 @@ export function generateBestDecks(
         scenarioId,
         targetStamina,
         opponentContext,
+        parentGoal,
         memoCache,
       });
     })
@@ -1579,6 +1590,7 @@ export function generateBestDecks(
             scenarioId,
             targetStamina,
             opponentContext,
+            parentGoal,
             memoCache,
           }
         )
@@ -1624,10 +1636,11 @@ export function generateBestDecks(
     goalMode,
     primaryRatio,
     linkType: linkTypeForRatio,
+    parentFocusStat: options?.parentFocusStat,
   });
   const strictArchetypeOverrides = {
     ...(searchOverrides || {}),
-    maxRatioFlexDelta: 0,
+    maxRatioFlexDelta: parentGoal?.skills?.length ? 1 : 0,
   };
 
   const candidates = [
@@ -1647,6 +1660,7 @@ export function generateBestDecks(
       opponentContext,
       umaSuitabilityScore: umaSuitabilityBreakdown.totalScore,
       searchContext,
+      parentGoal,
       searchOverrides: strictArchetypeOverrides,
       skipAlternatives,
       skipParents,
@@ -1668,6 +1682,7 @@ export function generateBestDecks(
       opponentContext,
       umaSuitabilityScore: umaSuitabilityBreakdown.totalScore,
       searchContext,
+      parentGoal,
       searchOverrides: strictArchetypeOverrides,
       skipAlternatives,
       skipParents,
@@ -1689,6 +1704,7 @@ export function generateBestDecks(
       opponentContext,
       umaSuitabilityScore: umaSuitabilityBreakdown.totalScore,
       searchContext,
+      parentGoal,
       searchOverrides: strictArchetypeOverrides,
       skipAlternatives,
       skipParents,
@@ -1753,6 +1769,7 @@ export function generateBestDecks(
   uniqueDecks.sort((a, b) => {
     if (preferredDeck && a.id === preferredDeck.id) return -1;
     if (preferredDeck && b.id === preferredDeck.id) return 1;
+    if (parentGoal?.skills?.length && b.parentCoverage !== a.parentCoverage) return b.parentCoverage - a.parentCoverage;
     if (b.deckScore !== a.deckScore) return b.deckScore - a.deckScore;
     if (a.id === 'meta_primary') return -1;
     if (b.id === 'meta_primary') return 1;
@@ -1857,7 +1874,8 @@ export function generateMetaReferenceDeck(
     };
 
   const opponentContext = options?.opponentContext || null;
-  const targetStats = computeTargetStatsForBuild({ scenario, distance, style, goalMode });
+  const parentGoal = goalMode === 'parents' ? options?.parentGoal || null : null;
+  const targetStats = computeTargetStatsForBuild({ scenario, distance, style, goalMode, parentFocusStat: options?.parentFocusStat });
   const targetStamina = options?.targetStamina ?? targetStats.Stamina;
 
   if (options.preferCurated) {
@@ -1902,6 +1920,7 @@ export function generateMetaReferenceDeck(
         scenarioId,
         targetStamina,
         opponentContext,
+        parentGoal,
         memoCache,
       }
     )
@@ -1969,10 +1988,11 @@ export function generateMetaReferenceDeck(
     goalMode,
     primaryRatio,
     linkType: refLinkType,
+    parentFocusStat: options?.parentFocusStat,
   });
   const refStrictOverrides = {
     ...(options?.searchOverrides || {}),
-    maxRatioFlexDelta: 0,
+    maxRatioFlexDelta: parentGoal?.skills?.length ? 1 : 0,
   };
 
   const strategyConfigs = [refArchetypes.primary, refArchetypes.second, refArchetypes.third];
@@ -1994,6 +2014,7 @@ export function generateMetaReferenceDeck(
       opponentContext,
       umaSuitabilityScore,
       searchContext,
+      parentGoal,
       referenceMode: true,
       searchOverrides: refStrictOverrides,
       skipAlternatives: true,
@@ -2003,6 +2024,7 @@ export function generateMetaReferenceDeck(
   );
 
   candidateDecks.sort((a, b) => {
+    if (parentGoal?.skills?.length && b.parentCoverage !== a.parentCoverage) return b.parentCoverage - a.parentCoverage;
     if (b.deckScore !== a.deckScore) return b.deckScore - a.deckScore;
     if (a.id === 'meta_primary') return -1;
     if (b.id === 'meta_primary') return 1;
@@ -2035,7 +2057,7 @@ export function generateMetaReferenceDeck(
     id: bestDeck.id,
     title: bestDeck.title,
     sourceMode: 'app_ideal_fallback',
-    sourceLabel: 'Referência ideal do app',
+    sourceLabel: goalMode === 'parents' ? 'Referência de Parents calculada pelo app' : 'Referência ideal do app',
     ratioSummary: bestDeck.ratioSummary,
     deckScore: bestDeck.deckScore,
     trainingScore: bestDeck.trainingScore,

@@ -317,7 +317,7 @@ export function assertValidSkillMeta(skillMeta) {
   return result;
 }
 
-const VALID_GOAL_MODES = new Set(['career', 'team_trials']);
+const VALID_GOAL_MODES = new Set(['career', 'team_trials', 'parents']);
 
 /**
  * Valida src/data/meta_decks.json (entries vazio é válido até preenchimento externo).
