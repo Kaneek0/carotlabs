@@ -62,7 +62,7 @@ export default function ParentWhiteSparksSection({
               onClick={() => setDefaultWhiteSparkStars(st)}
               className={`px-2 py-0.5 rounded-chip border text-2xs font-black ${
                 defaultWhiteSparkStars === st
-                  ? 'bg-stat-group-text border-stat-group-text text-surface'
+                  ? 'bg-surface-hover border-turf-solid/50 text-turf'
                   : 'bg-surface border-line text-ink-secondary'
               }`}
             >
@@ -114,7 +114,7 @@ export default function ParentWhiteSparksSection({
               onClick={() => setWhiteSparkTarget(slotBtn.key)}
               className={`px-3 py-2 rounded-control border text-left transition-colors flex items-center justify-between gap-2 disabled:opacity-45 disabled:cursor-not-allowed ${
                 isActive
-                  ? 'bg-stat-group-text border-stat-group-text text-surface shadow-paper'
+                  ? 'bg-surface-hover border-turf-solid/50 text-turf'
                   : 'bg-surface border-line text-ink hover:border-stat-group-text'
               }`}
             >
@@ -153,18 +153,18 @@ export default function ParentWhiteSparksSection({
         </div>
 
         {activeWhiteList.length > 0 ? (
-          <div className="flex flex-wrap gap-1.5 p-2.5 rounded-control bg-surface border border-stat-group-text/40">
+          <div className="flex flex-wrap gap-1.5 p-2.5 rounded-control bg-surface border border-line">
             {activeWhiteList.map((ws) => (
               <div
                 key={ws.name}
-                className="inline-flex items-center gap-1 pl-2 pr-1 py-0.5 rounded-control bg-stat-group-bg border border-stat-group-text/40 text-stat-group-text text-2xs font-bold"
+                className="inline-flex items-center gap-1 pl-2 pr-1 py-0.5 rounded-control bg-subsurface border border-line text-stat-group-text text-2xs font-bold"
               >
                 <span>{ws.name}</span>
                 <button
                   type="button"
                   onClick={() => setWhiteSparkStars(ws.name, ws.stars >= 3 ? 1 : ws.stars + 1)}
                   title="Clique para alternar estrelas (1★–3★)"
-                  className="px-1 rounded-chip bg-surface border border-gold-solid text-gold-text text-2xs font-black"
+                  className="px-1 rounded-chip bg-surface border border-line text-gold-text text-2xs font-black"
                 >
                   {ws.stars}★
                 </button>
@@ -259,7 +259,7 @@ export default function ParentWhiteSparksSection({
               aria-pressed={whiteSparkCategory === tab.id} onClick={() => setWhiteSparkCategory(tab.id)}
               className={`px-2.5 py-1 rounded-control border text-2xs font-bold transition-colors ${
                 whiteSparkCategory === tab.id
-                  ? 'bg-stat-group-text border-stat-group-text text-surface'
+                  ? 'bg-surface-hover border-turf-solid/50 text-turf'
                   : 'bg-surface border-line text-ink-secondary hover:border-stat-group-text'
               }`}
             >
@@ -286,7 +286,7 @@ export default function ParentWhiteSparksSection({
                   onClick={() => toggleWhiteSpark(item.name)}
                   className={`w-full px-2.5 py-1.5 rounded-control border flex items-center justify-between gap-2 text-left transition-colors ${
                     isSelected
-                      ? 'bg-stat-group-bg border-stat-group-text text-stat-group-text'
+                      ? 'bg-surface-hover border-turf-solid/50 text-stat-group-text'
                       : 'bg-subsurface border-transparent hover:border-line-strong text-ink'
                   }`}
                 >
@@ -294,7 +294,7 @@ export default function ParentWhiteSparksSection({
                     <span
                       className={`w-4 h-4 rounded-chip flex items-center justify-center border shrink-0 ${
                         isSelected
-                          ? 'bg-stat-group-text border-stat-group-text text-surface'
+                          ? 'bg-surface-hover border-turf-solid/50 text-turf'
                           : 'bg-surface border-line-strong text-transparent'
                       }`}
                     >
@@ -304,21 +304,21 @@ export default function ParentWhiteSparksSection({
                   </div>
                   <div className="flex items-center gap-1 shrink-0">
                     {isInUmaKit && (
-                      <span className="text-2xs px-1.5 py-0.5 rounded-chip bg-turf-bg text-turf font-bold">
+                      <span className="text-2xs px-1.5 py-0.5 rounded-chip bg-subsurface text-turf font-bold">
                         Kit Uma
                       </span>
                     )}
                     {item.role && (
-                      <span className="text-2xs px-1.5 py-0.5 rounded-chip bg-sky-bg text-sky font-semibold">
+                      <span className="text-2xs px-1.5 py-0.5 rounded-chip bg-subsurface text-sky font-semibold">
                         {formatSkillRoleLabel(item.role)}
                       </span>
                     )}
                     <span
                       className={`text-2xs px-1.5 py-0.5 rounded-chip font-bold ${
                         item.category === 'scenario'
-                          ? 'bg-gold-bg text-gold-text'
+                          ? 'bg-subsurface text-gold-text'
                           : item.category === 'race'
-                            ? 'bg-sakura-bg text-sakura'
+                            ? 'bg-subsurface text-sakura'
                             : 'bg-subsurface text-ink-secondary'
                       }`}
                     >

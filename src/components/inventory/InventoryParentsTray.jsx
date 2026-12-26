@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import {
   Plus,
   Trash2,
@@ -7,17 +7,19 @@ import {
   Search,
   ChevronDown,
   Check,
-  LayoutGrid,
-  List,
+  Eye,
 } from 'lucide-react';
 import { UmaAvatar, ParentLineageIcon } from '../GameVisuals';
 import { Button, Input, Panel, SakuraPetals } from '../ui';
 import InventoryFilterDrawer from './InventoryFilterDrawer';
+import InventoryPagination from './InventoryPagination';
+import { useInventoryPagination } from '../../hooks/useInventoryPagination';
 import {
   computeParentLineageSummary,
-  getWhiteSparkName,
-  getWhiteSparkStars,
+  getUmaMoeBaseId,
 } from '../../engine/UmaMoeParentHelper';
+
+import { lookupSkillMeta } from '../../engine/skills/classify';
 
 const BLUE_OPTIONS = [
   { value: 'ALL', label: 'Todos Blue Sparks' },
@@ -43,13 +45,273 @@ const PINK_APTITUDE_LABELS = {
   EndRunner: 'End Closer',
 };
 
-const BLUE_SPARK_BADGE_MAP = {
-  Speed: 'bg-stat-speed-bg border-sky text-stat-speed-text',
-  Stamina: 'bg-stat-stamina-bg border-stat-stamina-text/40 text-stat-stamina-text',
-  Power: 'bg-stat-power-bg border-gold-solid text-stat-power-text',
-  Guts: 'bg-stat-guts-bg border-sakura text-stat-guts-text',
-  Wisdom: 'bg-stat-wit-bg border-turf text-stat-wit-text',
+const STAT_TEXT = {
+  Speed: 'text-stat-speed-text',
+  Stamina: 'text-stat-stamina-text',
+  Power: 'text-stat-power-text',
+  Guts: 'text-stat-guts-text',
+  Wisdom: 'text-stat-wit-text',
 };
+
+const blueName = (key) => key === 'Wisdom' ? 'Wit' : key;
+const pinkName = (key) => PINK_APTITUDE_LABELS[key] || key;
+const ordered = (breakdown) => Object.entries(breakdown).sort((a, b) => b[1] - a[1]);
+
+function SparkValue({ stars, name, tone = 'text-ink-secondary' }) {
+  return (
+    <span className="inline-flex min-w-0 items-baseline gap-1 rounded-chip bg-subsurface px-1.5 py-0.5 text-xs font-semibold">
+      <span className={`shrink-0 font-mono font-extrabold tabular-nums ${tone}`}>{stars}★</span>
+      <span className="min-w-0 break-words text-ink-secondary">{name}</span>
+    </span>
+  );
+}
+
+function SparkSummary({ lineage }) {
+  return (
+    <div className="grid min-w-0 gap-px overflow-hidden rounded-control border border-line bg-line sm:grid-cols-2">
+      <div className="min-w-0 bg-surface p-2.5">
+        <div className="mb-1 flex items-center justify-between gap-1">
+          <span className="text-2xs font-bold uppercase tracking-wide text-ink-secondary">Blue Sparks</span>
+          <span className="font-mono text-xs font-black tabular-nums text-sky">{lineage.totalBlueStars}★</span>
+        </div>
+        <div className="flex flex-wrap gap-1">
+          {ordered(lineage.blueBreakdown).map(([key, stars]) => (
+            <SparkValue key={key} stars={stars} name={blueName(key)} tone={STAT_TEXT[key]} />
+          ))}
+        </div>
+      </div>
+      <div className="min-w-0 bg-surface p-2.5">
+        <div className="mb-1 flex items-center justify-between gap-1">
+          <span className="text-2xs font-bold uppercase tracking-wide text-ink-secondary">Pink Sparks</span>
+          <span className="font-mono text-xs font-black tabular-nums text-sakura">{lineage.totalPinkStars}★</span>
+        </div>
+        <div className="flex flex-wrap gap-1">
+          {ordered(lineage.pinkBreakdown).map(([key, stars]) => (
+            <SparkValue key={key} stars={stars} name={pinkName(key)} tone="text-sakura" />
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function inheritedUniqueName(master) {
+  // Low-rarity initial versions use the pre-3-star skill in the character catalog.
+  // A Unique Spark can only exist after unlocking the inheritable version.
+  if (master?.baseRarity < 3) {
+    const baseId = getUmaMoeBaseId(master);
+    if (baseId) {
+      const meta = lookupSkillMeta(100000 + (baseId - 1000) * 10 + 1);
+      if (meta?.rarity === 'unique') return meta.name;
+    }
+  }
+  return master?.uniqueSkillName;
+}
+
+function OriginRow({ master, label, blueStat, blueStars, pinkAptitude, pinkStars, uniqueStars, fallbackId, highlighted = false }) {
+  const uniqueName = uniqueStars === 0 ? null : inheritedUniqueName(master);
+  return (
+    <div data-spark-origin-highlighted={highlighted ? 'true' : undefined}
+      className={['min-w-0 rounded-control border p-2 flex flex-col gap-1.5',
+        highlighted ? 'border-line-strong bg-surface-hover' : 'bg-surface border-transparent'].join(' ')}>
+      <div className="flex items-center gap-2 min-w-0">
+        <UmaAvatar master={master} size="xs" />
+        <div className="min-w-0">
+          <div className={['text-2xs font-bold uppercase tracking-wide', highlighted ? 'editorial-accent' : 'text-ink-secondary'].join(' ')}>{label}{highlighted && ' · Em destaque'}</div>
+          <div className="break-words text-xs font-extrabold leading-tight text-ink">{master?.name || fallbackId}</div>
+          {master?.title && <div className="break-words text-2xs text-ink-secondary">{master.title}</div>}
+        </div>
+      </div>
+      <div className="flex flex-wrap gap-1">
+        <SparkValue stars={blueStars} name={blueName(blueStat)} tone={STAT_TEXT[blueStat]} />
+        <SparkValue stars={pinkStars} name={pinkName(pinkAptitude)} tone="text-sakura" />
+        <SparkValue stars={uniqueStars ?? 3} name="Unique" tone="text-gold-text" />
+      </div>
+      {uniqueName && (
+        <div className="text-2xs text-ink-secondary break-words">{uniqueName}</div>
+      )}
+    </div>
+  );
+}
+
+function ParentOrigins({ repo, parent, master, lineage, origin }) {
+  return (
+    <section aria-label="Distribuição da linhagem" className="rounded-control border border-line bg-subsurface p-2.5 space-y-2">
+      <div className="flex items-center gap-1.5 text-2xs font-bold uppercase tracking-wide text-ink-secondary">
+        <ParentLineageIcon className="w-4 h-4 text-stat-group-text" />
+        Distribuição da linhagem
+      </div>
+      <OriginRow master={master} fallbackId={parent.umaId} label="Parent" highlighted={origin === "ownStars"}
+        blueStat={lineage.ownBlueStat} blueStars={lineage.ownBlueStars}
+        pinkAptitude={lineage.ownPinkAptitude} pinkStars={lineage.ownPinkStars}
+        uniqueStars={parent.uniqueStars} />
+      {lineage.hasGrandparents && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 border-l-2 border-line pl-2">
+          {(parent.legacyOrigin || []).map((gp, idx) => gp?.umaId && (
+            <OriginRow key={idx} master={repo.getUma(gp.umaId)} fallbackId={gp.umaId}
+              label={`Avó ${idx + 1}`} {...gp} highlighted={origin === "gp" + (idx + 1) + "Stars"} />
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function sparkOriginOptions(legacyOrigin) {
+  return [{ key: 'ownStars', label: 'P', name: 'Parent' },
+    ...(legacyOrigin || []).flatMap((gp, idx) => gp?.umaId ? [{ key: 'gp' + (idx + 1) + 'Stars', label: 'A' + (idx + 1), name: 'Avó ' + (idx + 1) }] : [])];
+}
+
+function WhiteSparkMatrix({ lineage, legacyOrigin, origin }) {
+  const rows = lineage.whiteBreakdown;
+  const sources = sparkOriginOptions(legacyOrigin);
+  const active = sources.find((src) => src.key === origin);
+  const activeRows = active ? rows.filter((row) => row[active.key] > 0) : [];
+  return (
+    <section aria-label="White Sparks da linhagem" className="rounded-control border border-line bg-surface overflow-hidden">
+      <div className="flex flex-wrap items-center justify-between gap-1 bg-subsurface px-2.5 py-2">
+        <h5 className="text-xs font-bold text-ink">White Sparks</h5>
+        <span className="text-2xs font-semibold text-ink-secondary">{rows.length} distintos · {rows.reduce((sum, row) => sum + row.totalStars, 0)}★</span>
+      </div>
+      {active && (
+        <div className="px-2.5 py-1.5 border-b border-line bg-surface-hover text-2xs font-semibold editorial-accent" aria-live="polite">
+          {active.name}: {activeRows.length} White Sparks · {activeRows.reduce((sum, row) => sum + row[active.key], 0)}★
+        </div>
+      )}
+      {rows.length === 0 ? <p className="p-2.5 text-xs text-ink-secondary">Nenhum White Spark registrado.</p> : (
+        <>
+          <table className="w-full table-fixed text-left text-2xs" aria-label="White Sparks por origem e total">
+            <colgroup><col />{sources.map((src) => <col key={src.key} className="w-[12%]" />)}<col className="w-[15%]" /></colgroup>
+            <thead className="border-b border-line text-ink-secondary">
+              <tr><th scope="col" className="py-1.5 pl-2.5 pr-1 font-semibold">Spark</th>
+                {sources.map((src) => <th key={src.key} scope="col" className={['py-1.5 text-center font-semibold', origin === src.key ? 'bg-surface-hover editorial-accent font-black' : ''].join(' ')} title={src.name} aria-label={src.name}>{src.label}</th>)}
+                <th scope="col" className="py-1.5 text-center font-bold">Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row) => (
+                <tr key={row.name} data-spark-highlighted={active && row[active.key] > 0 ? 'true' : undefined}
+                  className={['border-b border-line last:border-b-0', active && row[active.key] > 0 ? 'bg-surface-hover' : 'even:bg-subsurface/60'].join(' ')}>
+                  <th scope="row" className={['py-1.5 pl-2.5 pr-1 font-semibold break-words', active && row[active.key] > 0 ? 'editorial-accent' : 'text-ink'].join(' ')}>{row.name}</th>
+                  {sources.map((src) => <td key={src.key} className={['py-1.5 text-center font-mono tabular-nums',
+                    origin === src.key && row[src.key] > 0 ? 'font-black editorial-accent' : 'text-ink-secondary'].join(' ')}>{row[src.key] > 0 ? row[src.key] : '—'}</td>)}
+                  <td className="py-1.5 text-center font-mono font-black tabular-nums text-gold-text">{row.totalStars}★</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <div className="text-2xs text-ink-secondary px-2.5 py-1.5 border-t border-line">
+            {sources.map((src) => `${src.label}: ${src.name}`).join(' · ')}
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+
+function CompactSparkSummary({ parent, lineage }) {
+  const whiteStars = lineage.whiteBreakdown.reduce((sum, row) => sum + row.totalStars, 0);
+  return (
+    <div className="rounded-control border border-line bg-surface divide-y divide-line">
+      <div className="px-2 py-1.5">
+        <div className="flex items-center justify-between gap-1 text-2xs font-bold text-ink-secondary">
+          <span>Blue Sparks</span><span className="font-mono text-sky tabular-nums">{lineage.totalBlueStars}★</span>
+        </div>
+        <div className="flex flex-wrap gap-x-2 gap-y-0.5 text-xs font-semibold text-ink-secondary">
+          {ordered(lineage.blueBreakdown).map(([key, stars]) => (
+            <span key={key} className="min-w-0 break-words"><strong className={STAT_TEXT[key]}>{stars}★</strong> {blueName(key)}</span>
+          ))}
+        </div>
+      </div>
+      <div className="px-2 py-1.5">
+        <div className="flex items-center justify-between gap-1 text-2xs font-bold text-ink-secondary">
+          <span>Pink Sparks</span><span className="font-mono text-sakura tabular-nums">{lineage.totalPinkStars}★</span>
+        </div>
+        <div className="flex flex-wrap gap-x-2 gap-y-0.5 text-xs font-semibold text-ink-secondary">
+          {ordered(lineage.pinkBreakdown).map(([key, stars]) => (
+            <span key={key} className="min-w-0 break-words"><strong className="text-sakura">{stars}★</strong> {pinkName(key)}</span>
+          ))}
+        </div>
+      </div>
+      <div className="grid grid-cols-2 divide-x divide-line">
+        <div className="min-w-0 px-2 py-1.5">
+          <div className="text-2xs font-bold text-ink-secondary">Unique · Parent</div>
+          <div className="text-xs font-extrabold text-gold-text">{parent.uniqueStars ?? 3}★</div>
+        </div>
+        <div className="min-w-0 px-2 py-1.5">
+          <div className="text-2xs font-bold text-ink-secondary">White Sparks</div>
+          <div className="text-xs font-extrabold text-ink tabular-nums">{lineage.whiteBreakdown.length} <span className="text-2xs font-semibold text-ink-secondary">· {whiteStars}★</span></div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ParentDetailsButton({ repo, parent, master, lineage }) {
+  const [open, setOpen] = useState(false);
+  const [origin, setOrigin] = useState('all');
+  const origins = [{ key: 'all', name: 'Todos' }, ...sparkOriginOptions(parent.legacyOrigin)];
+  const dialogRef = useRef(null);
+  const triggerRef = useRef(null);
+  const headingId = useId();
+  const name = master?.name || parent.umaId;
+
+  useEffect(() => {
+    if (open && dialogRef.current && !dialogRef.current.open) dialogRef.current.showModal();
+  }, [open]);
+
+  return (
+    <>
+      <Button ref={triggerRef} size="xs" variant="tertiary" className="flex-1 min-w-0 min-h-9"
+        aria-haspopup="dialog" aria-label={'Ver detalhes de ' + name} onClick={() => { setOrigin('all'); setOpen(true); }}>
+        <Eye className="size-3.5 shrink-0" aria-hidden="true" /> Detalhes
+      </Button>
+      {open && (
+        <dialog ref={dialogRef} aria-modal="true" aria-labelledby={headingId}
+          onClose={() => { setOpen(false); triggerRef.current?.focus({ preventScroll: true }); }}
+          onClick={(event) => { if (event.target === event.currentTarget) dialogRef.current?.close(); }}
+          className="skill-picker-dialog m-auto w-11/12 max-w-2xl max-h-[90dvh] overflow-hidden rounded-card border border-line-strong bg-surface p-0 text-ink shadow-paper backdrop:bg-black/60">
+          <div className="flex flex-col max-h-[88dvh]">
+            <header className="flex shrink-0 items-center justify-between gap-2 border-b border-line px-3 py-2.5 sm:px-5 sm:py-4">
+              <div className="min-w-0 flex items-center gap-2">
+                <UmaAvatar master={master} size="sm" />
+                <div className="min-w-0">
+                  <div className="text-2xs font-bold text-ink-secondary">Detalhes dos Sparks · {parent.source === 'friend' ? 'Empréstimo' : 'Meu Legado'}</div>
+                  <h4 id={headingId} className="font-display text-base font-extrabold text-ink break-words">{name}</h4>
+                  {master?.title && <div className="text-xs text-ink-secondary break-words">{master.title}</div>}
+                </div>
+              </div>
+              <Button variant="ghost" size="sm" aria-label="Fechar detalhes de Parent" onClick={() => dialogRef.current?.close()}>
+                <X className="size-4" aria-hidden="true" />
+              </Button>
+            </header>
+            <div className="shrink-0 border-b border-line bg-subsurface px-3 py-2 sm:px-5">
+              <div role="group" aria-label="Destacar origem dos Sparks" className="flex flex-wrap items-center gap-1.5">
+                <span className="text-2xs font-bold text-ink-secondary mr-1">Destacar:</span>
+                {origins.map((item) => (
+                  <button type="button" key={item.key} aria-pressed={origin === item.key}
+                    onClick={() => setOrigin(item.key)}
+                    className="theme-choice rounded-control border border-line bg-surface px-2.5 py-1.5 text-xs font-bold text-ink-secondary">
+                    {item.name}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="skill-picker-scroll min-h-0 overflow-y-auto space-y-3 px-3 py-3 sm:px-5 sm:py-4">
+              <SparkSummary lineage={lineage} />
+              <ParentOrigins repo={repo} parent={parent} master={master} lineage={lineage} origin={origin} />
+              <WhiteSparkMatrix lineage={lineage} legacyOrigin={parent.legacyOrigin} origin={origin} />
+              {parent.note && <div className="rounded-control border border-line bg-subsurface p-2.5 text-xs text-ink-secondary break-words">{parent.note}</div>}
+            </div>
+            <footer className="flex shrink-0 justify-end border-t border-line px-3 py-2 sm:px-5">
+              <Button size="xs" variant="tertiary" onClick={() => dialogRef.current?.close()}>Fechar</Button>
+            </footer>
+          </div>
+        </dialog>
+      )}
+    </>
+  );
+}
 
 export default function InventoryParentsTray({
   repo,
@@ -64,8 +326,6 @@ export default function InventoryParentsTray({
   setInventoryParentSourceFilter,
   isParentsTrayOpen,
   setIsParentsTrayOpen,
-  parentsTrayCompact,
-  setParentsTrayCompact,
   selectedDeleteParentIds,
   setSelectedDeleteParentIds,
   selectedParentSet,
@@ -75,6 +335,8 @@ export default function InventoryParentsTray({
   openAddParentModal,
   openEditParentModal,
 }) {
+  const pagination = useInventoryPagination(filteredOwnedParents, JSON.stringify([normalizedParentSearch, inventoryParentBlueFilter, inventoryParentSourceFilter]));
+  const displayedParents = pagination.items;
   return (
     <Panel accent="group" className="inventory-filter-host overflow-hidden">
       <div className="px-3 py-3 sm:px-5 sm:py-4 flex flex-wrap justify-between items-center gap-3 bg-surface">
@@ -112,33 +374,10 @@ export default function InventoryParentsTray({
           <button
             type="button"
             onClick={openAddParentModal}
-            className="px-3 py-1.5 rounded-control inventory-tray-action [--tray-action-ink:var(--stat-group-text)] bg-stat-group-bg border border-stat-group-text/50 hover:border-stat-group-text hover:opacity-90 text-xs font-bold text-stat-group-text flex items-center gap-1.5 transition-colors"
+            className="px-3 py-1.5 rounded-control inventory-tray-action [--tray-action-ink:var(--stat-group-text)] bg-subsurface border border-line hover:border-line-strong hover:opacity-90 text-xs font-bold text-stat-group-text flex items-center gap-1.5 transition-colors"
           >
             <Plus className="w-3.5 h-3.5" /> Novo Parente
           </button>
-          {isParentsTrayOpen && ownedParents.length > 0 && (
-            <button
-              type="button"
-              aria-pressed={parentsTrayCompact}
-              onClick={() => setParentsTrayCompact((prev) => !prev)}
-              title={parentsTrayCompact ? 'Exibir detalhes completos' : 'Exibir em grade compacta'}
-              className={`px-3 py-1.5 rounded-control border text-xs font-bold flex items-center gap-1.5 transition-colors ${
-                parentsTrayCompact
-                  ? 'bg-stat-group-bg border-stat-group-text text-stat-group-text'
-                  : 'bg-surface border-line-strong text-ink-secondary hover:border-stat-group-text hover:text-stat-group-text'
-              }`}
-            >
-              {parentsTrayCompact ? (
-                <>
-                  <List className="w-3.5 h-3.5" /> Detalhada
-                </>
-              ) : (
-                <>
-                  <LayoutGrid className="w-3.5 h-3.5" /> Compacta
-                </>
-              )}
-            </button>
-          )}
           <Button
             type="button"
             variant="tertiary"
@@ -221,7 +460,7 @@ export default function InventoryParentsTray({
 
             {filteredOwnedParents.length > 0 &&
               (() => {
-                const allVisibleSelected = filteredOwnedParents.every((p) =>
+                const allVisibleSelected = displayedParents.every((p) =>
                   selectedParentSet.has(p.id)
                 );
                 return (
@@ -230,34 +469,34 @@ export default function InventoryParentsTray({
                     aria-pressed={allVisibleSelected}
                     onClick={() => {
                       if (allVisibleSelected) {
-                        const visibleSet = new Set(filteredOwnedParents.map((p) => p.id));
+                        const visibleSet = new Set(displayedParents.map((p) => p.id));
                         setSelectedDeleteParentIds((prev) =>
                           prev.filter((id) => !visibleSet.has(id))
                         );
                       } else {
                         setSelectedDeleteParentIds((prev) =>
                           Array.from(
-                            new Set([...prev, ...filteredOwnedParents.map((p) => p.id)])
+                            new Set([...prev, ...displayedParents.map((p) => p.id)])
                           )
                         );
                       }
                     }}
                     className={`h-9 px-3 rounded-control border text-xs font-bold inline-flex items-center transition-colors ${
                       allVisibleSelected
-                        ? 'bg-stat-group-bg border-stat-group-text text-stat-group-text'
+                        ? 'bg-subsurface border-line-strong text-stat-group-text'
                         : 'bg-surface border-line-strong text-stat-group-text/90 hover:border-stat-group-text hover:bg-stat-group-bg/40'
                     }`}
                   >
                     {allVisibleSelected
-                      ? 'Desmarcar visíveis'
-                      : `Selecionar visíveis (${filteredOwnedParents.length})`}
+                      ? 'Desmarcar página'
+                      : `Selecionar página (${displayedParents.length})`}
                   </button>
                 );
               })()}
           </div>
 
           {selectedDeleteParentIds.length > 0 && (
-            <div className="bg-stat-group-bg border border-stat-group-text rounded-control px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+            <div className="bg-subsurface border border-line rounded-control px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs font-bold text-stat-group-text">
                 {selectedDeleteParentIds.length}{' '}
                 {selectedDeleteParentIds.length === 1
@@ -327,27 +566,20 @@ export default function InventoryParentsTray({
               )}
             </Panel>
           ) : (
-            <div>
-              {parentsTrayCompact ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5">
-                  {filteredOwnedParents.map((p) => {
+            <div className="space-y-3">
+              <InventoryPagination label="Parents" pagination={pagination} />
+                <div className="grid grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2.5">
+                  {displayedParents.map((p) => {
                     const master = repo.getUma(p.umaId);
                     const lineage = computeParentLineageSummary(p);
                     const isSelected = selectedParentSet.has(p.id);
-                    const blueClass =
-                      BLUE_SPARK_BADGE_MAP[lineage.primaryBlueStat] ||
-                      'bg-sky-bg border-sky-solid/40 text-sky';
-                    const pinkSummary = Object.entries(lineage.pinkBreakdown || {})
-                      .sort((a, b) => b[1] - a[1])
-                      .map(([k, v]) => `${v}★ ${PINK_APTITUDE_LABELS[k] || k}`)
-                      .join(' + ');
-                    const whiteCount = Array.isArray(p.whiteSparks) ? p.whiteSparks.length : 0;
                     return (
-                      <div
+                      <article
                         key={p.id}
-                        className={`border p-2.5 rounded-card flex flex-col gap-2 h-full transition-colors ${
+                        aria-label={master?.name || p.umaId}
+                        className={`border p-2.5 rounded-card flex flex-col gap-2 min-w-0 h-full transition-colors ${
                           isSelected
-                            ? 'border-sakura ring-1 ring-sakura-solid/40 bg-sakura-bg'
+                            ? 'border-turf-solid/60 bg-surface-hover'
                             : 'bg-subsurface border-line hover:border-line-strong'
                         }`}
                       >
@@ -380,56 +612,29 @@ export default function InventoryParentsTray({
                                 className={`text-2xs px-1.5 py-0.5 rounded-chip font-extrabold shrink-0 ${
                                   p.source === 'friend'
                                     ? 'bg-stat-group-bg text-stat-group-text'
-                                    : 'bg-turf-bg text-turf'
+                                    : 'bg-subsurface text-ink-secondary'
                                 }`}
                               >
                                 {p.source === 'friend' ? 'Friend' : 'Meu'}
                               </span>
                             </div>
                             {master?.title && (
-                              <div className="text-2xs text-sakura font-semibold truncate">
+                              <div className="text-2xs text-ink-secondary font-semibold truncate">
                                 [{master.title}]
                               </div>
                             )}
                           </div>
                         </div>
 
-                        <div className="flex flex-wrap gap-1">
-                          <span
-                            className={`text-2xs px-1.5 py-0.5 rounded-chip border font-extrabold ${blueClass}`}
-                          >
-                            {lineage.blueSummaryLabel}
-                          </span>
-                          <span className="text-2xs px-1.5 py-0.5 rounded-chip border bg-sakura-bg border-sakura text-sakura font-extrabold">
-                            {pinkSummary}
-                          </span>
-                          <span className="text-2xs px-1.5 py-0.5 rounded-chip border bg-gold-bg border-gold-solid text-gold-text font-bold">
-                            {p.uniqueStars || 3}★ Unique
-                          </span>
-                          {whiteCount > 0 && (
-                            <span className="text-2xs px-1.5 py-0.5 rounded-chip border bg-surface border-line text-ink-secondary font-bold">
-                              {whiteCount} White
-                            </span>
-                          )}
-                        </div>
+                        {p.note && <div title={p.note} className="text-2xs text-ink-secondary truncate">{p.note}</div>}
+                        <CompactSparkSummary parent={p} lineage={lineage} />
 
-                        {lineage.activeGrandparents.length > 0 && (
-                          <div className="text-2xs text-ink-secondary bg-surface border border-line rounded-control px-2 py-1 line-clamp-2 break-words">
-                            Avós:{' '}
-                            {lineage.activeGrandparents
-                              .map((gp) => {
-                                const gm = repo.getUma(gp.umaId);
-                                return `${gm?.name || gp.umaId} (${gp.blueStars}★ ${gp.blueStat === 'Wisdom' ? 'Wit' : gp.blueStat})`;
-                              })
-                              .join(' · ')}
-                          </div>
-                        )}
-
-                        <div className="flex justify-end gap-1.5 pt-1.5 mt-auto border-t border-line">
+                        <div className="flex items-center gap-1.5 mt-auto">
+                          <ParentDetailsButton repo={repo} parent={p} master={master} lineage={lineage} />
                           <button
                             type="button"
                             onClick={() => openEditParentModal(p)}
-                            className="p-1.5 bg-surface border border-line hover:border-stat-group-text rounded-control text-ink-secondary"
+                            className="size-9 flex shrink-0 items-center justify-center bg-surface border border-line hover:border-stat-group-text rounded-control text-ink-secondary"
                             title="Editar Parente"
                             aria-label={`Editar parente ${master?.name || p.umaId}`}
                           >
@@ -438,239 +643,18 @@ export default function InventoryParentsTray({
                           <button
                             type="button"
                             onClick={() => handleRemoveParent(p.id)}
-                            className="p-1.5 bg-surface border border-sakura hover:bg-sakura-bg text-sakura rounded-control"
+                            className="size-9 flex shrink-0 items-center justify-center bg-surface border border-line hover:bg-sakura-bg text-ink-secondary hover:text-sakura rounded-control"
                             title="Remover"
                             aria-label={`Remover parente ${master?.name || p.umaId}`}
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
                         </div>
-                      </div>
+                      </article>
                     );
                   })}
                 </div>
-              ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {filteredOwnedParents.map((p) => {
-                    const master = repo.getUma(p.umaId);
-                    const lineage = computeParentLineageSummary(p);
-                    const isSelected = selectedParentSet.has(p.id);
-                    const blueClass =
-                      BLUE_SPARK_BADGE_MAP[lineage.primaryBlueStat] ||
-                      'bg-sky-bg border-sky-solid/40 text-sky';
-                    const pinkSummary = Object.entries(lineage.pinkBreakdown || {})
-                      .sort((a, b) => b[1] - a[1])
-                      .map(([k, v]) => `${v}★ ${PINK_APTITUDE_LABELS[k] || k}`)
-                      .join(' + ');
-                    const whiteList = Array.isArray(p.whiteSparks) ? p.whiteSparks : [];
-                    return (
-                      <div
-                        key={p.id}
-                        className={`border p-4 rounded-card flex flex-col gap-3 h-full transition-colors ${
-                          isSelected
-                            ? 'border-sakura ring-1 ring-sakura-solid/40 bg-sakura-bg'
-                            : 'bg-surface border-line hover:border-line-strong'
-                        }`}
-                      >
-                        <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-line">
-                          <div className="flex items-center gap-2 min-w-0">
-                            <button
-                              type="button"
-                              role="checkbox"
-                              aria-checked={isSelected}
-                              aria-label={`Selecionar parente ${master?.name || p.umaId}`}
-                              onClick={() => toggleDeleteParentSelection(p.id)}
-                              title={isSelected ? 'Desmarcar' : 'Selecionar para excluir'}
-                              className={`w-5 h-5 rounded-chip flex items-center justify-center border shrink-0 transition-colors ${
-                                isSelected
-                                  ? 'bg-sakura-solid border-sakura-solid text-sakura-on'
-                                  : 'bg-subsurface border-line-strong text-transparent hover:border-stat-group-text'
-                              }`}
-                            >
-                              <Check className="w-3.5 h-3.5" />
-                            </button>
-                            <span
-                              className={`text-2xs px-2 py-0.5 rounded-chip border font-extrabold shrink-0 ${
-                                p.source === 'friend'
-                                  ? 'bg-stat-group-bg border-stat-group-text/40 text-stat-group-text'
-                                  : 'bg-turf-bg border-turf text-turf'
-                              }`}
-                            >
-                              {p.source === 'friend' ? 'Empréstimo' : 'Meu Legado'}
-                            </span>
-                          </div>
-
-                          <div className="flex gap-1 shrink-0">
-                            <button
-                              type="button"
-                              onClick={() => openEditParentModal(p)}
-                              title="Editar Sparks, Legacy Origin e Nota"
-                              aria-label={`Editar parente ${master?.name || p.umaId}`}
-                              className="min-h-[36px] min-w-[36px] sm:min-h-0 sm:min-w-0 p-1.5 bg-subsurface border border-line-strong hover:border-stat-group-text rounded-control text-ink-secondary inline-flex items-center justify-center"
-                            >
-                              <Edit3 className="w-3.5 h-3.5" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleRemoveParent(p.id)}
-                              title="Remover"
-                              aria-label={`Remover parente ${master?.name || p.umaId}`}
-                              className="min-h-[36px] min-w-[36px] sm:min-h-0 sm:min-w-0 p-1.5 bg-subsurface border border-sakura/35 hover:bg-sakura-bg text-sakura rounded-control inline-flex items-center justify-center"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
-                        </div>
-
-                        <div className="flex items-center gap-3 min-w-0">
-                          <UmaAvatar master={master} size="md" />
-                          <div className="min-w-0 flex-1 space-y-0.5">
-                            <h4
-                              title={master?.name || p.umaId}
-                              className="font-extrabold text-ink text-sm truncate leading-snug"
-                            >
-                              {master?.name || p.umaId}
-                            </h4>
-                            {master?.title && (
-                              <div className="text-2xs text-sakura font-semibold truncate">
-                                [{master.title}]
-                              </div>
-                            )}
-                            {master?.uniqueSkillName && (
-                              <div className="text-2xs text-ink-secondary truncate">
-                                Ult: <strong className="text-ink">{master.uniqueSkillName}</strong>
-                              </div>
-                            )}
-                          </div>
-                        </div>
-
-                        <div className="flex flex-wrap gap-1.5">
-                          <span
-                            className={`text-2xs px-2 py-0.5 rounded-control border font-extrabold ${blueClass}`}
-                          >
-                            {lineage.blueSummaryLabel}
-                          </span>
-                          <span className="text-2xs px-2 py-0.5 rounded-control border bg-sakura-bg border-sakura text-sakura font-extrabold">
-                            {pinkSummary}
-                          </span>
-                          <span className="text-2xs px-2 py-0.5 rounded-control border bg-gold-bg border-gold-solid text-gold-text font-bold">
-                            {p.uniqueStars || 3}★ Unique
-                          </span>
-                        </div>
-
-                        {lineage.activeGrandparents.length > 0 && (
-                          <div className="bg-subsurface border border-line rounded-control p-2.5 space-y-1.5">
-                            <div className="flex items-center justify-between gap-2 text-2xs font-black uppercase tracking-wide text-stat-group-text">
-                              <span>Legacy Origin (Avós)</span>
-                              <span className="normal-case font-bold text-ink-secondary">
-                                Parente: {lineage.ownBlueStars}★ {lineage.ownBlueStat === 'Wisdom' ? 'Wit' : lineage.ownBlueStat} · {lineage.ownPinkStars}★{' '}
-                                {PINK_APTITUDE_LABELS[lineage.ownPinkAptitude] || lineage.ownPinkAptitude}
-                              </span>
-                            </div>
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                              {lineage.activeGrandparents.map((gp, gpIdx) => {
-                                const gpMaster = repo.getUma(gp.umaId);
-                                const gpPink = PINK_APTITUDE_LABELS[gp.pinkAptitude] || gp.pinkAptitude;
-                                const gpWhites = Array.isArray(gp.whiteSparks) ? gp.whiteSparks : [];
-                                return (
-                                  <div
-                                    key={`${gp.umaId}-${gpIdx}`}
-                                    className="bg-surface border border-line rounded-control px-2 py-1.5 space-y-1 min-w-0"
-                                  >
-                                    <div className="flex items-center gap-2 min-w-0">
-                                      <UmaAvatar master={gpMaster} size="xs" />
-                                      <div className="min-w-0 flex-1">
-                                        <div className="text-2xs font-bold text-ink truncate">
-                                          {gpMaster?.name || gp.umaId}
-                                        </div>
-                                        <div className="text-2xs text-ink-secondary break-words">
-                                          {gp.blueStars}★ {gp.blueStat === 'Wisdom' ? 'Wit' : gp.blueStat} · {gp.pinkStars}★ {gpPink} ·{' '}
-                                          {gp.uniqueStars || 3}★ Unique
-                                        </div>
-                                      </div>
-                                    </div>
-                                    {gpWhites.length > 0 && (
-                                      <div className="flex flex-wrap gap-1 pt-0.5 border-t border-line">
-                                        {gpWhites.map((gws) => {
-                                          const gName = getWhiteSparkName(gws);
-                                          const gStars = getWhiteSparkStars(gws);
-                                          if (!gName) return null;
-                                          return (
-                                            <span
-                                              key={gName}
-                                              className="text-2xs px-1.5 py-0.5 rounded-chip bg-subsurface border border-line text-ink-secondary font-semibold"
-                                            >
-                                              <strong className="text-gold-text">
-                                                {gStars}★
-                                              </strong>{' '}
-                                              {gName}
-                                            </span>
-                                          );
-                                        })}
-                                      </div>
-                                    )}
-                                  </div>
-                                );
-                              })}
-                            </div>
-                          </div>
-                        )}
-
-                        {(lineage.whiteBreakdown.length > 0 || whiteList.length > 0) && (
-                          <div className="space-y-1 pt-0.5">
-                            {lineage.activeGrandparents.length > 0 && (
-                              <div className="text-2xs font-bold text-ink-secondary">
-                                Sparks Cinzas da Linhagem (Pai + Avós):
-                              </div>
-                            )}
-                            <div className="flex flex-wrap gap-1">
-                              {(lineage.whiteBreakdown.length > 0
-                                ? lineage.whiteBreakdown
-                                : whiteList.map((ws) => ({
-                                    name: getWhiteSparkName(ws),
-                                    totalStars: getWhiteSparkStars(ws),
-                                    ownStars: 0,
-                                    gp1Stars: 0,
-                                    gp2Stars: 0,
-                                  }))
-                              ).map((wb) => {
-                                if (!wb.name) return null;
-                                const parts = [];
-                                if (wb.ownStars > 0) parts.push(`${wb.ownStars}★ Pai`);
-                                if (wb.gp1Stars > 0) parts.push(`${wb.gp1Stars}★ Avô 1`);
-                                if (wb.gp2Stars > 0) parts.push(`${wb.gp2Stars}★ Avô 2`);
-                                return (
-                                  <span
-                                    key={wb.name}
-                                    title={parts.length > 0 ? parts.join(' + ') : undefined}
-                                    className="text-2xs px-2 py-0.5 rounded-chip bg-subsurface border border-line text-ink-secondary font-semibold"
-                                  >
-                                    <strong className="text-gold-text">
-                                      {wb.totalStars}★
-                                    </strong>{' '}
-                                    {wb.name}
-                                    {parts.length > 1 && (
-                                      <span className="text-2xs text-ink-muted ml-1">
-                                        ({parts.join('+')})
-                                      </span>
-                                    )}
-                                  </span>
-                                );
-                              })}
-                            </div>
-                          </div>
-                        )}
-
-                        {p.note && (
-                          <div className="text-2xs text-ink-secondary bg-subsurface border border-line rounded-control px-2.5 py-1.5 break-words">
-                            {p.note}
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
+              <InventoryPagination label="Parents" pagination={pagination} bottom />
             </div>
           )}
         </div>

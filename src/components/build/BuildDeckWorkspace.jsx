@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Trophy,
   AlertCircle,
@@ -17,7 +17,7 @@ import {
 import { SupportCardThumb, SupportTypeIcon, SupportCardStatsStrip } from '../GameVisuals';
 import { formatUncapLabel, getSupportCardLevel } from '../gameVisualHelpers';
 import { evaluateCardGoldSkillsForBuild } from '../../engine/SkillRecommender';
-import { cardConflictsWithUsedChars, markCardCharsUsed } from '../../engine/cardScoring';
+import { eligibleSwapCards, rankDeckSwapCards } from '../../engine/deckSwapRanking';
 import SectionDrawer from '../SectionDrawer';
 import { matchMetaDeckSlots } from '../../engine/metaCompare';
 import { Button, Panel, Pennant, formatStatLabel } from '../ui';
@@ -48,7 +48,7 @@ export default function BuildDeckWorkspace({
   displayedDeckScore,
   displayedPortfolio,
   hasSlotOverrides,
-  activeDeckCardIdSet,
+  swapRankingContext = null,
   expandedSwapSlot,
   setExpandedSwapSlot,
   handleSwapSlotCard,
@@ -69,6 +69,7 @@ export default function BuildDeckWorkspace({
   const [swapTypeFilter, setSwapTypeFilter] = useState('ALL');
   const [isRatioPanelOpen, setIsRatioPanelOpen] = useState(false);
   const swapTitleRef = useRef(null);
+  const swapDialogRef = useRef(null);
   const swapTriggerRefs = useRef({});
   const prevOpenSlotRef = useRef(null);
   const returnFocusSlotRef = useRef(null);
@@ -76,34 +77,13 @@ export default function BuildDeckWorkspace({
   const hasFullPools = Array.isArray(allUsableOwnedCards) || Array.isArray(allUsableRentalCards);
   const hasAnyCardInDeck = sixDeckSlots.some((s) => !s.isEmpty);
 
-  const getAllAlternativesForSlot = (slot) => {
+  const getAllAlternativesForSlot = useCallback((slot) => {
     if (!slot) return [];
-    const basePool = hasFullPools
-      ? slot.isRental
-        ? allUsableRentalCards || []
-        : allUsableOwnedCards || []
+    const pool = hasFullPools
+      ? slot.isRental ? allUsableRentalCards || [] : allUsableOwnedCards || []
       : slot.alternatives || [];
-
-    if (!hasFullPools) return basePool;
-
-    const otherCharKeys = new Set();
-    sixDeckSlots.forEach((other) => {
-      if (other.isEmpty || other.bayNumber === slot.bayNumber) return;
-      const m = repo.getSupportCard(other.cardId);
-      if (m) markCardCharsUsed(m, otherCharKeys);
-    });
-
-    return basePool.filter((cand) => {
-      if (!slot.isEmpty && cand.cardId === slot.cardId) return true;
-      const candMaster = repo.getSupportCard(cand.cardId);
-      if (!candMaster) return false;
-      const inOtherBay = sixDeckSlots.some(
-        (other) => !other.isEmpty && other.bayNumber !== slot.bayNumber && other.cardId === cand.cardId
-      );
-      if (inOtherBay) return true;
-      return !cardConflictsWithUsedChars(candMaster, otherCharKeys);
-    });
-  };
+    return eligibleSwapCards(repo, sixDeckSlots, slot, pool);
+  }, [repo, sixDeckSlots, hasFullPools, allUsableOwnedCards, allUsableRentalCards]);
 
   const openSwapSlot = useMemo(
     () =>
@@ -123,6 +103,17 @@ export default function BuildDeckWorkspace({
   const activeSwapSlotIndex = openSwapSlot
     ? (openSwapSlot.sourceIndex ?? openSwapSlot.bayNumber - 1)
     : null;
+
+  const rankedAlternatives = useMemo(() => {
+    if (!openSwapSlot) return [];
+    const candidates = getAllAlternativesForSlot(openSwapSlot);
+    if (!swapRankingContext) {
+      return [...candidates].sort((a, b) => (b.deckScoreDelta ?? b.score ?? 0) - (a.deckScoreDelta ?? a.score ?? 0))
+        .map((alt, index) => ({ ...alt, swapRank: index + 1 }));
+    }
+    return rankDeckSwapCards({ repo, slots: sixDeckSlots, targetSlot: openSwapSlot,
+      candidates, context: swapRankingContext, currentScore: displayedDeckScore });
+  }, [repo, sixDeckSlots, openSwapSlot, getAllAlternativesForSlot, swapRankingContext, displayedDeckScore]);
 
   useEffect(() => {
     if (activeSwapSlotIndex === null) return undefined;
@@ -145,6 +136,10 @@ export default function BuildDeckWorkspace({
       returnFocusSlotRef.current = null;
       setSwapSearch('');
       setSwapTypeFilter('ALL');
+      if (swapDialogRef.current && !swapDialogRef.current.open) {
+        if (typeof swapDialogRef.current.showModal === 'function') swapDialogRef.current.showModal();
+        else swapDialogRef.current.setAttribute('open', '');
+      }
       swapTitleRef.current?.focus();
       return;
     }
@@ -442,18 +437,10 @@ export default function BuildDeckWorkspace({
           const srcIdx = item.sourceIndex ?? bayNum - 1;
           const alternatives = getAllAlternativesForSlot(item);
           const isSwapOpen = expandedSwapSlot === srcIdx;
-          const mdColStartClass = (bayNum - 1) % 2 === 0 ? 'md:col-start-1' : 'md:col-start-2';
-          const xlColStartClass =
-            (bayNum - 1) % 3 === 0
-              ? 'xl:col-start-1'
-              : (bayNum - 1) % 3 === 1
-                ? 'xl:col-start-2'
-                : 'xl:col-start-3';
-
           const renderSwapDrawer = (baseSlotScore) => {
             if (!isSwapOpen || alternatives.length === 0) return null;
             const normQuery = swapSearch.trim().toLowerCase();
-            const filteredAlts = alternatives.filter((alt) => {
+            const filteredAlts = rankedAlternatives.filter((alt) => {
               const altMaster = repo.getSupportCard(alt.cardId);
               if (!altMaster) return false;
               if (swapTypeFilter !== 'ALL' && altMaster.cardType !== swapTypeFilter) {
@@ -471,31 +458,17 @@ export default function BuildDeckWorkspace({
             });
 
             return (
-              <div
-                id="swap-panel"
+              <dialog id="swap-panel" ref={swapDialogRef}
                 data-testid={`deck-swap-drawer-${bayNum}`}
-                className="tracen-drawer-body col-span-full min-w-0"
-              >
-                <div
-                  aria-hidden="true"
-                  className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 pointer-events-none -mb-[1px]"
-                >
-                  <div className={`${mdColStartClass} ${xlColStartClass} flex pl-9`}>
-                    <svg
-                      width="18"
-                      height="9"
-                      viewBox="0 0 18 9"
-                      className="text-turf-solid fill-current"
-                    >
-                      <path d="M9 0L18 9H0L9 0Z" />
-                    </svg>
-                  </div>
-                </div>
-
-                <div className="rounded-card border build-theme-outline bg-surface p-3 sm:p-4 space-y-3 shadow-paper">
+                aria-modal="true" aria-labelledby="swap-panel-title"
+                onCancel={(event) => { event.preventDefault(); handleCloseSwapPanel(srcIdx); }}
+                onClick={(event) => { if (event.target === event.currentTarget) handleCloseSwapPanel(srcIdx); }}
+                className="skill-picker-dialog m-auto w-11/12 max-w-4xl max-h-[90dvh] overflow-hidden rounded-card border border-line-strong bg-surface p-0 text-ink shadow-paper backdrop:bg-black/60">
+                <div className="flex flex-col max-h-[88dvh] p-3 sm:p-4 gap-3">
                   <div className="flex items-start justify-between gap-2.5">
                     <div className="min-w-0 flex-1 space-y-0.5">
                       <h4
+                        id="swap-panel-title"
                         ref={swapTitleRef}
                         tabIndex={-1}
                         className="text-sm font-extrabold text-ink focus:outline-none"
@@ -543,7 +516,7 @@ export default function BuildDeckWorkspace({
                             onClick={() => setSwapTypeFilter(tf.id)}
                             className={`px-2 py-1 rounded-control text-2xs font-bold border transition-colors ${
                               swapTypeFilter === tf.id
-                                ? 'bg-turf-solid text-turf-on border-turf'
+                                ? 'editorial-badge border-line-strong'
                                 : 'bg-subsurface border-line text-ink-secondary hover:border-turf'
                             }`}
                           >
@@ -554,35 +527,27 @@ export default function BuildDeckWorkspace({
                     </div>
                   )}
 
+                  <p className="text-2xs text-ink-secondary">
+                    <span className="font-extrabold editorial-accent">Top 3 recomendadas</span> · impacto no deck atual (treino, sinergia, cobertura e Link/Meta).
+                    {swapRankingContext?.parentGoal?.skills?.length > 0 && ' No modo Parents, cobertura dos White Sparks escolhidos vem primeiro.'}
+                  </p>
+                  {!item.isEmpty && rankedAlternatives.length > 0 && rankedAlternatives.every((alt) => alt.deckScoreDelta < 0 && !(alt.parentCoverageDelta > 0)) && (
+                    <div className="rounded-control border border-line bg-subsurface px-2.5 py-2 text-xs text-ink-secondary">
+                      A carta atual ainda é melhor para esta build. As recomendações abaixo são as melhores alternativas disponíveis.
+                    </div>
+                  )}
                   {filteredAlts.length === 0 ? (
                     <div className="py-6 text-center text-xs text-ink-muted">
                       Nenhuma carta encontrada com este filtro.
                     </div>
                   ) : (
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 max-h-[380px] overflow-y-auto pr-1">
+                    <div className="skill-picker-scroll min-h-0 grid grid-cols-1 md:grid-cols-2 gap-2.5 overflow-y-auto pr-1">
                       {filteredAlts.map((alt) => {
                         const altMaster = repo.getSupportCard(alt.cardId);
                         if (!altMaster) return null;
-                        const isCurrentInSlot = !item.isEmpty && item.cardId === alt.cardId;
-                        const otherSlot = !isCurrentInSlot
-                          ? sixDeckSlots.find(
-                              (s) =>
-                                !s.isEmpty &&
-                                s.cardId === alt.cardId &&
-                                s.bayNumber !== bayNum
-                            )
-                          : null;
-                        const isUsedInOtherSlot =
-                          Boolean(otherSlot) ||
-                          (!isCurrentInSlot && activeDeckCardIdSet.has(alt.cardId));
-                        const delta = (alt.trainingScore || 0) - baseSlotScore;
-                        const deltaText = item.isEmpty
-                          ? `${alt.trainingScore || 0} pts treino`
-                          : delta > 0
-                            ? `+${delta} pts vs atual`
-                            : delta < 0
-                              ? `−${Math.abs(delta)} pts vs atual`
-                              : '0 pts vs atual';
+                        const delta = Number.isFinite(alt.deckScoreDelta) ? alt.deckScoreDelta : (alt.trainingScore || 0) - baseSlotScore;
+                        const deltaText = delta > 0 ? '+' + delta + ' pts vs atual' : delta + ' pts vs atual';
+                        const recommended = alt.swapRank <= 3;
                         const lbLabel = formatUncapLabel(alt.uncapLevel);
                         const { level: altLevel } = getSupportCardLevel(
                           altMaster.rarity || 'SR',
@@ -594,6 +559,7 @@ export default function BuildDeckWorkspace({
                         return (
                           <div
                             key={alt.cardId}
+                            data-swap-card={alt.cardId} data-swap-rank={alt.swapRank}
                             className="rounded-card border border-line bg-subsurface p-2.5 sm:p-3 flex flex-col gap-2 min-[360px]:flex-row min-[360px]:items-center min-[360px]:justify-between min-[360px]:gap-2.5"
                           >
                             <div className="flex items-start gap-2.5 min-w-0 w-full min-[360px]:flex-1">
@@ -618,15 +584,21 @@ export default function BuildDeckWorkspace({
                                 <div className="text-2xs text-ink-secondary break-words">
                                   {altMaster.rarity} {lbLabel} Lv{altLevel} ·{' '}
                                   {formatStatLabel(altMaster.cardType)}
-                                  {otherSlot
-                                    ? ` · já na baia ${otherSlot.bayNumber}`
-                                    : altGold
-                                      ? ` · ★ ${altGold}`
-                                      : ''}
+                                  {altGold ? ' · ★ ' + altGold : ''}
                                 </div>
+                                {recommended && (
+                                  <div className="flex items-center gap-1 text-2xs font-extrabold editorial-accent">
+                                    <Sparkles className="size-3 shrink-0" /> {alt.swapRank === 1 ? 'Melhor alternativa' : 'Recomendada · Top ' + alt.swapRank}
+                                  </div>
+                                )}
+                                {Number.isFinite(alt.parentCoverageDelta) && alt.parentCoverageDelta !== 0 && (
+                                  <div className="text-2xs font-semibold text-ink-secondary">
+                                    {alt.parentCoverageDelta > 0 ? '+' : ''}{alt.parentCoverageDelta} White Sparks cobertos
+                                  </div>
+                                )}
                                 <div
                                   className={`text-2xs font-semibold font-mono tabular-nums ${
-                                    item.isEmpty || delta > 0 ? 'text-turf' : 'text-ink-secondary'
+                                    delta > 0 ? 'text-turf' : 'text-ink-secondary'
                                   }`}
                                 >
                                   {deltaText}
@@ -635,23 +607,10 @@ export default function BuildDeckWorkspace({
                             </div>
 
                             <div className="w-full min-[360px]:w-auto min-[360px]:shrink-0 flex justify-end border-t border-line pt-2 min-[360px]:border-t-0 min-[360px]:pt-0">
-                              {isCurrentInSlot ? (
-                                <span className="px-2.5 py-1 rounded-pill border editorial-badge text-2xs font-extrabold whitespace-nowrap">
-                                  Atual
-                                </span>
-                              ) : isUsedInOtherSlot ? (
-                                <span className="px-2.5 py-1 rounded-pill border border-line-strong bg-surface text-2xs font-bold text-ink-muted text-center leading-tight whitespace-nowrap">
-                                  {otherSlot ? `Na baia ${otherSlot.bayNumber}` : 'Em uso'}
-                                </span>
-                              ) : (
-                                <button
-                                  type="button"
-                                  onClick={() => handleUseAlternative(srcIdx, alt)}
-                                  className="min-h-[40px] sm:min-h-0 px-3.5 py-1.5 rounded-pill bg-[var(--theme-accent)] text-[var(--theme-accent-on)] hover:opacity-90 text-xs font-extrabold transition-opacity whitespace-nowrap"
-                                >
-                                  Usar
-                                </button>
-                              )}
+                              <button type="button" onClick={() => handleUseAlternative(srcIdx, alt)}
+                                className="min-h-[40px] sm:min-h-0 px-3.5 py-1.5 rounded-pill bg-[var(--theme-accent)] text-[var(--theme-accent-on)] hover:opacity-90 text-xs font-extrabold transition-opacity whitespace-nowrap">
+                                Usar
+                              </button>
                             </div>
                           </div>
                         );
@@ -659,7 +618,7 @@ export default function BuildDeckWorkspace({
                     </div>
                   )}
                 </div>
-              </div>
+              </dialog>
             );
           };
 
@@ -721,7 +680,7 @@ export default function BuildDeckWorkspace({
                           }
                         }}
                         type="button"
-                        aria-expanded={isSwapOpen}
+                        aria-haspopup="dialog" aria-expanded={isSwapOpen}
                         aria-controls={isSwapOpen ? 'swap-panel' : undefined}
                         aria-label={`Escolher carta para a Baia ${bayNum}`}
                         onClick={() => {
@@ -733,7 +692,7 @@ export default function BuildDeckWorkspace({
                         }}
                         className={`px-3 py-1.5 rounded-pill border text-xs font-extrabold inline-flex items-center gap-1.5 transition-colors ${
                           isSwapOpen
-                            ? 'bg-turf-solid text-turf-on border-turf'
+                            ? 'editorial-badge border-line-strong'
                             : 'bg-surface border-line-strong text-ink build-accent-hover'
                         }`}
                       >
@@ -850,7 +809,7 @@ export default function BuildDeckWorkspace({
                           }
                         }}
                         type="button"
-                        aria-expanded={isSwapOpen}
+                        aria-haspopup="dialog" aria-expanded={isSwapOpen}
                         aria-controls={isSwapOpen ? 'swap-panel' : undefined}
                         aria-label={`${isSwapOpen ? 'Fechar' : 'Abrir'} troca de carta na Baia ${bayNum}`}
                         onClick={() => {

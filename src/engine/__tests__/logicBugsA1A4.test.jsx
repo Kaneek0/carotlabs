@@ -119,7 +119,8 @@ describe('Regressão Fase 2 — Bugs de lógica (A1–A4)', () => {
     });
     const drawer = container.querySelector('[data-testid^="deck-swap-drawer-"]');
     expect(drawer).not.toBeNull();
-    expect(drawer.className).toContain('col-span-full');
+    expect(drawer.tagName).toBe('DIALOG');
+    expect(drawer.getAttribute('aria-modal')).toBe('true');
     expect(drawer.textContent).toContain('Trocar carta da Baia');
     expect(drawer.textContent).toContain('diferença em relação à carta atual');
     expect(drawer.textContent).toContain('pts vs atual');

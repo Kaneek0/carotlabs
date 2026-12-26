@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ArrowLeftRight, ChevronDown, Plus, X } from 'lucide-react';
 import { SupportCardDropdown, SupportCardThumb, SupportTypeIcon } from '../GameVisuals';
 import SectionDrawer from '../SectionDrawer';
@@ -95,6 +95,15 @@ export default function CompareCardGroupPanel({
     : null;
   const [slots, setSlots] = useState(() => [choose(compareCard1), null, null, null, null, null]);
   const [picker, setPicker] = useState(null);
+  const pickerRef = useRef(null);
+  useEffect(() => {
+    if (picker === null) return undefined;
+    const dismiss = (event) => {
+      if (pickerRef.current && !pickerRef.current.contains(event.target)) setPicker(null);
+    };
+    document.addEventListener('pointerdown', dismiss);
+    return () => document.removeEventListener('pointerdown', dismiss);
+  }, [picker]);
   const [unique, setUnique] = useState(true);
   const [train, setTrain] = useState('Speed');
   const [showAllBonuses, setShowAllBonuses] = useState(false);
@@ -140,7 +149,7 @@ export default function CompareCardGroupPanel({
       </header>
 
       {picker !== null && (
-        <div className="relative z-30 max-w-lg space-y-2 rounded-control border border-line bg-surface p-3">
+        <div ref={pickerRef} className="relative z-30 max-w-lg space-y-2 rounded-control border border-line bg-surface p-3">
           <div className="flex justify-between items-center">
             <strong className="text-sm text-ink">Selecionar carta {SLOT_LABELS[picker]}</strong>
             <button type="button" onClick={() => setPicker(null)} aria-label="Fechar seleção" className="p-1.5 rounded-control hover:bg-subsurface">

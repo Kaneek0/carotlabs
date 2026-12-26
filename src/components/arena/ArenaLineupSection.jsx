@@ -184,7 +184,7 @@ export default function ArenaLineupSection({
               <div className="flex items-start justify-between gap-2.5">
                 <div className="min-w-0 flex-1 space-y-0.5">
                   <h4 className="text-sm sm:text-base font-display font-extrabold text-ink flex items-center gap-1.5">
-                    <ArrowLeftRight className="w-4 h-4 text-turf shrink-0" />
+                    <ArrowLeftRight className="w-4 h-4 editorial-icon shrink-0" />
                     <span>
                       {swapTarget.currentUmaId
                         ? `Trocar Cavalinha — ${activeSwapDivision.title} · Vaga #${swapTarget.slotIndex}`
@@ -218,7 +218,7 @@ export default function ArenaLineupSection({
                     onClick={() => setSwapTarget(null)}
                     aria-label="Fechar pop-up de troca de cavalinha"
                     title="Fechar (Esc)"
-                    className="min-h-[36px] min-w-[36px] rounded-control bg-subsurface border border-line-strong hover:border-turf text-ink-secondary hover:text-ink inline-flex items-center justify-center transition-colors shrink-0"
+                    className="min-h-[36px] min-w-[36px] rounded-control bg-subsurface border border-line-strong hover:border-line text-ink-secondary hover:text-ink inline-flex items-center justify-center transition-colors shrink-0"
                   >
                     <X className="w-4 h-4" />
                   </button>
@@ -233,7 +233,7 @@ export default function ArenaLineupSection({
                     value={swapSearch}
                     onChange={(e) => setSwapSearch(e.target.value)}
                     placeholder="Buscar cavalinha do inventário..."
-                    className="w-full pl-8 pr-3 py-1.5 rounded-control bg-subsurface border border-line text-xs text-ink placeholder:text-ink-muted focus:border-turf focus:outline-none"
+                    className="w-full pl-8 pr-3 py-1.5 rounded-control bg-subsurface border border-line text-xs text-ink placeholder:text-ink-muted focus:border-line-strong focus:outline-none"
                   />
                 </div>
                 <div className="flex flex-wrap items-center gap-1">
@@ -244,8 +244,8 @@ export default function ArenaLineupSection({
                       aria-pressed={swapFilter === f.id} onClick={() => setSwapFilter(f.id)}
                       className={`px-2.5 py-1 rounded-control text-2xs font-bold border transition-colors ${
                         swapFilter === f.id
-                          ? 'bg-turf-solid text-turf-on border-turf'
-                          : 'bg-subsurface border-line text-ink-secondary hover:border-turf'
+                          ? 'editorial-badge border-line-strong'
+                          : 'bg-subsurface border-line text-ink-secondary hover:border-line-strong'
                       }`}
                     >
                       {f.label}
@@ -271,11 +271,11 @@ export default function ArenaLineupSection({
                         key={cand.umaInst.umaId}
                         className={`rounded-card border p-2.5 flex items-center justify-between gap-2 transition-colors ${
                           cand.isCurrent
-                            ? 'border-sky bg-surface'
+                            ? 'border-line-strong bg-surface'
                             : isBestPick
-                              ? 'border-gold-solid bg-gold-bg/25 shadow-paper'
+                              ? 'border-line-strong bg-surface-hover'
                               : isTopRecommended
-                                ? 'border-turf/70 bg-turf-bg/20'
+                                ? 'border-line bg-surface'
                                 : 'border-line bg-subsurface hover:border-line-strong'
                         }`}
                       >
@@ -295,12 +295,12 @@ export default function ArenaLineupSection({
                                 {cand.master.name}
                               </span>
                               {isBestPick && (
-                                <span className="px-1.5 py-0.5 rounded-chip bg-gold-solid text-gold-on text-2xs font-black whitespace-nowrap shrink-0">
+                                <span className="px-1.5 py-0.5 rounded-chip editorial-accent bg-surface text-2xs font-black whitespace-nowrap shrink-0">
                                   ★ Melhor
                                 </span>
                               )}
                               {isTopRecommended && (
-                                <span className="px-1.5 py-0.5 rounded-chip bg-turf-bg text-turf border border-turf/40 text-2xs font-extrabold whitespace-nowrap shrink-0">
+                                <span className="px-1.5 py-0.5 rounded-chip bg-surface editorial-accent text-2xs font-extrabold whitespace-nowrap shrink-0">
                                   Top #{topRank}
                                 </span>
                               )}
@@ -320,7 +320,7 @@ export default function ArenaLineupSection({
                               >
                                 {activeSwapDivision.distance} {cand.distRank}
                               </span>
-                              <span className="px-1.5 py-0.5 rounded-chip bg-turf-bg text-turf font-extrabold tabular-nums leading-none">
+                              <span className="px-1.5 py-0.5 rounded-chip bg-surface editorial-accent font-extrabold tabular-nums leading-none">
                                 Afinidade {cand.suitability}%
                               </span>
                             </div>
@@ -336,7 +336,7 @@ export default function ArenaLineupSection({
 
                         <div className="shrink-0">
                           {cand.isCurrent ? (
-                            <span className="px-2.5 py-1 rounded-pill border border-sky bg-sky-bg text-2xs font-extrabold text-sky whitespace-nowrap">
+                            <span className="px-2.5 py-1 rounded-pill border border-line bg-subsurface text-2xs font-extrabold editorial-accent whitespace-nowrap">
                               Atual
                             </span>
                           ) : (
@@ -352,8 +352,8 @@ export default function ArenaLineupSection({
                               }}
                               className={`px-3 py-1 rounded-pill text-2xs font-extrabold transition-opacity hover:opacity-90 whitespace-nowrap ${
                                 cand.assigned
-                                  ? 'bg-gold-solid text-gold-on'
-                                  : 'bg-turf-solid text-turf-on'
+                                  ? 'bg-surface border border-line-strong editorial-accent'
+                                  : 'bg-[var(--theme-accent)] text-[var(--theme-accent-on)]'
                               }`}
                               title={
                                 cand.assigned

@@ -156,6 +156,7 @@ describe('Fase 7 — Hooks e módulos de inventário', () => {
       });
       expect(gp.blueStars).toBe(3);
       expect(gp.pinkStars).toBe(3);
+      expect(sanitizeGrandparentSlot(repo, { ...gp, uniqueStars: 0 }).uniqueStars).toBe(0);
 
       const parent = sanitizeParentItem(
         repo,
@@ -177,6 +178,7 @@ describe('Fase 7 — Hooks e módulos de inventário', () => {
       expect(parent.source).toBe('friend');
       expect(parent.blueStars).toBe(6);
       expect(parent.note).toBe('Meu parente de teste');
+      expect(sanitizeParentItem(repo, { ...parent, uniqueStars: 0 }).uniqueStars).toBe(0);
 
       localStorage.setItem('umaoptima_owned_parents', JSON.stringify([parent, parent]));
       const loadedParents = loadSavedParents(repo);

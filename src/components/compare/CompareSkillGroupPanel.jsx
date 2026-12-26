@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Plus, X, Zap } from 'lucide-react';
 import { Button, Panel, formatSkillRoleLabel } from '../ui';
 import GameSkillIcon from '../visuals/GameSkillIcon';
@@ -56,6 +56,15 @@ const ROWS = [
 export default function CompareSkillGroupPanel({ skills, selectedSkillName, distance, style }) {
   const [slots, setSlots] = useState(() => createSkillComparisonSlots([selectedSkillName]));
   const [picker, setPicker] = useState(null);
+  const pickerRef = useRef(null);
+  useEffect(() => {
+    if (picker === null) return undefined;
+    const dismiss = (event) => {
+      if (pickerRef.current && !pickerRef.current.contains(event.target)) setPicker(null);
+    };
+    document.addEventListener('pointerdown', dismiss);
+    return () => document.removeEventListener('pointerdown', dismiss);
+  }, [picker]);
   const [compact, setCompact] = useState(true);
   const slotButtons = useRef([]);
   const allSkills = useMemo(() => new Map(skills.map((skill) => [skill.skillName, skill])), [skills]);
@@ -88,7 +97,7 @@ export default function CompareSkillGroupPanel({ skills, selectedSkillName, dist
         </div>
       </div>
 
-      {picker !== null && <div className="space-y-2 rounded-control border border-line bg-surface p-3 max-w-lg">
+      {picker !== null && <div ref={pickerRef} className="space-y-2 rounded-control border border-line bg-surface p-3 max-w-lg">
         <div className="flex justify-between items-center gap-2">
           <strong className="text-sm text-ink">Escolher skill {LABELS[picker]}</strong>
           <button type="button" className="p-1.5 rounded-control hover:bg-subsurface" aria-label="Fechar seleção de skills" onClick={close}>

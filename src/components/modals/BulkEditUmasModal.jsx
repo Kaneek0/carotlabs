@@ -52,7 +52,9 @@ export default function BulkEditUmasModal({
   }, 0);
 
   return (
-    <div className="fixed inset-0 tracen-modal-backdrop flex justify-center items-center p-2.5 sm:p-4 z-50">
+    <div role="dialog" aria-modal="true" aria-label="Editar todas as Umas"
+      onClick={(event) => { if (event.target === event.currentTarget) setIsBulkEditUmasOpen(false); }}
+      className="fixed inset-0 tracen-modal-backdrop flex justify-center items-center p-2.5 sm:p-4 z-50">
       <div className="bg-raised border border-line border-t-4 border-t-sakura-solid rounded-card max-w-3xl w-full max-h-[90dvh] overflow-y-auto flex flex-col p-3.5 sm:p-5 space-y-3.5 sm:space-y-4 shadow-paper">
         <div className="flex justify-between items-start gap-3 border-b border-line pb-3">
           <div>

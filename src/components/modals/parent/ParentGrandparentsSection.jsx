@@ -20,7 +20,7 @@ export default function ParentGrandparentsSection({
   focusWhiteSparkTarget,
 }) {
   return (
-    <div className="bg-stat-group-bg border border-stat-group-text/40 rounded-card p-3.5 space-y-3">
+    <div className="bg-subsurface border border-line rounded-card p-3.5 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h4 className="text-xs font-extrabold text-stat-group-text uppercase flex items-center gap-1.5">
@@ -35,12 +35,12 @@ export default function ParentGrandparentsSection({
       </div>
 
       {hasGrandparents && (
-        <div className="bg-surface border border-stat-group-text/40 rounded-control px-3 py-2 flex flex-wrap items-center gap-2 text-2xs">
+        <div className="bg-surface border border-line rounded-control px-3 py-2 flex flex-wrap items-center gap-2 text-2xs">
           <span className="font-extrabold text-stat-group-text">Total da Linhagem:</span>
-          <span className="px-2 py-0.5 rounded-chip bg-sky-bg border border-sky font-extrabold text-sky">
+          <span className="px-2 py-0.5 rounded-chip bg-subsurface border border-line font-extrabold text-sky">
             Blue ({lineageSummary.totalBlueStars}★): {lineageSummary.blueSummaryLabel}
           </span>
-          <span className="px-2 py-0.5 rounded-chip bg-sakura-bg border border-sakura font-extrabold text-sakura">
+          <span className="px-2 py-0.5 rounded-chip bg-subsurface border border-line font-extrabold text-sakura">
             Pink ({lineageSummary.totalPinkStars}★): {lineageSummary.pinkSummaryLabel}
           </span>
         </div>
@@ -67,7 +67,7 @@ export default function ParentGrandparentsSection({
                       setGrandparentSearch('');
                       setActiveGrandparentPicker(isPicking ? null : slotIdx);
                     }}
-                    className="px-2.5 py-1 rounded-control bg-stat-group-bg border border-stat-group-text/40 text-2xs font-bold text-stat-group-text hover:bg-stat-group-bg"
+                    className="px-2.5 py-1 rounded-control bg-subsurface border border-line text-2xs font-bold text-stat-group-text hover:bg-stat-group-bg"
                   >
                     {isPicking ? 'Fechar lista' : gpMaster ? 'Trocar Avô' : 'Selecionar Avô'}
                   </button>
@@ -78,7 +78,7 @@ export default function ParentGrandparentsSection({
                         if (isPicking) setActiveGrandparentPicker(null);
                         updateGrandparentSlot(slotIdx, null);
                       }}
-                      className="px-2 py-1 rounded-control bg-sakura-bg border border-sakura text-2xs font-bold text-sakura"
+                      className="px-2 py-1 rounded-control bg-subsurface border border-line text-2xs font-bold text-sakura"
                     >
                       Limpar
                     </button>
@@ -87,7 +87,7 @@ export default function ParentGrandparentsSection({
               </div>
 
               {isPicking && (
-                <div className="space-y-1.5 p-2 rounded-control bg-subsurface border border-stat-group-text/40">
+                <div className="space-y-1.5 p-2 rounded-control bg-subsurface border border-line">
                   <div className="relative">
                     <Search className="w-3 h-3 text-ink-muted absolute left-2.5 top-2" />
                     <Input
@@ -116,7 +116,7 @@ export default function ParentGrandparentsSection({
                         onClick={() => selectGrandparentUma(slotIdx, u)}
                         className={`w-full px-2 py-1.5 rounded-control border flex items-center gap-2 text-left text-2xs transition-colors ${
                           gp?.umaId === u.id
-                            ? 'bg-stat-group-bg border-stat-group-text'
+                            ? 'bg-surface-hover border-turf-solid/50'
                             : 'bg-surface border-line hover:border-stat-group-text'
                         }`}
                       >
@@ -181,7 +181,7 @@ export default function ParentGrandparentsSection({
                           onClick={() => updateGrandparentSlot(slotIdx, { ...gp, blueStars: n })}
                           className={`px-2 py-1 rounded-control border text-2xs font-black ${
                             (gp.blueStars || 3) === n
-                              ? 'bg-sky-solid border-sky-solid text-sky-on'
+                              ? 'bg-surface-hover border-turf-solid/50 text-turf'
                               : 'bg-subsurface border-line text-ink-secondary'
                           }`}
                         >
@@ -239,16 +239,16 @@ export default function ParentGrandparentsSection({
                       </div>
                       <select
                         aria-label={`Estrelas de Skill Única do Avô ${slotIdx + 1}`}
-                        value={gp.uniqueStars || 2}
+                        value={gp.uniqueStars ?? 2}
                         onChange={(e) =>
                           updateGrandparentSlot(slotIdx, {
                             ...gp,
-                            uniqueStars: Number(e.target.value) || 2,
+                            uniqueStars: Number(e.target.value),
                           })
                         }
                         className="w-full bg-subsurface border border-line-strong rounded-control px-1.5 py-1 text-2xs font-bold text-gold-text"
                       >
-                        {[1, 2, 3].map((n) => (
+                        {[0, 1, 2, 3].map((n) => (
                           <option key={n} value={n}>
                             {n}★ Única
                           </option>
@@ -267,7 +267,7 @@ export default function ParentGrandparentsSection({
                         onClick={() => focusWhiteSparkTarget(`gp${slotIdx}`)}
                         className={`px-2 py-0.5 rounded-chip border text-2xs font-extrabold transition-colors ${
                           effectiveWhiteTarget === `gp${slotIdx}`
-                            ? 'bg-stat-group-text border-stat-group-text text-surface'
+                            ? 'bg-surface-hover border-turf-solid/50 text-turf'
                             : 'bg-subsurface border-line text-stat-group-text hover:border-stat-group-text'
                         }`}
                       >

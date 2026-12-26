@@ -172,7 +172,7 @@ export default function ParentEditorModal({
       blueStars: existing?.blueStars || 3,
       pinkAptitude: existing?.pinkAptitude || draft.ownPinkAptitude || 'Mile',
       pinkStars: existing?.pinkStars || 2,
-      uniqueStars: existing?.uniqueStars || 2,
+      uniqueStars: existing?.uniqueStars ?? 2,
       whiteSparks: normalizeWhiteSparksList(existing?.whiteSparks, 24, 3),
     });
     setActiveGrandparentPicker(null);
@@ -249,14 +249,16 @@ export default function ParentEditorModal({
     : Math.min(9, Math.max(1, Number(draft.ownPinkStars ?? draft.pinkStars) || 3));
 
   return (
-    <div className="fixed inset-0 tracen-modal-backdrop flex justify-center items-center p-2.5 sm:p-4 z-50">
+    <div role="dialog" aria-modal="true" aria-label="Editar Parent"
+      onClick={(event) => { if (event.target === event.currentTarget) closeParentModal(); }}
+      className="fixed inset-0 tracen-modal-backdrop flex justify-center items-center p-2.5 sm:p-4 z-50">
       <div className="bg-raised border border-line border-t-4 border-t-sakura-solid rounded-card max-w-3xl w-full max-h-[90dvh] overflow-y-auto flex flex-col p-3.5 sm:p-5 space-y-3.5 sm:space-y-4 shadow-paper">
         <div className="flex justify-between items-start gap-3 border-b border-line pb-3">
           <div className="flex items-center gap-3 min-w-0">
             {selectedMaster ? (
               <UmaAvatar master={selectedMaster} size="sm" />
             ) : (
-              <div className="p-2 rounded-control bg-stat-group-bg border border-stat-group-text/40 text-stat-group-text">
+              <div className="p-2 rounded-control bg-subsurface border border-line text-stat-group-text">
                 <Sparkles className="w-5 h-5" />
               </div>
             )}
@@ -290,7 +292,7 @@ export default function ParentEditorModal({
               onClick={() => updateDraft({ source: 'owned' })}
               className={`p-2.5 rounded-control border text-left transition-colors ${
                 draft.source !== 'friend'
-                  ? 'bg-turf-bg border-turf text-turf'
+                  ? 'bg-surface-hover border-turf-solid/50 text-turf'
                   : 'bg-subsurface border-line text-ink-secondary'
               }`}
             >
@@ -302,7 +304,7 @@ export default function ParentEditorModal({
               onClick={() => updateDraft({ source: 'friend' })}
               className={`p-2.5 rounded-control border text-left transition-colors ${
                 draft.source === 'friend'
-                  ? 'bg-stat-group-bg border-stat-group-text/40 text-stat-group-text'
+                  ? 'bg-subsurface border-line text-stat-group-text'
                   : 'bg-subsurface border-line text-ink-secondary'
               }`}
             >
@@ -352,7 +354,7 @@ export default function ParentEditorModal({
                     onClick={() => updateDraft({ umaId: u.id })}
                     className={`w-full px-2.5 py-2 rounded-control border flex items-center gap-2.5 text-left transition-colors ${
                       selected
-                        ? 'bg-stat-group-bg border-stat-group-text'
+                        ? 'bg-surface-hover border-turf-solid/50'
                         : 'bg-subsurface border-line hover:border-line-strong'
                     }`}
                   >
@@ -403,7 +405,7 @@ export default function ParentEditorModal({
                       onClick={() => updateDraft({ ownBlueStat: stat, blueStat: stat })}
                       className={`px-2 py-1 rounded-control border text-2xs font-bold transition-colors ${
                         (draft.ownBlueStat || draft.blueStat) === stat
-                          ? 'bg-sky-solid border-sky-solid text-sky-on'
+                          ? 'bg-surface-hover border-turf-solid/50 text-turf'
                           : 'bg-surface border-line text-ink-secondary'
                       }`}
                     >
@@ -420,7 +422,7 @@ export default function ParentEditorModal({
                         onClick={() => updateDraft({ ownBlueStars: n, blueStars: n })}
                         className={`flex-1 py-1.5 rounded-control border text-xs font-black transition-colors ${
                           ownBlueStarsVal === n
-                            ? 'bg-sky-solid border-sky-solid text-sky-on'
+                            ? 'bg-surface-hover border-turf-solid/50 text-turf'
                             : 'bg-surface border-line text-ink-secondary'
                         }`}
                       >
@@ -451,7 +453,7 @@ export default function ParentEditorModal({
                           onClick={() => updateDraft({ ownBlueStars: preset, blueStars: preset })}
                           className={`px-2 py-1 rounded-control border text-2xs font-black ${
                             ownBlueStarsVal === preset
-                              ? 'bg-sky-bg border-sky-solid text-sky'
+                              ? 'bg-surface-hover border-turf-solid/50 text-sky'
                               : 'bg-surface border-line text-ink-secondary'
                           }`}
                         >
@@ -499,11 +501,11 @@ export default function ParentEditorModal({
                   </AnimatedSelect>
                   <AnimatedSelect
                     aria-label="Estrelas de Skill Única do parente"
-                    value={draft.uniqueStars || 3}
-                    onChange={(e) => updateDraft({ uniqueStars: Number(e.target.value) || 3 })}
+                    value={draft.uniqueStars ?? 3}
+                    onChange={(e) => updateDraft({ uniqueStars: Number(e.target.value) })}
                     className="w-28 bg-surface border border-line-strong rounded-control px-2 py-1.5 text-xs font-bold text-gold-text"
                   >
-                    {[1, 2, 3].map((n) => (
+                    {[0, 1, 2, 3].map((n) => (
                       <option key={n} value={n}>
                         {n}★ Única
                       </option>

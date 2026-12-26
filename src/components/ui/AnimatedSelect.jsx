@@ -115,7 +115,7 @@ export default function AnimatedSelect({ children, value, onChange, className = 
         <ChevronDown className="animated-drawer-chevron size-3.5 shrink-0 text-ink-muted" aria-hidden="true" />
       </button>
       <span id={popupId} ref={popup} popover="manual" aria-hidden={!open} inert={!open}
-        data-open={open} className="animated-select-pop rounded-control border border-line-strong bg-surface p-1 shadow-paper">
+        data-open={open} className="animated-select-pop overscroll-contain rounded-control border border-line-strong bg-surface p-1 shadow-paper">
         {groups.map(({ label, items }, index) => <span key={label || index} className="block" role={label ? 'group' : undefined} aria-label={label || undefined}>
           {label && <span className="block px-2 py-1.5 text-2xs font-black editorial-accent">{label}</span>}
           {items.map((option) => <button key={option.value} type="button"

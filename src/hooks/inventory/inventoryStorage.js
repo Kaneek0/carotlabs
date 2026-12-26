@@ -1,6 +1,7 @@
 import {
   computeParentLineageSummary,
   normalizeWhiteSparksList,
+  normalizeUniqueSparkStars,
 } from '../../engine/UmaMoeParentHelper';
 import { getSupportCardLevel } from '../../components/gameVisualHelpers';
 
@@ -128,7 +129,7 @@ export function sanitizeGrandparentSlot(repo, slot) {
   const blueStars = Math.max(1, Math.min(3, Math.round(Number(slot.blueStars) || 3)));
   const pinkAptitude = VALID_PINK_APTITUDES.has(slot.pinkAptitude) ? slot.pinkAptitude : 'Mile';
   const pinkStars = Math.max(1, Math.min(3, Math.round(Number(slot.pinkStars) || 2)));
-  const uniqueStars = Math.max(1, Math.min(3, Math.round(Number(slot.uniqueStars) || 2)));
+  const uniqueStars = normalizeUniqueSparkStars(slot.uniqueStars, 2);
   const whiteSparks = normalizeWhiteSparksList(slot.whiteSparks, 24, 3);
   return {
     umaId: mappedUmaId,
@@ -171,7 +172,7 @@ export function sanitizeParentItem(repo, item, index = 0) {
     ? Math.max(1, Math.min(3, Math.round(rawOwnPinkStars) || 3))
     : Math.max(1, Math.min(9, Math.round(rawOwnPinkStars) || 3));
 
-  const uniqueStars = Math.max(1, Math.min(3, Math.round(Number(item.uniqueStars) || 3)));
+  const uniqueStars = normalizeUniqueSparkStars(item.uniqueStars);
   const source = item.source === 'friend' ? 'friend' : 'owned';
 
   const hasGpWhite = Boolean(gp1?.whiteSparks?.length || gp2?.whiteSparks?.length);

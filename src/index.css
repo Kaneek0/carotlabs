@@ -1462,19 +1462,20 @@ button[aria-expanded="true"] .animated-drawer-chevron { transform: rotate(180deg
 }
 
 
-/* Native skill pickers: prevent scroll chaining to/from the underlying page.
-   The selector is active only during an open dialog, including Escape/close. */
-html:has(dialog.skill-picker-dialog[open]),
-body:has(dialog.skill-picker-dialog[open]) {
+/* Shared modality: native dialogs and the legacy fullscreen overlay both lock
+   the document only while mounted/open. Contain wheel/touch scrolling inside
+   the modal and its scrollable regions without affecting normal inline drawers. */
+html:has(:is(dialog[open], .tracen-modal-backdrop)),
+body:has(:is(dialog[open], .tracen-modal-backdrop)) {
   overflow: hidden;
   overscroll-behavior: none;
 }
 
-html:has(dialog.skill-picker-dialog[open]) {
+html:has(:is(dialog[open], .tracen-modal-backdrop)) {
   scrollbar-gutter: stable;
 }
 
-.skill-picker-dialog,
-.skill-picker-scroll {
+:where(dialog[open], .tracen-modal-backdrop, .skill-picker-scroll),
+.tracen-modal-backdrop > div {
   overscroll-behavior: contain;
 }

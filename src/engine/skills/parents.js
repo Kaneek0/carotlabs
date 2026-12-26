@@ -14,6 +14,7 @@ import {
   getUmaMoeSupportCardId,
   getUmaMoeUniqueFactorId,
   normalizeWhiteSparksList,
+  normalizeUniqueSparkStars,
   scoreUmaMoeParentPair,
 } from '../UmaMoeParentHelper';
 import {
@@ -182,7 +183,7 @@ export function buildCoreParentRecommendations({
       }
 
       const lineage = computeParentLineageSummary(p);
-      const uniqueStars = Math.max(1, Math.min(3, Number(p.uniqueStars) || 3));
+      const uniqueStars = normalizeUniqueSparkStars(p.uniqueStars);
       const lineageAffinity = getParentLineageAffinity(uma, m, p.legacyOrigin || []);
       const aff2 = lineageAffinity.targetToParent;
 

@@ -25,7 +25,9 @@ export default function TransferInventoryModal({
   handleConfirmImport,
 }) {
   return (
-    <div className="fixed inset-0 tracen-modal-backdrop flex justify-center items-center p-2.5 sm:p-4 z-50">
+    <div role="dialog" aria-modal="true" aria-label="Importar e exportar inventário"
+      onClick={(event) => { if (event.target === event.currentTarget) setIsTransferModalOpen(false); }}
+      className="fixed inset-0 tracen-modal-backdrop flex justify-center items-center p-2.5 sm:p-4 z-50">
       <div className="bg-raised border border-line border-t-4 border-t-[var(--panel-trim)] rounded-card max-w-2xl w-full max-h-[90dvh] overflow-y-auto flex flex-col p-3.5 sm:p-5 space-y-4 shadow-paper">
         <div className="flex justify-between items-start gap-3 border-b border-line pb-3">
           <div>

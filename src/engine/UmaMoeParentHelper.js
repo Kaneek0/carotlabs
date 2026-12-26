@@ -254,6 +254,13 @@ export const WHITE_SPARK_G1_RACES = [
   'Yushun Himba (Japanese Oaks)',
 ];
 
+// Unique Sparks are optional for veterans who have not unlocked an inheritable Unique.
+export function normalizeUniqueSparkStars(value, fallback = 3) {
+  if (value === null || value === undefined || value === '') return fallback;
+  const stars = Number(value);
+  return Number.isFinite(stars) ? Math.max(0, Math.min(3, Math.round(stars))) : fallback;
+}
+
 export function getWhiteSparkName(entry) {
   if (!entry) return '';
   if (typeof entry === 'string') return entry.trim();

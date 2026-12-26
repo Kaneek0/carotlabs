@@ -54,7 +54,7 @@ export default function InventoryFilterDrawer({ label, value, onChange, options 
       <div id={id} inert={!open} aria-hidden={!open} data-open={open} className="inventory-filter-panel">
         <div className="min-h-0 overflow-hidden">
           <div role="group" aria-label={label}
-            className="mt-1 max-h-48 overflow-y-auto rounded-control border border-line bg-surface p-1">
+            className="mt-1 max-h-48 overflow-y-auto overscroll-contain rounded-control border border-line bg-surface p-1">
             {options.map((option) => (
               <button key={option.value} type="button" data-inventory-filter-option=""
                 aria-pressed={option.value === value} onClick={() => { onChange(option.value); close(); }}

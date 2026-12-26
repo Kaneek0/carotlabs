@@ -658,7 +658,6 @@ export default function BuildTab({
             meta: displayedMetaBonus, synergyWeight: synergyDeckWeight,
           })
         : effectiveActiveDeck?.deckScore || 0;
-  const activeDeckCardIdSet = new Set(displayedDeck.map((c) => c.cardId));
 
   const handleAutoRecommend = () => {
     setWorkspaceState({
@@ -960,7 +959,22 @@ export default function BuildTab({
                 displayedDeckScore={displayedDeckScore}
                 displayedPortfolio={displayedPortfolio}
                 hasSlotOverrides={hasSlotOverrides}
-                activeDeckCardIdSet={activeDeckCardIdSet}
+                swapRankingContext={{
+                  uma: targetMaster,
+                  umaInstance: effectiveInstance,
+                  distance: buildParams.distance,
+                  style: buildParams.style,
+                  surface: buildParams.surface,
+                  goalMode: buildParams.goalMode || 'career',
+                  parentGoal,
+                  linkCardId: activeScenario?.linkCardId,
+                  linkBonus: Number(linkBonusMap[activeScenario?.id] ?? linkBonusMap.default ?? 120),
+                  metaKeyIds: effectiveActiveDeck?.metaGuideKeyCardIds?.length ? effectiveActiveDeck.metaGuideKeyCardIds : explicitMetaGuideEntry?.keyCardIds || [],
+                  metaAltIds: effectiveActiveDeck?.metaGuideAltCardIds?.length ? effectiveActiveDeck.metaGuideAltCardIds : explicitMetaGuideEntry?.alternativeCardIds || [],
+                  metaKeyBonus: Number(metaWeights.deckSearch?.metaGuidance?.keyCardBonus ?? 28),
+                  metaAltBonus: Number(metaWeights.deckSearch?.metaGuidance?.alternativeCardBonus ?? 14),
+                  synergyWeight: synergyDeckWeight,
+                }}
                 expandedSwapSlot={expandedSwapSlot}
                 setExpandedSwapSlot={setExpandedSwapSlot}
                 handleSwapSlotCard={handleSwapSlotCard}

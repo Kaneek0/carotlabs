@@ -1,4 +1,4 @@
-import React, { useId, useRef, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { Check, ChevronDown } from 'lucide-react';
 import { Input, formatSkillRoleLabel } from '../ui';
 import AnimatedDrawerBody from '../ui/AnimatedDrawerBody';
@@ -26,9 +26,19 @@ function categoryFor(skill) {
 export default function SkillDuelPicker({ label, value, onChange, skills, initiallyOpen = false, onCancel }) {
   const panelId = useId();
   const trigger = useRef(null);
+  const root = useRef(null);
   const [open, setOpen] = useState(initiallyOpen);
   const [query, setQuery] = useState('');
   const [limit, setLimit] = useState(PAGE_SIZE);
+  useEffect(() => {
+    if (!open) return undefined;
+    const dismiss = (event) => {
+      if (root.current && !root.current.contains(event.target)) setOpen(false);
+    };
+    document.addEventListener('pointerdown', dismiss);
+    return () => document.removeEventListener('pointerdown', dismiss);
+  }, [open]);
+
   const keyword = query.trim().toLowerCase();
   const current = skills.find((skill) => skill.skillName === value);
   const selectedGroup = GROUPS.find((group) => current && group.key === categoryFor(current));
@@ -44,7 +54,7 @@ export default function SkillDuelPicker({ label, value, onChange, skills, initia
   }
 
   return (
-    <div className="min-w-0"
+    <div ref={root} className="min-w-0"
       onBlur={(event) => { if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setOpen(false); }}
       onKeyDown={(event) => {
         if (open && event.key === 'Escape') {
@@ -70,7 +80,7 @@ export default function SkillDuelPicker({ label, value, onChange, skills, initia
           return <div className="mt-2 rounded-control border border-line bg-surface p-2 space-y-2">
           <Input type="search" aria-label={`Buscar ${label}`} placeholder="Buscar pelo nome..."
             autoFocus value={query} onChange={(event) => { setQuery(event.target.value); setLimit(PAGE_SIZE); }} />
-          <div className="max-h-64 space-y-2 overflow-y-auto">
+          <div className="max-h-64 space-y-2 overflow-y-auto overscroll-contain">
             {grouped.map(({ key, label: groupLabel, ink, options }) => (
               <div key={key} role="group" aria-label={groupLabel}>
                 <div className={`px-2 text-2xs font-black uppercase ${ink}`}>{groupLabel}</div>

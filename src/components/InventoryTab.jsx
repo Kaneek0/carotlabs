@@ -43,8 +43,6 @@ export default function InventoryTab({
   setUmasTrayCompact,
   cardsTrayCompact,
   setCardsTrayCompact,
-  parentsTrayCompact = false,
-  setParentsTrayCompact,
   selectedDeleteUmaIds,
   setSelectedDeleteUmaIds,
   selectedDeleteCardIds,
@@ -215,8 +213,6 @@ export default function InventoryTab({
         setInventoryParentSourceFilter={setInventoryParentSourceFilter}
         isParentsTrayOpen={isParentsTrayOpen}
         setIsParentsTrayOpen={setIsParentsTrayOpen}
-        parentsTrayCompact={parentsTrayCompact}
-        setParentsTrayCompact={setParentsTrayCompact}
         selectedDeleteParentIds={selectedDeleteParentIds}
         setSelectedDeleteParentIds={setSelectedDeleteParentIds}
         selectedParentSet={selectedParentSet}

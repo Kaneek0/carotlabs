@@ -91,7 +91,7 @@ export function UmaDropdown({ value, onChange, ownedUmas, repoInstance }) {
             />
           </div>
 
-          <div className="max-h-56 overflow-y-auto space-y-1 pr-1">
+          <div className="max-h-56 overflow-y-auto overscroll-contain space-y-1 pr-1">
             {filteredUmas.length === 0 ? (
               <div className="text-xs text-ink-muted text-center py-4">
                 Nenhuma cavalinha encontrada.
@@ -280,7 +280,7 @@ export function SupportCardDropdown({ value, onChange, ownedCards, allCards, emp
             </Select>
           </div>
 
-          <div className="max-h-72 overflow-y-auto space-y-1 pr-1">
+          <div className="max-h-72 overflow-y-auto overscroll-contain space-y-1 pr-1">
             {sortedCards.length === 0 ? (
               <div className="text-xs text-ink-muted text-center py-6">
                 Nenhuma carta encontrada.

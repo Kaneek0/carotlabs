@@ -39,7 +39,7 @@ export default function ParentSparkPicker({ catalog, recommended, selected, owne
     <Button ref={triggerRef} size="xs" variant="tertiary" onClick={open} aria-haspopup="dialog">
       <Plus className="size-4" aria-hidden="true" /> Selecionar White Sparks
     </Button>
-    <dialog ref={dialogRef} onClose={()=>triggerRef.current?.focus({preventScroll:true})} aria-labelledby={heading} className="skill-picker-dialog m-auto w-11/12 max-w-4xl max-h-[90dvh] overflow-hidden rounded-card border border-line-strong bg-surface p-0 text-ink shadow-paper backdrop:bg-black/60">
+    <dialog ref={dialogRef} aria-modal="true" onClick={(event) => { if (event.target === event.currentTarget) close(); }} onClose={()=>triggerRef.current?.focus({preventScroll:true})} aria-labelledby={heading} className="skill-picker-dialog m-auto w-11/12 max-w-4xl max-h-[90dvh] overflow-hidden rounded-card border border-line-strong bg-surface p-0 text-ink shadow-paper backdrop:bg-black/60">
       <div className="flex flex-col max-h-[88dvh]">
         <header className="flex items-start justify-between gap-2 border-b border-line px-3 py-2.5 sm:px-5 sm:py-4">
           <div className="min-w-0"><p className="text-xs font-bold editorial-accent">{label}</p><h4 id={heading} className="font-display text-lg font-extrabold text-ink">Selecionar White Sparks</h4><p className="text-2xs text-ink-secondary">As famílias White/Gold aparecem uma única vez. Marque até {LIMIT}.</p></div>
