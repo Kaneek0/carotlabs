@@ -21,12 +21,12 @@ export default function ArenaLineupSection({
   ownedUmas,
   divisionSections,
   arenaTeam,
+  isArenaOptimizing = false,
   selectedArenaSlot,
   setArenaSelectedUmaId,
   arenaStyleOverrides,
   styleOptions,
   styleLabelMap,
-  customStyleCount,
   handleSetArenaUmaStyle,
   handleApplyAllArenaStyles,
   slotOverrides = {},
@@ -162,6 +162,90 @@ export default function ArenaLineupSection({
     setSwapSearch('');
     setSwapFilter('ALL');
   };
+  const customStyleCount = ownedUmas.filter((u) => Boolean(arenaStyleOverrides[u.umaId])).length;
+  const manualTeamStyleControl = (
+    <div className="space-y-2" data-testid="arena-team-style-control">
+      <div className="flex flex-wrap items-center justify-between gap-1.5">
+        <span className="text-xs font-extrabold text-ink">Posição de corrida para todo o time</span>
+        <span className="text-2xs font-bold text-ink-secondary">
+          {customStyleCount > 0
+            ? customStyleCount + ' personalizada' + (customStyleCount > 1 ? 's' : '')
+            : 'Auto (Otimizado)'}
+        </span>
+      </div>
+      <div role="group" aria-label="Posição de corrida para todo o time" className="flex flex-wrap items-center gap-1.5">
+        <button type="button" aria-pressed={customStyleCount === 0}
+          data-theme-selected={customStyleCount === 0}
+          onClick={() => handleApplyAllArenaStyles('AUTO')}
+          className="min-h-[40px] px-3 py-1.5 rounded-control text-2xs font-bold border bg-subsurface border-line text-ink-secondary build-accent-hover transition-colors">
+          Auto (Otimizado)
+        </button>
+        {styleOptions.map((opt) => {
+          const allMatch = ownedUmas.length > 0 && ownedUmas.every((u) => arenaStyleOverrides[u.umaId] === opt.id);
+          return (
+            <button key={opt.id} type="button" aria-pressed={allMatch} data-theme-selected={allMatch}
+              disabled={ownedUmas.length === 0}
+              onClick={() => handleApplyAllArenaStyles(opt.id)}
+              className="min-h-[40px] px-3 py-1.5 rounded-control text-2xs font-bold border bg-subsurface border-line text-ink-secondary build-accent-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+              {opt.label}
+            </button>
+          );
+        })}
+      </div>
+      <p className="text-2xs text-ink-muted">Aplica a todas as Umas do inventário. Para ajustar só uma, abra o guia dela.</p>
+    </div>
+  );
+  const styleRecommendation = arenaTeam?.trainingStyleRecommendation;
+  const recommendedStyle = !isArenaOptimizing ? styleRecommendation?.best : null;
+  const example = recommendedStyle?.examples?.[0];
+  const teamStyleControl = (
+    <div className="rounded-control border p-3 space-y-2 theme-arena-positive" data-testid="arena-team-style-recommendation" aria-live="polite">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="min-w-0 space-y-0.5">
+          <div className="flex items-center gap-1.5 text-2xs font-extrabold text-ink-secondary uppercase">
+            <TrendingUp className="w-4 h-4 editorial-icon shrink-0" aria-hidden="true" />
+            Dica de treino · posição recomendada
+          </div>
+          {recommendedStyle && (
+            <div className="text-lg font-black editorial-accent" data-testid="arena-recommended-style">
+              {styleLabelMap[recommendedStyle.style]}
+            </div>
+          )}
+        </div>
+        {recommendedStyle && (
+          <span className="rounded-chip border editorial-badge px-2 py-0.5 text-2xs font-bold">Seu inventário</span>
+        )}
+      </div>
+      {isArenaOptimizing ? (
+        <p className="text-xs text-ink-secondary">Analisando Umas e cartas do inventário…</p>
+      ) : !styleRecommendation ? (
+        <p className="text-xs text-ink-secondary">A recomendação será exibida após avaliar o inventário. Se necessário, use Otimizar Time.</p>
+      ) : recommendedStyle ? (
+        <>
+          <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-ink-secondary">
+            <span><strong className="text-ink">{recommendedStyle.readyCount}</strong> Umas com aptidões A/S</span>
+            <span><strong className="text-ink">{recommendedStyle.divisionCount}/5</strong> divisões compatíveis</span>
+            <span><strong className="text-ink">{Math.round(recommendedStyle.cardScore).toLocaleString('pt-BR')} pts</strong> de força média das cartas</span>
+          </div>
+          {recommendedStyle.examples?.length > 0 && (
+            <p className="text-2xs text-ink-secondary">Exemplos de Umas: <strong className="text-ink">{recommendedStyle.examples.map((u) => u.name).join(' · ')}</strong></p>
+          )}
+          {example?.cards?.length > 0 && (
+            <p className="text-2xs text-ink-secondary">Cartas próprias de destaque para {example.name} ({example.surface} · {example.distance}): <strong className="text-ink">{example.cards.map((c) => c.name).join(' · ')}</strong></p>
+          )}
+          {example?.cardCount < 5 && (
+            <p className="text-2xs text-gold-text">Amostra com menos de 5 cartas próprias elegíveis no exemplo.</p>
+          )}
+          <p className="text-2xs text-ink-muted">Prioridade de treino considerando aptidões, cobertura de divisões e força/sinergia de até 5 cartas próprias. A dica não altera a seleção: mantenha posições variadas em cada divisão e ajuste cada Uma no guia.</p>
+        </>
+      ) : (
+        <p className="text-xs text-ink-secondary">{styleRecommendation.reason === 'inventory'
+          ? 'Cadastre Umas e cartas para receber a recomendação.'
+          : 'Ainda não há uma combinação de aptidões A/S e cartas próprias compatíveis suficiente para recomendar uma posição.'}</p>
+      )}
+    </div>
+  );
+
   return (
     <div className="space-y-4">
       {/* POP-UP DE TROCA DE CAVALINHA POR DISTÂNCIA */}
@@ -379,6 +463,8 @@ export default function ArenaLineupSection({
 
       {arenaTeam || manualSetup ? (
         <Panel className="p-3 sm:p-4 space-y-3" data-testid="arena-lineup-focus">
+          {manualTeamStyleControl}
+          {teamStyleControl}
           <div className="flex flex-wrap gap-1.5" role="group" aria-label="Divisão da escalação">
             {divisionSections.map((sec) => {
               const count = arenaTeam?.divisions?.[sec.key]?.length || 0;
@@ -437,6 +523,8 @@ export default function ArenaLineupSection({
         </Panel>
       ) : (
         <Panel variant="subpanel" className="px-4 py-4 text-xs text-ink-secondary space-y-2">
+          {manualTeamStyleControl}
+          {teamStyleControl}
           <p>Clique em <strong className="text-ink">Otimizar Time</strong> para montar uma escalação usando seu inventário.</p>
           {ownedUmas.length > 0 && (
             <button type="button" onClick={() => setManualSetup(true)}
@@ -458,60 +546,6 @@ export default function ArenaLineupSection({
           {selectedGuideNode}
         </div>
       )}
-
-      <SectionDrawer
-        variant="panel"
-        defaultOpen={false}
-        icon={<TrendingUp className="w-4 h-4 text-sakura editorial-icon" />}
-        title="Posição de corrida para todo o time"
-        subtitle="Para ajustar só uma Uma, abra o guia dela."
-        summary={
-          customStyleCount > 0
-            ? `${customStyleCount} personalizada${customStyleCount > 1 ? 's' : ''}`
-            : 'Auto (Otimizado)'
-        }
-        accentClass="text-sakura"
-      >
-        <div className="flex flex-wrap items-center gap-1.5">
-          <button
-            type="button"
-            data-theme-selected={customStyleCount === 0}
-            onClick={() => handleApplyAllArenaStyles('AUTO')}
-            className={`px-3 py-1.5 rounded-control text-2xs font-bold border transition-all ${
-              customStyleCount === 0
-                ? 'bg-sakura-solid text-sakura-on border-sakura'
-                : 'bg-subsurface text-ink-secondary border-line-strong hover:border-line-strong'
-            }`}
-          >
-            Auto (Otimizado)
-          </button>
-          {styleOptions.map((opt) => {
-            const allMatch =
-              ownedUmas.length > 0 &&
-              ownedUmas.every((u) => arenaStyleOverrides[u.umaId] === opt.id);
-            return (
-              <button
-                key={opt.id}
-                type="button"
-                data-theme-selected={allMatch}
-                onClick={() => handleApplyAllArenaStyles(opt.id)}
-                className={`px-3 py-1.5 rounded-control text-2xs font-bold border transition-colors ${
-                  allMatch
-                    ? 'bg-turf-solid border-turf-solid text-turf-on'
-                    : 'bg-subsurface border-line text-ink-secondary hover:border-line-strong'
-                }`}
-              >
-                Todas: {opt.label}
-              </button>
-            );
-          })}
-          {customStyleCount > 0 && (
-            <span className="text-2xs font-bold px-2.5 py-1 rounded-control bg-sakura-bg text-sakura border border-sakura editorial-badge">
-              {customStyleCount} personalizada{customStyleCount > 1 ? 's' : ''}
-            </span>
-          )}
-        </div>
-      </SectionDrawer>
 
       {/* RANKING GERAL DAS SUAS CAVALINHAS */}
       {bestUmasRanking.length > 0 && (
@@ -587,7 +621,7 @@ export default function ArenaLineupSection({
                         setArenaSelectedUmaId(item.umaInstance.umaId);
                       }}
                       aria-label={`Posição de ${item.master.name}`}
-                      className="px-2 py-1 text-2xs font-bold focus:border-sakura w-full max-w-[180px]"
+                      className="px-2 py-1 text-2xs font-bold focus:border-[var(--theme-accent)] w-full max-w-[180px]"
                     >
                       <option value="AUTO">
                         Auto ({styleLabelMap[item.bestStyle] || item.bestStyle})

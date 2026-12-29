@@ -200,14 +200,14 @@ export default function TransferInventoryModal({
             </div>
 
             {parsedImportPreview && !parsedImportPreview.ok && (
-              <div className="bg-gold-bg border border-gold-solid/50 rounded-control px-3.5 py-2.5 flex items-center gap-2 text-xs text-gold-text font-semibold">
+              <div className="build-theme-note build-tone-gold border rounded-control px-3.5 py-2.5 flex items-center gap-2 text-xs text-gold-text font-semibold">
                 <AlertCircle className="w-4 h-4 shrink-0 text-gold-text" />
                 <span>{parsedImportPreview.error}</span>
               </div>
             )}
 
             {parsedImportPreview?.ok && (
-              <div className="bg-turf-bg border border-turf-solid/50 rounded-control p-3.5 space-y-3">
+              <div className="build-theme-note border rounded-control p-3.5 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2 text-xs font-bold text-turf">
                     <CheckCircle2 className="w-4 h-4 text-turf" />
@@ -237,10 +237,11 @@ export default function TransferInventoryModal({
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <button
                       type="button"
+                      aria-pressed={importMode === 'merge'}
                       onClick={() => setImportMode('merge')}
                       className={`p-3 rounded-control border text-left transition-colors ${
                         importMode === 'merge'
-                          ? 'bg-surface border-sky-solid text-ink ring-1 ring-sky-solid'
+                          ? 'theme-arena-selected text-ink'
                           : 'bg-subsurface border-line-strong text-ink-secondary'
                       }`}
                     >
@@ -251,10 +252,11 @@ export default function TransferInventoryModal({
                     </button>
                     <button
                       type="button"
+                      aria-pressed={importMode === 'replace'}
                       onClick={() => setImportMode('replace')}
                       className={`p-3 rounded-control border text-left transition-colors ${
                         importMode === 'replace'
-                          ? 'bg-surface border-sakura-solid text-ink ring-1 ring-sakura-solid'
+                          ? 'theme-arena-selected text-ink'
                           : 'bg-subsurface border-line-strong text-ink-secondary'
                       }`}
                     >

@@ -541,8 +541,8 @@ export default function AppUI() {
             role="status"
             className={`relative overflow-hidden px-4 py-3 rounded-card border border-b-[3px] flex items-center justify-between text-xs font-semibold ${
               statusBanner.type === 'success'
-                ? 'bg-turf-bg border-turf text-turf'
-                : 'bg-gold-bg border-gold text-gold-text'
+                ? 'build-theme-note editorial-accent'
+                : 'build-theme-note build-tone-gold text-gold-text'
             }`}
           >
             {statusBanner.type === 'success' && <SakuraPetals />}
@@ -638,9 +638,7 @@ export default function AppUI() {
             isArenaOptimizing={isArenaOptimizing}
             arenaDetailRef={arenaDetailRef}
             handleSetArenaUmaStyle={handleSetArenaUmaStyle}
-            handleApplyAllArenaStyles={(style) =>
-              handleApplyAllArenaStyles(style, inventory.ownedUmas)
-            }
+            handleApplyAllArenaStyles={(style) => handleApplyAllArenaStyles(style, inventory.ownedUmas)}
             runArenaOptimization={runArenaOptimization}
             setBuildParams={setBuildField('params')}
             setSelectedDeckIndex={setBuildField('selectedDeckIndex')}

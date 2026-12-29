@@ -709,7 +709,7 @@ export default function ScenarioGuideTab({
                       key={master.id}
                       className={`p-2 rounded-control border flex items-center justify-between gap-2 ${
                         owned
-                          ? 'bg-turf-bg border-turf/40'
+                          ? 'theme-scenario-owned'
                           : 'bg-subsurface border-line'
                       }`}
                     >

@@ -22,6 +22,7 @@ import {
   computePinkSparkPlan,
   computeWhiteSparkPlan,
 } from './sparks';
+import { rankTeamTrialsParentEntries, resolveTeamTrialsParentMeta } from './teamTrialsParentMeta';
 
 export function buildCoreParentRecommendations({
   uma,
@@ -83,26 +84,29 @@ export function buildCoreParentRecommendations({
     : [];
   const optionalWhiteIds = whiteSparkPlan.optionalWhiteFactorIds || [];
 
+  const isTeamTrials = goalMode === 'team_trials';
+  const observedContext = isTeamTrials ? resolveTeamTrialsParentMeta({ uma, surface, distance, style }) : null;
+  const candidateEntries = observedContext ? rankTeamTrialsParentEntries(observedContext, { surface, distance, style }) : TEAM_TRIALS_ULTIMATE_CATALOG;
   const scoredUltimates = [];
   const seenBaseNames = new Set([uma.name]);
 
-  TEAM_TRIALS_ULTIMATE_CATALOG.forEach((entry) => {
+  candidateEntries.forEach((entry) => {
     const master = umaById.get(entry.umaId);
     if (!master || seenBaseNames.has(master.name)) return;
-    if (!entry.surfaces.includes(surface)) return;
+    if (!isTeamTrials && !entry.surfaces.includes(surface)) return;
 
     const parentMoeId = getUmaMoeCharacterId(master);
     const parentBaseId = getUmaMoeBaseId(master);
     if (targetUmaMoeBaseId && parentBaseId === targetUmaMoeBaseId) return;
 
-    let metaScore = entry.baseWeight;
-    if (entry.styles.includes(style)) metaScore += 25;
-    else metaScore -= 30;
-
-    if (entry.distances.includes(distance)) metaScore += 18;
-    else metaScore -= 25;
-
-    if (surface === 'Dirt' && entry.surfaces[0] === 'Dirt') metaScore += 14;
+    let metaScore = isTeamTrials ? entry.metaScore : entry.baseWeight;
+    if (!isTeamTrials) {
+      if (entry.styles.includes(style)) metaScore += 25;
+      else metaScore -= 30;
+      if (entry.distances.includes(distance)) metaScore += 18;
+      else metaScore -= 25;
+      if (surface === 'Dirt' && entry.surfaces[0] === 'Dirt') metaScore += 14;
+    }
 
     if (
       goalMode === 'career' &&
@@ -128,7 +132,8 @@ export function buildCoreParentRecommendations({
       uniqueSparkId: getUmaMoeUniqueFactorId(master),
       umaName: master.name,
       umaTitle: master.title || '',
-      uniqueSkillName: master.uniqueSkillName || 'Habilidade Única',
+      uniqueSkillName: entry.inheritedSkillName || master.uniqueSkillName || 'Habilidade Única',
+      ...(isTeamTrials ? { observedUsage: entry.observedUsage || null, recommendationSource: entry.recommendationSource, recommendInherited: entry.recommendInherited } : {}),
       umaMaster: master,
       priority: entry.priority,
       role: entry.role,
@@ -155,11 +160,20 @@ export function buildCoreParentRecommendations({
   });
 
   scoredUltimates.sort((a, b) => {
+    if (isTeamTrials) {
+      const observedDiff = Number(b.recommendationSource === 'observed') - Number(a.recommendationSource === 'observed');
+      if (observedDiff) return observedDiff;
+      const usageDiff = (b.observedUsage?.count || 0) - (a.observedUsage?.count || 0);
+      if (usageDiff) return usageDiff;
+      const purchasedDiff = (b.observedUsage?.inheritedSkillCount || 0) - (a.observedUsage?.inheritedSkillCount || 0);
+      if (purchasedDiff) return purchasedDiff;
+    }
     if (b.matchScore !== a.matchScore) return b.matchScore - a.matchScore;
     return b.aff2ToTarget - a.aff2ToTarget;
   });
 
   const ultByName = new Map(scoredUltimates.map((u) => [u.umaName, u]));
+  const ultById = new Map(scoredUltimates.map((u) => [u.umaId, u]));
   const bluePrimaryTarget =
     blueSparkPlan?.factorLabel === 'Wit' ? 'Wisdom' : blueSparkPlan?.factorLabel;
   const blueSecondaryTarget =
@@ -173,7 +187,7 @@ export function buildCoreParentRecommendations({
   );
   const scenarioSparkLabel = String(whiteSparkPlan?.scenarioFactor?.label || '').toLowerCase();
 
-  const savedParentsMatch = (ownedParents || [])
+  const allSavedParentsMatch = (ownedParents || [])
     .map((p) => {
       const m = umaById.get(p?.umaId);
       if (!m) return null;
@@ -244,8 +258,11 @@ export function buildCoreParentRecommendations({
       const whiteScore =
         Math.min(38, matchedStarWeight) + Math.min(12, whiteSparks.length * 1.2);
 
-      const ultMatch = ultByName.get(m.name);
-      const ultScore = ultMatch ? Math.round(ultMatch.metaScore * 0.25) : 0;
+      const ultMatch = isTeamTrials ? ultById.get(m.id) : ultByName.get(m.name);
+      const observedUsage = observedContext?.entries.get(m.id) || null;
+      const ultScore = isTeamTrials
+        ? Math.round((observedUsage?.percent || 0) * 0.65 + (ultMatch?.recommendInherited ? 12 : 0))
+        : ultMatch ? Math.round(ultMatch.metaScore * 0.25) : 0;
       const ownSourceBonus = p.source !== 'friend' ? 5 : 0;
       const gpAffinityBonus = Math.min(35, Math.round(lineageAffinity.grandparentBonus * 0.22));
 
@@ -299,8 +316,9 @@ export function buildCoreParentRecommendations({
         note: p.note || '',
         aff2ToTarget: aff2,
         lineageAffinity,
-        uniqueSkillName: m.uniqueSkillName || 'Skill Única',
-        hasRecommendedUlt: Boolean(ultMatch),
+        uniqueSkillName: observedContext?.inheritedNames[m.id] || m.uniqueSkillName || 'Skill Única',
+        ...(isTeamTrials ? { observedUsage } : {}),
+        hasRecommendedUlt: Boolean(isTeamTrials ? ultMatch?.recommendInherited : ultMatch),
         matchScore,
       };
     })
@@ -309,9 +327,9 @@ export function buildCoreParentRecommendations({
       if (b.matchScore !== a.matchScore) return b.matchScore - a.matchScore;
       if (b.aff2ToTarget !== a.aff2ToTarget) return b.aff2ToTarget - a.aff2ToTarget;
       return b.blueStars - a.blueStars;
-    })
-    .slice(0, 8);
+    });
 
+  const savedParentsMatch = allSavedParentsMatch.slice(0, 8);
   const bestSavedByUmaName = new Map();
   savedParentsMatch.forEach((sp) => {
     if (!bestSavedByUmaName.has(sp.uma.name)) {
@@ -319,10 +337,18 @@ export function buildCoreParentRecommendations({
     }
   });
 
+  const bestSavedByUmaId = new Map();
+  allSavedParentsMatch.forEach((sp) => {
+    const previous = bestSavedByUmaId.get(sp.umaId);
+    if (!previous || (previous.source === 'friend' && sp.source === 'owned')) bestSavedByUmaId.set(sp.umaId, sp);
+  });
+  const getSavedParent = (u) => (isTeamTrials ? bestSavedByUmaId.get(u.umaId) : bestSavedByUmaName.get(u.umaName)) || null;
+  const hasOwnParent = (u) => u.ownedByUser || getSavedParent(u)?.source === 'owned';
+
   const inheritedUltimates = [];
   const usedUltNames = new Set();
   scoredUltimates.forEach((u) => {
-    if (!usedUltNames.has(u.umaName) && inheritedUltimates.length < 6) {
+    if ((!isTeamTrials || u.recommendInherited) && !usedUltNames.has(u.umaName) && inheritedUltimates.length < 6) {
       usedUltNames.add(u.umaName);
       inheritedUltimates.push(u);
     }
@@ -330,17 +356,24 @@ export function buildCoreParentRecommendations({
 
   const primaryParents = [];
   const pickedParentNames = new Set([uma.name]);
-  const ownedTopUlt = inheritedUltimates.find(
-    (u) => u.ownedByUser || bestSavedByUmaName.get(u.umaName)?.source === 'owned'
-  );
-  const topUltimatesOrdered = ownedTopUlt
+  const ownedTopUlt = inheritedUltimates.find(hasOwnParent);
+  let topUltimatesOrdered = ownedTopUlt
     ? [ownedTopUlt, ...inheritedUltimates.filter((u) => u.umaId !== ownedTopUlt.umaId)]
     : inheritedUltimates;
+  if (isTeamTrials) {
+    // Keep the most observed parent; reserve the second slot for a different
+    // owned lineage when needed (only one parent can be borrowed in a career).
+    const first = scoredUltimates[0];
+    const other = scoredUltimates.filter((u) => u.umaName !== first?.umaName);
+    const second = first && !hasOwnParent(first) ? other.find(hasOwnParent) || other[0] : other[0];
+    topUltimatesOrdered = [first, second].filter(Boolean);
+  }
 
   topUltimatesOrdered.forEach((ult) => {
     if (primaryParents.length >= 2 || pickedParentNames.has(ult.umaName)) return;
     pickedParentNames.add(ult.umaName);
-    const savedParent = bestSavedByUmaName.get(ult.umaName) || null;
+    const foundSavedParent = getSavedParent(ult);
+    const savedParent = isTeamTrials && ult.ownedByUser && foundSavedParent?.source === 'friend' ? null : foundSavedParent;
     const isOwnedOrSavedOwn = ult.ownedByUser || savedParent?.source === 'owned';
     const isSlot1 = primaryParents.length === 0;
     primaryParents.push({
@@ -349,12 +382,16 @@ export function buildCoreParentRecommendations({
           ? 'Parent 1 (Seu Inventário)'
           : savedParent
             ? 'Parent 1 (Salvo p/ Empréstimo)'
-            : 'Parent 1 (Empréstimo / Meta)'
+            : isTeamTrials && ult.recommendationSource !== 'observed'
+              ? 'Parent 1 (Empréstimo / Referência)'
+              : 'Parent 1 (Empréstimo / Meta)'
         : isOwnedOrSavedOwn
           ? 'Parent 2 (Seu Inventário)'
           : savedParent
             ? 'Parent 2 (Salvo p/ Empréstimo)'
-            : 'Parent 2 (Empréstimo / Meta)',
+            : isTeamTrials && ult.recommendationSource !== 'observed'
+              ? 'Parent 2 (Empréstimo / Referência)'
+              : 'Parent 2 (Empréstimo / Meta)',
       uma: ult.umaMaster,
       umaId: ult.umaId,
       umaMoeId: ult.umaMoeId,
@@ -366,6 +403,7 @@ export function buildCoreParentRecommendations({
       savedParent,
       ownedInstance: ult.ownedInstance,
       uniqueSkillName: ult.uniqueSkillName,
+      ...(isTeamTrials ? { observedUsage: ult.observedUsage || null, recommendationSource: ult.recommendationSource, recommendInherited: ult.recommendInherited } : {}),
       roleLabel: ult.role,
       sparksToCarry: `${blueSparkPlan.starsLayout} • ${
         pinkSparkPlan.hasUrgentFix
@@ -388,7 +426,7 @@ export function buildCoreParentRecommendations({
     primaryParents[1].aff2WithPartner = pairAffinity.p1ToP2;
   }
 
-  const alternativeParents = inheritedUltimates.filter(
+  const alternativeParents = (isTeamTrials ? scoredUltimates.slice(0, 10) : inheritedUltimates).filter(
     (u) => !pickedParentNames.has(u.umaName)
   );
 
@@ -404,6 +442,7 @@ export function buildCoreParentRecommendations({
       const aff2 = getUmaMoePairAffinity(uma, m);
       const aptitudeFit = Math.round(dVal * 0.42 + sVal * 0.33 + stVal * 0.25);
       const umaMoeId = getUmaMoeCharacterId(m);
+      const observedUsage = observedContext?.entries.get(m.id) || null;
       return {
         uma: m,
         umaId: m.id,
@@ -413,8 +452,9 @@ export function buildCoreParentRecommendations({
         instance: ou,
         aff2ToTarget: aff2,
         affinityScore: aptitudeFit,
-        combinedRank: aff2 * 2 + aptitudeFit * 0.5,
-        uniqueSkillName: m.uniqueSkillName || 'Skill Única',
+        combinedRank: aff2 * 2 + aptitudeFit * 0.5 + (isTeamTrials ? (observedUsage?.percent || 0) * 1.5 : 0),
+        uniqueSkillName: observedUsage?.inheritedSkillName || m.uniqueSkillName || 'Skill Única',
+        ...(isTeamTrials ? { observedUsage } : {}),
         umaMoeSearchUrl: buildUmaMoeDatabaseUrl({
           targetUmaId: targetUmaMoeId,
           mainParentId: umaMoeId,
@@ -428,7 +468,7 @@ export function buildCoreParentRecommendations({
     .sort((a, b) => b.combinedRank - a.combinedRank)
     .slice(0, 4);
 
-  const topParentIdsForSearch = inheritedUltimates
+  const topParentIdsForSearch = (isTeamTrials ? scoredUltimates : inheritedUltimates)
     .slice(0, 4)
     .map((u) => u.umaMoeId)
     .filter(Boolean);
@@ -452,6 +492,15 @@ export function buildCoreParentRecommendations({
       })
     : null;
 
+  const parentMeta = observedContext ? { ...observedContext.metadata } : null;
+  if (parentMeta && primaryParents.length > 1 && primaryParents.every((p) => !p.owned)) {
+    parentMeta.borrowWarning = 'As duas referências não estão no seu inventário. Só um Parent pode ser emprestado por carreira: escolha um e use uma alternativa própria ou prepare outro Parent.';
+  }
+  const inheritedForGuide = isTeamTrials ? [
+    ...inheritedUltimates.filter((u) => primaryParents.some((p) => p.umaId === u.umaId)),
+    ...inheritedUltimates.filter((u) => !primaryParents.some((p) => p.umaId === u.umaId)),
+  ] : inheritedUltimates;
+
   return {
     targetUmaId: uma.id,
     targetUmaMoeId,
@@ -464,7 +513,8 @@ export function buildCoreParentRecommendations({
     alternativeParents,
     ownedBackupParents,
     savedParentsMatch,
-    inheritedUltimates: inheritedUltimates.slice(0, 4),
+    inheritedUltimates: inheritedForGuide.slice(0, 4),
+    ...(isTeamTrials ? { parentMeta } : {}),
     pairAffinity,
     rentalCardName: rentalCardMaster?.name || null,
     rentalCardMoeId,

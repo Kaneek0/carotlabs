@@ -20,7 +20,8 @@
     "sync:data": "node scripts/sync-data.mjs",
     "build:skill-meta": "node scripts/build-skill-meta.mjs",
     "calibrate:engine": "node scripts/calibrate-engine.mjs",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test:arena-theme": "node scripts/test-arena-guide-theme.mjs"
   },
   "dependencies": {
     "lucide-react": "^1.88.0",

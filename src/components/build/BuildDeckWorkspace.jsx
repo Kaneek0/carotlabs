@@ -821,8 +821,8 @@ export default function BuildDeckWorkspace({
                         }}
                         className={`deck-bay-swap px-2.5 min-w-0 rounded-pill border flex items-center justify-center gap-1 whitespace-nowrap transition-colors ${
                           isSwapOpen
-                            ? 'bg-turf-bg border-turf text-turf font-extrabold'
-                            : 'bg-surface border-line-strong text-ink hover:border-turf'
+                            ? 'editorial-badge font-extrabold'
+                            : 'bg-surface border-line-strong text-ink build-accent-hover'
                         }`}
                       >
                         <span>Trocar</span>

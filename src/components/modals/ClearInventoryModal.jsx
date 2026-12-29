@@ -15,7 +15,7 @@ export default function ClearInventoryModal({
     <div role="dialog" aria-modal="true" aria-label="Limpar inventário"
       onClick={(event) => { if (event.target === event.currentTarget) setIsClearInventoryModalOpen(false); }}
       className="fixed inset-0 tracen-modal-backdrop flex justify-center items-center p-2.5 sm:p-4 z-50">
-      <div className="bg-raised border border-line border-t-4 border-t-sakura-solid rounded-card max-w-md w-full max-h-[90dvh] overflow-y-auto p-4 sm:p-5 space-y-4 shadow-paper">
+      <div className="bg-raised border border-line border-t-4 border-t-[var(--panel-trim)] rounded-card max-w-md w-full max-h-[90dvh] overflow-y-auto p-4 sm:p-5 space-y-4 shadow-paper">
         <div className="flex justify-between items-start gap-3 border-b border-line pb-3">
           <div className="flex items-center gap-2.5">
             <div className="p-2 rounded-control bg-stat-guts-bg border border-sakura-solid/35 text-stat-guts-text">
@@ -44,10 +44,11 @@ export default function ClearInventoryModal({
           <button
             type="button"
             disabled={ownedUmas.length === 0 && ownedCards.length === 0 && ownedParents.length === 0}
+            aria-pressed={clearInventoryScope === 'all'}
             onClick={() => setClearInventoryScope('all')}
             className={`w-full p-3 rounded-control border text-left transition-colors ${
               clearInventoryScope === 'all'
-                ? 'bg-stat-guts-bg border-sakura-solid text-ink'
+                ? 'theme-arena-selected text-ink'
                 : 'bg-subsurface border-line text-ink-secondary hover:border-line-strong'
             }`}
           >
@@ -65,12 +66,13 @@ export default function ClearInventoryModal({
           <button
             type="button"
             disabled={ownedUmas.length === 0}
+            aria-pressed={clearInventoryScope === 'umas'}
             onClick={() => setClearInventoryScope('umas')}
             className={`w-full p-3 rounded-control border text-left transition-colors ${
               ownedUmas.length === 0
                 ? 'bg-subsurface/60 border-line text-ink-muted cursor-not-allowed'
                 : clearInventoryScope === 'umas'
-                  ? 'bg-stat-guts-bg border-sakura-solid text-ink'
+                  ? 'theme-arena-selected text-ink'
                   : 'bg-subsurface border-line text-ink-secondary hover:border-line-strong'
             }`}
           >
@@ -88,12 +90,13 @@ export default function ClearInventoryModal({
           <button
             type="button"
             disabled={ownedCards.length === 0}
+            aria-pressed={clearInventoryScope === 'cards'}
             onClick={() => setClearInventoryScope('cards')}
             className={`w-full p-3 rounded-control border text-left transition-colors ${
               ownedCards.length === 0
                 ? 'bg-subsurface/60 border-line text-ink-muted cursor-not-allowed'
                 : clearInventoryScope === 'cards'
-                  ? 'bg-stat-speed-bg border-sky-solid text-ink'
+                  ? 'theme-arena-selected text-ink'
                   : 'bg-subsurface border-line text-ink-secondary hover:border-line-strong'
             }`}
           >
@@ -111,12 +114,13 @@ export default function ClearInventoryModal({
           <button
             type="button"
             disabled={ownedParents.length === 0}
+            aria-pressed={clearInventoryScope === 'parents'}
             onClick={() => setClearInventoryScope('parents')}
             className={`w-full p-3 rounded-control border text-left transition-colors ${
               ownedParents.length === 0
                 ? 'bg-subsurface/60 border-line text-ink-muted cursor-not-allowed'
                 : clearInventoryScope === 'parents'
-                  ? 'bg-stat-group-bg border-stat-group-text text-ink'
+                  ? 'theme-arena-selected text-ink'
                   : 'bg-subsurface border-line text-ink-secondary hover:border-line-strong'
             }`}
           >
@@ -132,7 +136,7 @@ export default function ClearInventoryModal({
           </button>
         </div>
 
-        <div className="bg-stat-power-bg border border-gold-solid/40 rounded-control px-3 py-2 text-2xs text-stat-power-text flex items-center gap-2">
+        <div className="build-theme-note build-tone-gold border rounded-control px-3 py-2 text-2xs text-gold-text flex items-center gap-2">
           <AlertCircle className="w-4 h-4 shrink-0" />
           <span>
             Você ainda poderá clicar em <strong>Desfazer</strong> no aviso superior logo após

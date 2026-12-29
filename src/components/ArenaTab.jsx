@@ -254,7 +254,6 @@ export default function ArenaTab({
       ? bestSkillsRanking
       : bestSkillsRanking.filter((sk) => sk.divisions.includes(arenaSkillDivFilter));
 
-  const customStyleCount = Object.keys(arenaStyleOverrides).length;
   const isAnalysis = ['analysis', 'decks', 'cards', 'skills'].includes(arenaSubTab);
 
   return (
@@ -388,12 +387,12 @@ export default function ArenaTab({
           ownedUmas={ownedUmas}
           divisionSections={DIVISION_SECTIONS}
           arenaTeam={effectiveArenaTeam}
+          isArenaOptimizing={isArenaOptimizing}
           selectedArenaSlot={selectedArenaSlot}
           setArenaSelectedUmaId={setArenaSelectedUmaId}
           arenaStyleOverrides={arenaStyleOverrides}
           styleOptions={STYLE_OPTIONS}
           styleLabelMap={STYLE_LABEL_MAP}
-          customStyleCount={customStyleCount}
           handleSetArenaUmaStyle={handleSetArenaUmaStyle}
           handleApplyAllArenaStyles={handleApplyAllArenaStyles}
           slotOverrides={slotOverrides}

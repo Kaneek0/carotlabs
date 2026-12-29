@@ -8,6 +8,7 @@ import {
 } from './cardScoring';
 import { solveMaxWeightAssignment } from './hungarian';
 import { findExplicitMetaEntry } from './metaCompare';
+import { recommendTeamTrialsTrainingStyle } from './teamTrialsStyleRecommendation';
 
 const VALID_STYLES = ['FrontRunner', 'PaceChaser', 'LateBloomer', 'EndRunner'];
 
@@ -625,6 +626,7 @@ export function optimizeTeamTrials(
     totalTeamScore: Math.round(totalScore),
     scenarioId,
     assignmentAlgorithm: 'hungarian_bipartite_optimal',
+    trainingStyleRecommendation: recommendTeamTrialsTrainingStyle(this, inventory, scenarioId),
     divisions,
     bestUmasRanking,
     bestCardsRanking,

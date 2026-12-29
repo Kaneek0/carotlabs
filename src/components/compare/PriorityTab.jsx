@@ -641,7 +641,7 @@ export default function PriorityTab({
                     targetTypeFilter === type
                       ? 'bg-turf-bg border-turf'
                       : isWeak
-                        ? 'bg-gold-bg border-gold-solid'
+                        ? 'build-theme-note build-tone-gold'
                         : 'bg-subsurface border-line'
                   }`}
                 >

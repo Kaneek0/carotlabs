@@ -71,3 +71,15 @@ Este documento registra escolhas conservadoras, desvios necessários de ambiente
 2. **Modo compacto da bandeja (`InventoryUmasTray.jsx`, grade `minmax(160px,1fr)`)**: O modo compacto já oculta `UmaStarStatsBar` intencionalmente (exibindo avatar, título, estrelas e Awakening Lv), evitando qualquer compressão ou vazamento nos tiles estreitos; nenhum dado adicional foi reintroduzido nessa visão.
 3. **Variante `layout="tiles"` preservada com empilhamento**: Mantida opcional em `UmaVisuals.jsx` para compatibilidade da assinatura, agora empilhando ícone acima do rótulo (`flex-col`) para impedir estouro caso venha a ser reutilizada.
 
+
+## Harmonização do guia Team Trials e revisão geral (29/12/2026)
+
+- Superfícies extensas das gavetas usam a paleta do tema: passos, empréstimos, Parents, Sparks, Ultimates e skills. Tipo de Spark, raridade, aptidão, estatísticas e avisos mantêm identificação semântica em texto, ícones e badges discretos; não usar suas cores como fundo de painéis inteiros.
+- Seleções e destaques genéricos utilizam `data-theme-selected`, `editorial-accent`, `theme-arena-selected`, `build-theme-note`, `theme-soft-pill` e `build-skill-card` conforme o contexto. Modais devem acompanhar `--panel-trim`; ações destrutivas preservam o aviso próprio.
+- Teste de regressão: com o servidor local em execução, `npm run test:arena-theme` (ou `-- --url=http://127.0.0.1:PORT/`) abre o guia King Halo com dados fictícios em contexto isolado, seleciona Pace Chaser B, abre as sete gavetas, troca pelos cinco temas e verifica seleção/painéis neutros, quatro larguras e ausência de erros JS. Não usa inventário real.
+
+
+## Prioridade de posição no Team Trials (29/12/2026)
+
+O controle global manual de posição fica junto da escalação, acima de uma dica de recomendação automática em modo somente leitura. A dica não modifica a escolha manual, nem a escolha manual muda a dica. O motor compara as quatro estratégias no mesmo inventário e cenário: 45% quantidade de personagens distintos nativamente aptos A/S em posição/pista/distância, 15% cobertura das cinco divisões, 40% força relativa das cartas próprias (pontuação do motor Team Trials, com LB/nível e sinergia, até cinco suportes legais, sem empréstimo presumido). Uma versão alternativa não duplica personagens; cartas da própria personagem ou duplicadas não entram no exemplo. O indicador é prioridade de treino, não taxa de vitória ou pontuação de corrida. A recomendação respeita a diversidade da escalação e não modifica overrides individuais. Inventário incompleto não recebe recomendação arbitrária.
+

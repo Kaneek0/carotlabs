@@ -122,7 +122,7 @@ export default function RaceSkillPicker({ ids, onChange, number, nativeId, umaNa
                   const own = nativeId === skill.id;
                   const checked = own || draft.includes(skill.id);
                   const replaces = !checked && draft.some((id) => RACE_SKILLS.get(id)?.group === skill.group);
-                  return <li key={skill.id} className={'rounded-control border p-2 ' + (TONES[raceSkillTone(skill)] + (checked ? ' ring-1 ring-inset ring-turf' : ''))}>
+                  return <li key={skill.id} className={'rounded-control border p-2 ' + (TONES[raceSkillTone(skill)] + (raceSkillTone(skill) === 'gray' ? '' : ' theme-soft-pill') + (checked ? ' ring-1 ring-inset ring-[var(--theme-accent)]' : ''))}>
                     <SkillSummary skill={skill} trailing={<Button size="xs" variant={checked ? 'ghost' : 'tertiary'} disabled={checked}
                       aria-label={'Adicionar ' + skill.name + ' (' + raceSkillLabel(skill) + ', ' + skill.id + ')'}
                       onClick={() => setDraft((prev) => withRaceSkill(prev,skill,RACE_SKILLS))}>
@@ -146,7 +146,7 @@ export default function RaceSkillPicker({ ids, onChange, number, nativeId, umaNa
             {!draft.length ? <p className="text-xs text-ink-muted">Escolha extras no catálogo. Elas só entram na build ao aplicar.</p> : <ul className="space-y-1.5">
               {draft.flatMap((id) => {
                 const skill = RACE_SKILLS.get(id);
-                return skill ? [<li key={id} className={'rounded-control border p-2 ' + TONES[raceSkillTone(skill)]}>
+                return skill ? [<li key={id} className={'rounded-control border p-2 ' + TONES[raceSkillTone(skill)] + (raceSkillTone(skill) === 'gray' ? '' : ' theme-soft-pill')}>
                   <SkillSummary skill={skill} trailing={<Button size="xs" variant="ghost"
                     aria-label={'Remover ' + skill.name + ' (' + raceSkillLabel(skill) + ')'}
                     onClick={() => setDraft((prev) => prev.filter((entry) => entry !== id))}><X className="size-4" aria-hidden="true" /></Button>} />

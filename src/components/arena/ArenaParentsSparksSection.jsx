@@ -6,31 +6,71 @@ import SectionDrawer from '../SectionDrawer';
 import { Panel, formatSkillRoleLabel } from '../ui';
 import { getWhiteSparkName, getWhiteSparkStars } from '../../engine/UmaMoeParentHelper';
 
+function ParentUsageBadge({ usage, fallback = null }) {
+  if (!usage || !usage.sampleSize) {
+    return fallback ? <span className="text-2xs font-semibold text-ink-muted">{fallback}</span> : null;
+  }
+  const percent = usage.percent.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+  return (
+    <span className="theme-soft-pill editorial-accent border rounded-chip text-2xs font-bold px-2 py-0.5"
+      title="Proporção das builds do recorte em que esta versão da Uma aparece como Parent direto; não é taxa de vitória.">
+      Uso observado: {usage.count}/{usage.sampleSize} ({percent}%)
+    </span>
+  );
+}
+
 export default function ArenaParentsSparksSection({ selectedArenaSlot, selectedArenaMaster }) {
   if (!selectedArenaSlot?.guide) return null;
+  const parentMeta = selectedArenaSlot.guide.parentMeta;
+  const observedAlternatives = (selectedArenaSlot.guide.alternativeParents || [])
+    .filter((p) => p.recommendationSource === 'observed' && p.observedUsage).slice(0, 4);
 
   return (
     <>
       <SectionDrawer
         variant="inline"
         defaultOpen={false}
-        icon={<Layers className="w-4 h-4 text-stat-group-text" />}
+        icon={<Layers className="w-4 h-4 editorial-accent" />}
         title={`Quais Parents Utilizar para ${selectedArenaMaster.name}`}
-        subtitle="Combinação ideal de Pais para passar as Ultimates e Sparks certos"
+        subtitle="Recomendação de Parents e Ultimates para esta divisão e estratégia"
         summary={
           (selectedArenaSlot.guide.parents || []).map((p) => p.uma.name).join(' + ') || 'Ver pais'
         }
-        accentClass="text-stat-group-text"
+        accentClass="editorial-accent"
       >
         <div className="space-y-3">
+          {parentMeta && (
+            <Panel variant="subpanel" className="p-3.5 space-y-1">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span className="font-extrabold editorial-accent">
+                  {parentMeta.scope === 'editorial' ? 'Referência editorial' : 'Meta da comunidade · Top 100 Global'}
+                </span>
+                {(parentMeta.scope === 'editorial' ? parentMeta.editorialSourceUrl : parentMeta.sourceUrl) && (
+                  <a href={parentMeta.scope === 'editorial' ? parentMeta.editorialSourceUrl : parentMeta.sourceUrl}
+                    target="_blank" rel="noreferrer" className="editorial-accent text-2xs font-bold underline">
+                    Fonte: {parentMeta.scope === 'editorial' ? 'uma.guide' : 'umas.gg'}
+                  </a>
+                )}
+              </div>
+              <div className="text-2xs font-bold text-ink">
+                {parentMeta.scopeLabel}
+                {parentMeta.knownBuilds > 0 && (
+                  <> · {parentMeta.knownBuilds.toLocaleString('pt-BR')} builds com Parents identificados</>
+                )}
+              </div>
+              {parentMeta.scope !== 'editorial' && parentMeta.term && <div className="text-2xs text-ink-muted">Semana de {parentMeta.term.split('-').reverse().join('/')}</div>}
+              {parentMeta.sampleNote && <p className="text-2xs text-ink-secondary leading-snug">{parentMeta.sampleNote}</p>}
+              {parentMeta.borrowWarning && <p className="text-2xs font-semibold text-gold-text">{parentMeta.borrowWarning}</p>}
+            </Panel>
+          )}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {(selectedArenaSlot.guide.parents || []).map((par) => (
+            {(selectedArenaSlot.guide.parents || []).map((par, index) => (
               <div
                 key={`${par.slotLabel}-${par.uma.id}`}
                 className={`p-3.5 rounded-card border space-y-2.5 ${
                   par.owned
-                    ? 'bg-turf-bg border-turf'
-                    : 'bg-stat-group-bg border-stat-group-text/40'
+                    ? 'theme-arena-positive'
+                    : 'bg-subsurface border-line'
                 }`}
               >
                 <div className="flex items-start justify-between gap-2">
@@ -41,8 +81,10 @@ export default function ArenaParentsSparksSection({ selectedArenaSlot, selectedA
                       starLevel={par.ownedInstance?.starUnlock || 3}
                     />
                     <div className="min-w-0">
-                      <div className="text-2xs font-black uppercase text-stat-group-text">
-                        {par.slotLabel} · {par.owned ? 'No Inventário' : 'Empréstimo'}
+                      <div className="text-2xs font-black uppercase editorial-accent">
+                        Parent {index + 1} · {par.savedParent?.source === 'owned' ? 'Legado próprio cadastrado'
+                          : par.savedParent?.source === 'friend' ? 'Empréstimo cadastrado'
+                            : par.owned ? 'Uma no inventário · treinar Parent' : 'Empréstimo sugerido'}
                       </div>
                       <div className="text-sm font-extrabold text-ink truncate">
                         {par.uma.name}
@@ -53,18 +95,23 @@ export default function ArenaParentsSparksSection({ selectedArenaSlot, selectedA
                         ) : null}
                       </div>
                       <div className="text-2xs text-gold-text font-bold line-clamp-2 break-words">
-                        Ultimate: {par.uniqueSkillName}
+                        {par.recommendInherited === false ? 'Unique do Parent' : 'Ultimate recomendada'}: {par.uniqueSkillName}
                       </div>
                     </div>
                   </div>
                 </div>
 
-                <div className="text-xs text-sky bg-surface border border-sky rounded-control px-3 py-1.5 font-semibold">
+                {parentMeta && (
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <ParentUsageBadge usage={par.observedUsage} fallback="Referência editorial" />
+                  </div>
+                )}
+                <div className="text-xs text-sky bg-surface border border-line rounded-control px-3 py-1.5 font-semibold">
                   Sparks neste Parent: {par.sparksToCarry}
                 </div>
 
                 {par.savedParent && (
-                  <div className="text-2xs bg-stat-group-bg border border-stat-group-text/40 text-stat-group-text rounded-control px-3 py-1.5 font-bold flex flex-wrap items-center gap-1.5">
+                  <div className="text-2xs bg-surface border border-line editorial-accent rounded-control px-3 py-1.5 font-bold flex flex-wrap items-center gap-1.5">
                     <span>
                       Seu cadastro (
                       {par.savedParent.source === 'friend' ? 'Empréstimo' : 'Meu Legado'}):
@@ -78,7 +125,7 @@ export default function ArenaParentsSparksSection({ selectedArenaSlot, selectedA
                     </span>
                     {Array.isArray(par.savedParent.legacyOrigin) &&
                       par.savedParent.legacyOrigin.length > 0 && (
-                        <span className="text-2xs font-semibold text-stat-group-text">
+                        <span className="text-2xs font-semibold editorial-accent">
                           (Avós:{' '}
                           {par.savedParent.legacyOrigin
                             .map((g) => g.uma?.name)
@@ -95,9 +142,29 @@ export default function ArenaParentsSparksSection({ selectedArenaSlot, selectedA
             ))}
           </div>
 
+          {observedAlternatives.length > 0 && (
+            <Panel variant="subpanel" className="p-3.5 space-y-2">
+              <div className="text-xs font-extrabold editorial-accent">Outros Parents usados no meta</div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {observedAlternatives.map((alt) => (
+                  <div key={alt.umaId} className="flex items-start gap-2.5 bg-surface border border-line rounded-control p-2.5">
+                    <UmaAvatar master={alt.umaMaster} size="xs" starLevel={alt.ownedInstance?.starUnlock || 3} />
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="text-xs font-extrabold text-ink break-words">
+                        {alt.umaName} {alt.umaTitle && <span className="text-2xs text-ink-secondary">[{alt.umaTitle}]</span>}
+                      </div>
+                      <div className="text-2xs text-ink-secondary break-words">{alt.uniqueSkillName} · {alt.ownedByUser ? 'Uma no inventário' : 'Ver empréstimo'}</div>
+                      <div className="flex flex-wrap gap-1"><ParentUsageBadge usage={alt.observedUsage} /></div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </Panel>
+          )}
+
           {selectedArenaSlot.guide.savedParentsMatch?.length > 0 && (
-            <div className="bg-stat-group-bg border border-stat-group-text/40 rounded-card p-3.5 space-y-2.5">
-              <div className="text-xs font-extrabold text-stat-group-text">
+            <div className="bg-subsurface border border-line rounded-card p-3.5 space-y-2.5">
+              <div className="text-xs font-extrabold editorial-accent">
                 Seus Parentes Cadastrados Compatíveis (Inventário):
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -120,24 +187,29 @@ export default function ArenaParentsSparksSection({ selectedArenaSlot, selectedA
                           </div>
                         </div>
                       </div>
-                      <span className="text-2xs font-black text-stat-group-text shrink-0">
+                      <span className="text-2xs font-black editorial-accent shrink-0">
                         Score {sp.matchScore}
                       </span>
                     </div>
+                    {parentMeta && sp.observedUsage && (
+                      <div className="flex flex-wrap items-center gap-1">
+                        <ParentUsageBadge usage={sp.observedUsage} />
+                      </div>
+                    )}
                     <div className="flex flex-wrap gap-1 text-2xs font-bold">
-                      <span className="px-1.5 py-0.5 rounded-chip bg-sky-bg border border-sky text-sky">
+                      <span className="px-1.5 py-0.5 rounded-chip theme-soft-pill border text-sky">
                         {sp.blueSummaryLabel || `${sp.blueStars}★ ${sp.blueStat === 'Wisdom' ? 'Wit' : sp.blueStat}`}
                       </span>
-                      <span className="px-1.5 py-0.5 rounded-chip bg-sakura-bg border border-sakura text-sakura">
+                      <span className="px-1.5 py-0.5 rounded-chip theme-soft-pill border text-sakura">
                         {sp.pinkSummaryLabel || `${sp.pinkStars}★ ${sp.pinkAptitude}`}
                       </span>
-                      <span className="px-1.5 py-0.5 rounded-chip bg-gold-bg border border-gold-solid text-gold-text">
+                      <span className="px-1.5 py-0.5 rounded-chip theme-soft-pill border text-gold-text">
                         {sp.uniqueStars}★ Unique
                       </span>
                     </div>
                     {Array.isArray(sp.legacyOrigin) && sp.legacyOrigin.length > 0 && (
-                      <div className="flex flex-wrap items-center gap-1 text-2xs text-stat-group-text bg-subsurface border border-line rounded-control px-2 py-1">
-                        <span className="font-black uppercase text-2xs text-stat-group-text mr-0.5">
+                      <div className="flex flex-wrap items-center gap-1 text-2xs editorial-accent bg-subsurface border border-line rounded-control px-2 py-1">
+                        <span className="font-black uppercase text-2xs editorial-accent mr-0.5">
                           Avós:
                         </span>
                         {sp.legacyOrigin.map((gp, gpIdx) => (
@@ -169,7 +241,7 @@ export default function ArenaParentsSparksSection({ selectedArenaSlot, selectedA
                               title={parts.length > 0 ? parts.join(' + ') : undefined}
                               className={`text-2xs px-1.5 py-0.5 rounded-chip border font-semibold ${
                                 matched
-                                  ? 'bg-turf-bg border-turf text-turf'
+                                  ? 'theme-soft-pill editorial-accent'
                                   : 'bg-subsurface border-line text-ink-secondary'
                               }`}
                             >
@@ -204,8 +276,9 @@ export default function ArenaParentsSparksSection({ selectedArenaSlot, selectedA
                     <div className="min-w-0">
                       <div className="font-bold text-ink truncate">{bp.uma.name}</div>
                       <div className="text-2xs text-ink-secondary break-words">
-                        {bp.uniqueSkillName} · Afinidade {bp.affinityScore}%
+                        {bp.uniqueSkillName} · Afinidade +{bp.aff2ToTarget} · Fit {bp.affinityScore}%
                       </div>
+                      {parentMeta && bp.observedUsage && <ParentUsageBadge usage={bp.observedUsage} />}
                     </div>
                   </div>
                 ))}
@@ -226,12 +299,12 @@ export default function ArenaParentsSparksSection({ selectedArenaSlot, selectedA
         accentClass="text-sky"
       >
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
-          <div className="bg-sky-bg border border-sky rounded-card p-3.5 space-y-2">
+          <div className="bg-subsurface border border-line rounded-card p-3.5 space-y-2">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-black uppercase text-sky">
                 Sparks Azuis (Atributos)
               </span>
-              <span className="text-2xs font-black px-2 py-0.5 rounded-chip bg-surface text-sky border border-sky">
+              <span className="text-2xs font-black px-2 py-0.5 rounded-chip theme-soft-pill text-sky border">
                 {selectedArenaSlot.guide.sparkPlan.blue.starsLayout}
               </span>
             </div>
@@ -243,12 +316,12 @@ export default function ArenaParentsSparksSection({ selectedArenaSlot, selectedA
             </p>
           </div>
 
-          <div className="bg-sakura-bg border border-sakura rounded-card p-3.5 space-y-2">
+          <div className="bg-subsurface border border-line rounded-card p-3.5 space-y-2">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-black uppercase text-sakura">
                 Sparks Rosas (Aptidão)
               </span>
-              <span className="text-2xs font-bold px-2 py-0.5 rounded-chip bg-surface text-sakura border border-sakura">
+              <span className="text-2xs font-bold px-2 py-0.5 rounded-chip theme-soft-pill text-sakura border">
                 {selectedArenaSlot.guide.sparkPlan.pink.hasUrgentFix
                   ? 'Correção Necessária'
                   : 'Busca Rank S'}
@@ -260,7 +333,7 @@ export default function ArenaParentsSparksSection({ selectedArenaSlot, selectedA
             <div className="text-2xs text-sakura font-bold">
               Meta: {selectedArenaSlot.guide.sparkPlan.pink.starsNeeded}
             </div>
-            <div className="space-y-1 pt-1 border-t border-sakura">
+            <div className="space-y-1 pt-1 border-t border-line">
               {selectedArenaSlot.guide.sparkPlan.pink.items.map((pk) => (
                 <div
                   key={pk.category}
@@ -270,7 +343,7 @@ export default function ArenaParentsSparksSection({ selectedArenaSlot, selectedA
                     {pk.category}: <strong>{pk.target}</strong>
                   </span>
                   <span
-                    className={`font-black px-1.5 py-0.2 rounded-chip border ${getAptitudeBadgeStyle(
+                    className={`build-aptitude-badge font-black px-1.5 py-0.5 rounded-chip border ${getAptitudeBadgeStyle(
                       pk.currentRank
                     )}`}
                   >
@@ -296,8 +369,8 @@ export default function ArenaParentsSparksSection({ selectedArenaSlot, selectedA
                     <span
                       className={`text-2xs font-bold px-1.5 py-0.5 rounded-chip ${
                         ws.inDeckOrUma
-                          ? 'bg-sky-bg text-sky'
-                          : 'bg-gold-bg text-gold-text'
+                          ? 'theme-soft-pill text-sky'
+                          : 'theme-soft-pill text-gold-text'
                       }`}
                     >
                       {ws.inDeckOrUma ? 'Desconto SP' : 'Faltando no Deck'}
@@ -309,7 +382,7 @@ export default function ArenaParentsSparksSection({ selectedArenaSlot, selectedA
             </div>
             <div className="pt-1 border-t border-line space-y-0.5">
               {selectedArenaSlot.guide.sparkPlan.white.scenarioAndRaces.map((sr) => (
-                <div key={sr} className="text-2xs text-turf font-semibold">
+                <div key={sr} className="text-2xs editorial-accent font-semibold">
                   · {sr}
                 </div>
               ))}
@@ -323,7 +396,7 @@ export default function ArenaParentsSparksSection({ selectedArenaSlot, selectedA
         variant="inline"
         defaultOpen={false}
         icon={<Star className="w-4 h-4 text-gold-text fill-gold-solid" />}
-        title={`Ultimates Herdadas Necessárias (${selectedArenaSlot.guide.styleLabel} · ${selectedArenaSlot.distance})`}
+        title={`Ultimates Herdadas Recomendadas (${selectedArenaSlot.guide.styleLabel} · ${selectedArenaSlot.distance})`}
         subtitle="Skills únicas para herdar dos pais durante as inspirações da run"
         summary={`${(selectedArenaSlot.guide.inheritedUltimates || []).length} ultimates`}
         accentClass="text-gold-text"
@@ -332,11 +405,8 @@ export default function ArenaParentsSparksSection({ selectedArenaSlot, selectedA
           {(selectedArenaSlot.guide.inheritedUltimates || []).map((ult) => (
             <div
               key={ult.umaId}
-              className={`p-3.5 rounded-card space-y-2 ${
-                ult.priority === 'Essencial'
-                  ? 'uma-skill-gold'
-                  : 'bg-subsurface border border-line'
-              }`}
+              data-skill-tone={ult.priority === 'Essencial' ? 'gold' : 'normal'}
+              className="build-skill-card rounded-card p-3.5 space-y-2"
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="flex items-center gap-2.5 min-w-0">
@@ -346,7 +416,7 @@ export default function ArenaParentsSparksSection({ selectedArenaSlot, selectedA
                     starLevel={ult.ownedInstance?.starUnlock || 3}
                   />
                   <div className="min-w-0">
-                    <div className="text-xs font-black truncate">{ult.uniqueSkillName}</div>
+                    <div className="text-xs font-black build-skill-name truncate">{ult.uniqueSkillName}</div>
                     <div className="text-2xs text-ink-secondary break-words">
                       De: <strong>{ult.umaName}</strong> · {formatSkillRoleLabel(ult.role)}
                     </div>
@@ -356,9 +426,9 @@ export default function ArenaParentsSparksSection({ selectedArenaSlot, selectedA
                   <span
                     className={`text-2xs font-black px-2 py-0.5 rounded-chip ${
                       ult.priority === 'Essencial'
-                        ? 'bg-sakura-solid text-sakura-on'
+                        ? 'theme-soft-pill text-gold-text border'
                         : ult.priority === 'Alta'
-                          ? 'bg-turf-solid text-turf-on'
+                          ? 'editorial-badge border'
                           : 'bg-surface border border-line text-ink-secondary'
                     }`}
                   >
@@ -366,13 +436,23 @@ export default function ArenaParentsSparksSection({ selectedArenaSlot, selectedA
                   </span>
                   <span
                     className={`text-2xs font-bold ${
-                      ult.ownedByUser ? 'text-turf' : 'text-stat-group-text'
+                      ult.ownedByUser ? 'editorial-accent' : 'text-ink-secondary'
                     }`}
                   >
                     {ult.ownedByUser ? 'Você possui' : 'Via Empréstimo'}
                   </span>
                 </div>
               </div>
+              {parentMeta && (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <ParentUsageBadge usage={ult.observedUsage} fallback="Referência editorial" />
+                  {ult.observedUsage?.inheritedSkillCount != null && ult.observedUsage?.inheritedSkillName && (
+                    <span className="text-2xs text-ink-secondary">
+                      Skill herdada comprada: {ult.observedUsage.inheritedSkillCount}/{ult.observedUsage.count} builds com este Parent
+                    </span>
+                  )}
+                </div>
+              )}
               <p className="text-2xs text-ink-secondary leading-snug">{ult.reason}</p>
             </div>
           ))}

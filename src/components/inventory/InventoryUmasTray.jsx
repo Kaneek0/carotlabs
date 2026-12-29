@@ -179,7 +179,7 @@ export default function InventoryUmasTray({
                 value={inventoryUmaSearch}
                 onChange={(e) => setInventoryUmaSearch(e.target.value)}
                 placeholder="Buscar cavalinha, título ou skill..."
-                className="h-9 bg-surface pl-8 pr-7 py-0 text-xs focus:border-sakura"
+                className="h-9 bg-surface pl-8 pr-7 py-0 text-xs focus:border-[var(--theme-accent)]"
               />
               {inventoryUmaSearch && (
                 <button
@@ -235,8 +235,8 @@ export default function InventoryUmasTray({
           </div>
 
           {selectedDeleteUmaIds.length > 0 && (
-            <div className="bg-sakura-bg border border-sakura rounded-control px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-bold text-sakura">
+            <div className="build-theme-note border rounded-control px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-bold editorial-accent">
                 {selectedDeleteUmaIds.length}{' '}
                 {selectedDeleteUmaIds.length === 1
                   ? 'cavalinha selecionada'
@@ -308,7 +308,7 @@ export default function InventoryUmasTray({
                         key={u.umaId}
                         className={`border p-2.5 rounded-card flex flex-col gap-2 transition-colors ${
                           isSelected
-                            ? 'border-sakura ring-1 ring-sakura/30 bg-sakura-bg/40'
+                            ? 'theme-arena-selected'
                             : 'bg-subsurface border-line hover:border-line-strong'
                         }`}
                       >
@@ -402,7 +402,7 @@ export default function InventoryUmasTray({
                         key={u.umaId}
                         className={`border p-4 rounded-card flex flex-col gap-3 h-full transition-colors ${
                           isSelected
-                            ? 'border-sakura ring-1 ring-sakura/30 bg-sakura-bg/40'
+                            ? 'theme-arena-selected'
                             : 'bg-surface border-line hover:border-line-strong'
                         }`}
                       >

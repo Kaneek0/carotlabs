@@ -496,8 +496,8 @@ export default function InventoryParentsTray({
           </div>
 
           {selectedDeleteParentIds.length > 0 && (
-            <div className="bg-subsurface border border-line rounded-control px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-bold text-stat-group-text">
+            <div className="build-theme-note border rounded-control px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-bold editorial-accent">
                 {selectedDeleteParentIds.length}{' '}
                 {selectedDeleteParentIds.length === 1
                   ? 'parente selecionado'
@@ -579,7 +579,7 @@ export default function InventoryParentsTray({
                         aria-label={master?.name || p.umaId}
                         className={`border p-2.5 rounded-card flex flex-col gap-2 min-w-0 h-full transition-colors ${
                           isSelected
-                            ? 'border-turf-solid/60 bg-surface-hover'
+                            ? 'theme-arena-selected'
                             : 'bg-subsurface border-line hover:border-line-strong'
                         }`}
                       >

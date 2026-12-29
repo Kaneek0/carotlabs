@@ -97,7 +97,7 @@ export default function AddInventoryModal({
     >
       <div
         className={`bg-raised border border-line border-t-4 ${
-          isCardModal ? 'border-t-sky-solid max-w-4xl' : 'border-t-sakura-solid max-w-lg'
+          isCardModal ? 'border-t-[var(--panel-trim)] max-w-4xl' : 'border-t-[var(--panel-trim)] max-w-lg'
         } rounded-card w-full max-h-[90dvh] flex flex-col overflow-hidden shadow-paper`}
       >
         <div className="p-3.5 sm:p-4 border-b border-line space-y-2.5 shrink-0">
@@ -124,7 +124,7 @@ export default function AddInventoryModal({
           </div>
 
           {modalError && (
-            <div className="bg-sakura-bg border border-sakura text-sakura text-xs font-semibold px-3 py-2 rounded-control">
+            <div className="build-theme-note build-tone-pink border text-sakura text-xs font-semibold px-3 py-2 rounded-control">
               {modalError}
             </div>
           )}
@@ -285,11 +285,7 @@ export default function AddInventoryModal({
                 return (
                   <div
                     key={id}
-                    className={`inline-flex items-center gap-1 pl-2 pr-1 py-0.5 rounded-chip border text-2xs ${
-                      modalType === 'uma'
-                        ? 'bg-stat-guts-bg border-sakura-solid/40 text-stat-guts-text'
-                        : 'bg-stat-speed-bg border-sky-solid/40 text-stat-speed-text'
-                    }`}
+                    className="inline-flex items-center gap-1 pl-2 pr-1 py-0.5 rounded-chip border text-2xs editorial-badge"
                   >
                     <span className="truncate max-w-[125px] font-semibold">
                       {item?.name || id}
@@ -351,12 +347,13 @@ export default function AddInventoryModal({
                       <button
                         key={u.id}
                         type="button"
+                        aria-pressed={isSelected && !alreadyOwned}
                         onClick={() => toggleUmaSelectionInModal(u.id)}
                         className={`w-full px-2.5 py-2 rounded-control border flex items-center gap-2.5 text-left transition-all ${
                           alreadyOwned
                             ? 'bg-subsurface border-line opacity-65 cursor-default'
                             : isSelected
-                              ? 'bg-sakura-bg border-sakura'
+                              ? 'theme-arena-selected'
                               : 'bg-subsurface border-line hover:border-line-strong'
                         }`}
                       >
@@ -365,7 +362,7 @@ export default function AddInventoryModal({
                             alreadyOwned
                               ? 'bg-turf-bg border-turf text-turf'
                               : isSelected
-                                ? 'bg-sakura-solid border-sakura-solid text-sakura-on'
+                                ? 'editorial-badge'
                                 : 'bg-subsurface border border-line-strong text-transparent'
                           }`}
                         >
@@ -542,12 +539,13 @@ export default function AddInventoryModal({
                         alreadyOwned
                           ? 'bg-subsurface border-line opacity-60'
                           : isSelected
-                            ? 'bg-sky-bg border-sky shadow-paper'
+                            ? 'theme-arena-selected'
                             : 'bg-subsurface border-line hover:border-line-strong'
                       }`}
                     >
                       <button
                         type="button"
+                        aria-pressed={isSelected && !alreadyOwned}
                         onClick={() => toggleCardSelectionInModal(c.id)}
                         className="flex items-center gap-2.5 min-w-0 flex-1 text-left cursor-pointer"
                       >
@@ -556,7 +554,7 @@ export default function AddInventoryModal({
                             alreadyOwned
                               ? 'bg-turf-bg border-turf text-turf'
                               : isSelected
-                                ? 'bg-sky-solid border-sky-solid text-sky-on'
+                                ? 'editorial-badge'
                                 : 'bg-surface border-line-strong text-transparent'
                           }`}
                         >

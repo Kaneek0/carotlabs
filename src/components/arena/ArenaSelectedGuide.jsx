@@ -27,7 +27,7 @@ export default function ArenaSelectedGuide({
   if (!selectedArenaSlot || !selectedArenaMaster) return null;
 
   return (
-    <div ref={arenaDetailRef}>
+    <div ref={arenaDetailRef} data-testid="arena-selected-guide">
       <Panel scenarioId={arenaScenarioId} accent="scenario" className="p-3 sm:p-6 space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line pb-4">
           <div className="flex items-center gap-3.5 min-w-0">
@@ -38,7 +38,7 @@ export default function ArenaSelectedGuide({
               potentialLevel={selectedArenaSlot.umaInstance.potentialLevel}
             />
             <div className="min-w-0">
-              <div className="text-xs font-extrabold text-sakura">
+              <div className="text-xs font-extrabold editorial-accent">
                 {selectedArenaSlot.divisionLabel} ·{' '}
                 {selectedArenaSlot.isReservePreview
                   ? 'Reserva (Prévia de Build)'
@@ -59,15 +59,15 @@ export default function ArenaSelectedGuide({
                 (Apt{' '}
                 <span
                   className={
-                    selectedArenaSlot.styleRank === 'S' || selectedArenaSlot.styleRank === 'A'
+                    selectedArenaSlot.styleRank === 'A'
                       ? 'text-turf font-extrabold'
-                      : 'text-gold-text font-extrabold'
+                      : 'text-ink-secondary font-extrabold'
                   }
                 >
                   {selectedArenaSlot.styleRank}
                 </span>
                 ) · Formato: {selectedArenaSlot.ratioSummary} · Deck Score{' '}
-                <span className="text-turf font-extrabold">{selectedArenaSlot.deckScore}</span>
+                <span className="editorial-accent font-extrabold">{selectedArenaSlot.deckScore}</span>
               </div>
             </div>
           </div>
@@ -80,7 +80,7 @@ export default function ArenaSelectedGuide({
                   setArenaMetaDivKey(selectedArenaSlot.divisionKey);
                   setArenaSubTab('decks');
                 }}
-                className="px-3.5 py-2 rounded-control bg-sakura-bg hover:bg-sakura-bg border border-sakura text-xs font-bold text-sakura"
+                className="px-3.5 py-2 rounded-control build-parent-link border text-xs font-bold"
               >
                 Comparar deck
               </button>
@@ -103,7 +103,7 @@ export default function ArenaSelectedGuide({
               }}
               className="flex items-center gap-1.5"
             >
-              <Sparkles className="w-3.5 h-3.5 text-sakura" /> Abrir no Simulador
+              <Sparkles className="w-3.5 h-3.5 editorial-icon" /> Abrir no Simulador
             </Button>
           </div>
         </div>
@@ -120,9 +120,11 @@ export default function ArenaSelectedGuide({
             <button
               type="button"
               onClick={() => handleSetArenaUmaStyle(selectedArenaSlot.umaInstance.umaId, 'AUTO')}
+              aria-pressed={!arenaStyleOverrides[selectedArenaSlot.umaInstance.umaId]}
+              data-theme-selected={!arenaStyleOverrides[selectedArenaSlot.umaInstance.umaId]}
               className={`px-3 py-1.5 rounded-control text-2xs font-bold border transition-all ${
                 !arenaStyleOverrides[selectedArenaSlot.umaInstance.umaId]
-                  ? 'bg-sakura-solid text-sakura-on border-sakura'
+                  ? 'bg-subsurface border-line-strong text-ink-secondary'
                   : 'bg-surface text-ink-secondary border-line-strong hover:border-line-strong'
               }`}
             >
@@ -141,21 +143,21 @@ export default function ArenaSelectedGuide({
                 <button
                   key={opt.id}
                   type="button"
+                  aria-pressed={selected}
+                  data-theme-selected={selected}
                   onClick={() =>
                     handleSetArenaUmaStyle(selectedArenaSlot.umaInstance.umaId, opt.id)
                   }
                   className={`px-2.5 py-1.5 rounded-control text-2xs font-bold border transition-colors flex items-center gap-1.5 ${
                     selected
-                      ? 'bg-turf-solid border-turf-solid text-turf-on'
+                      ? 'bg-subsurface border-line-strong text-ink-secondary'
                       : 'bg-subsurface border-line text-ink-secondary hover:border-line-strong'
                   }`}
                 >
                   <span>{opt.label}</span>
                   <span
-                    className={`font-mono text-2xs font-extrabold px-1.5 py-0.5 rounded-chip border leading-none ${
-                      selected
-                        ? 'bg-turf-on border-turf-on text-ink'
-                        : getAptitudeBadgeStyle(rank)
+                    className={`build-aptitude-badge font-mono text-2xs font-extrabold px-1.5 py-0.5 rounded-chip border leading-none ${
+                      getAptitudeBadgeStyle(rank)
                     }`}
                   >
                     {rank}
@@ -193,7 +195,7 @@ export default function ArenaSelectedGuide({
                 {selectedArenaSlot.metaComparison.missingMetaSkills.slice(0, 3).map((ms) => (
                   <span
                     key={ms.skillName}
-                    className="text-2xs px-2 py-0.5 rounded-chip bg-gold-bg text-gold-text border border-gold-solid font-bold"
+                    className="text-2xs px-2 py-0.5 rounded-chip theme-soft-pill text-gold-text border font-bold"
                   >
                     {ms.skillName}
                   </span>
@@ -223,7 +225,7 @@ export default function ArenaSelectedGuide({
                   {(selectedArenaSlot.portfolio.covered || []).map((r) => (
                     <span
                       key={`arena-cov-${r}`}
-                      className="px-2 py-0.5 rounded-chip bg-turf-bg text-turf border border-turf font-bold"
+                      className="px-2 py-0.5 rounded-chip theme-soft-pill editorial-accent border font-bold"
                     >
                       ✓ {r}
                     </span>
@@ -231,7 +233,7 @@ export default function ArenaSelectedGuide({
                   {(selectedArenaSlot.portfolio.missing || []).map((r) => (
                     <span
                       key={`arena-miss-${r}`}
-                      className="px-2 py-0.5 rounded-chip bg-sakura-bg text-sakura border border-sakura font-bold"
+                      className="px-2 py-0.5 rounded-chip theme-soft-pill text-sakura border font-bold"
                     >
                       Falta: {r}
                     </span>
@@ -249,7 +251,7 @@ export default function ArenaSelectedGuide({
                   </Panel>
                   <Panel variant="subpanel" className="p-2">
                     <div className="text-ink-muted font-bold">Contrib. Deck</div>
-                    <div className="font-black text-turf tabular-nums">
+                    <div className="font-black editorial-accent tabular-nums">
                       {selectedArenaSlot.explanation.breakdown.deckContrib}
                     </div>
                   </Panel>
@@ -288,7 +290,7 @@ export default function ArenaSelectedGuide({
                           <span className="text-ink truncate">{sw.umaName}</span>
                           <span
                             className={`font-mono font-black tabular-nums ${
-                              sw.deltaPoints >= 0 ? 'text-turf' : 'text-sakura'
+                              sw.deltaPoints >= 0 ? 'editorial-accent' : 'text-sakura'
                             }`}
                           >
                             {sw.deltaPoints >= 0 ? `+${sw.deltaPoints}` : sw.deltaPoints} pts
@@ -309,7 +311,7 @@ export default function ArenaSelectedGuide({
           <SectionDrawer
             variant="inline"
             defaultOpen={true}
-            icon={<CheckCircle2 className="w-4 h-4 text-turf" />}
+            icon={<CheckCircle2 className="w-4 h-4 editorial-icon" />}
             title={`O que fazer (${selectedArenaMaster.name} como ${selectedArenaSlot.guide.styleLabel})`}
             subtitle="Passo a passo completo para montar esta cavalinha no Team Trials"
           >
@@ -320,9 +322,9 @@ export default function ArenaSelectedGuide({
                     key={step.title}
                     className={`p-3.5 rounded-control border space-y-1.5 ${
                       step.status === 'warn'
-                        ? 'bg-gold-bg border-gold-solid'
+                        ? 'build-theme-note build-tone-gold'
                         : step.status === 'ok'
-                          ? 'bg-turf-bg border-turf'
+                          ? 'build-theme-note'
                           : 'bg-subsurface border-line'
                     }`}
                   >
@@ -330,7 +332,7 @@ export default function ArenaSelectedGuide({
                       {step.status === 'warn' ? (
                         <AlertCircle className="w-4 h-4 text-gold-text shrink-0" />
                       ) : step.status === 'ok' ? (
-                        <CheckCircle2 className="w-4 h-4 text-turf shrink-0" />
+                        <CheckCircle2 className="w-4 h-4 editorial-icon shrink-0" />
                       ) : (
                         <Sparkles className="w-4 h-4 text-sky shrink-0" />
                       )}
@@ -371,7 +373,7 @@ export default function ArenaSelectedGuide({
                   key={`${item.cardId}-${idx}`}
                   className={`p-3 rounded-card border space-y-2 ${
                     item.isRental
-                      ? 'bg-stat-group-bg border-stat-group-text/40'
+                      ? 'theme-arena-positive'
                       : 'bg-subsurface border-line'
                   }`}
                 >
@@ -386,9 +388,9 @@ export default function ArenaSelectedGuide({
                       <div className="flex justify-between text-2xs font-bold">
                         <span className="text-ink-muted">SLOT {idx + 1}</span>
                         {item.isRental ? (
-                          <span className="text-stat-group-text font-black">EMPRÉSTIMO MLB</span>
+                          <span className="editorial-accent font-black">EMPRÉSTIMO MLB</span>
                         ) : (
-                          <span className="text-sky font-black">
+                          <span className="text-ink-secondary font-black">
                             {item.uncapLevel === 4 ? 'MLB' : `${item.uncapLevel}LB`}
                           </span>
                         )}
@@ -421,7 +423,7 @@ export default function ArenaSelectedGuide({
                             key={d.skillName}
                             className={`text-2xs px-1.5 py-0.5 rounded-chip border font-semibold inline-flex items-center gap-1 ${
                               d.isDebuff
-                                ? 'bg-sakura-bg text-sakura border-sakura'
+                                ? 'theme-soft-pill text-sakura'
                                 : 'bg-surface text-ink-secondary border-line'
                             }`}
                           >
@@ -458,19 +460,12 @@ export default function ArenaSelectedGuide({
             {(selectedArenaSlot.prioritySkills || []).slice(0, 12).map((sk) => (
               <div
                 key={sk.skillName}
-                className={`p-3 space-y-1 ${
-                  sk.sourceType === 'unique'
-                    ? 'uma-skill-unique'
-                    : sk.hasEvolution
-                      ? 'uma-skill-evolved'
-                      : sk.isGold
-                        ? 'uma-skill-gold'
-                        : 'uma-skill-normal'
-                }`}
+                data-skill-tone={sk.sourceType === 'unique' ? 'unique' : sk.hasEvolution ? 'evolved' : sk.isGold ? 'gold' : 'normal'}
+                className="build-skill-card rounded-control p-3 space-y-1"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-extrabold truncate">{sk.skillName}</span>
-                  <span className="text-2xs font-black px-1.5 py-0.5 border uma-skill-pts shrink-0 tabular-nums">
+                  <span className="text-xs font-extrabold build-skill-name truncate">{sk.skillName}</span>
+                  <span className="text-2xs font-black px-1.5 py-0.5 border rounded-chip editorial-badge shrink-0 tabular-nums">
                     {sk.arenaScore} pts
                   </span>
                 </div>
@@ -480,8 +475,8 @@ export default function ArenaSelectedGuide({
                     <span className="truncate">Evolved: {sk.evolvedSkill.name}</span>
                   </div>
                 )}
-                <div className="text-2xs opacity-85 leading-snug">{sk.reason}</div>
-                <div className="text-2xs uma-skill-source font-bold break-words">
+                <div className="text-2xs text-ink-secondary leading-snug">{sk.reason}</div>
+                <div className="text-2xs text-ink-secondary font-bold break-words">
                   Fonte: {sk.sourceLabel}
                 </div>
               </div>

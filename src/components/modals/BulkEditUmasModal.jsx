@@ -55,7 +55,7 @@ export default function BulkEditUmasModal({
     <div role="dialog" aria-modal="true" aria-label="Editar todas as Umas"
       onClick={(event) => { if (event.target === event.currentTarget) setIsBulkEditUmasOpen(false); }}
       className="fixed inset-0 tracen-modal-backdrop flex justify-center items-center p-2.5 sm:p-4 z-50">
-      <div className="bg-raised border border-line border-t-4 border-t-sakura-solid rounded-card max-w-3xl w-full max-h-[90dvh] overflow-y-auto flex flex-col p-3.5 sm:p-5 space-y-3.5 sm:space-y-4 shadow-paper">
+      <div className="bg-raised border border-line border-t-4 border-t-[var(--panel-trim)] rounded-card max-w-3xl w-full max-h-[90dvh] overflow-y-auto flex flex-col p-3.5 sm:p-5 space-y-3.5 sm:space-y-4 shadow-paper">
         <div className="flex justify-between items-start gap-3 border-b border-line pb-3">
           <div>
             <h3 className="font-display font-extrabold text-lg text-ink">
@@ -79,6 +79,7 @@ export default function BulkEditUmasModal({
           <div className="flex flex-wrap bg-subsurface p-1 rounded-control border border-line gap-1 text-xs font-bold w-full sm:w-auto">
             <button
               type="button"
+              aria-pressed={bulkEditUmasScope === 'all'}
               onClick={() => setBulkEditUmasScope('all')}
               className={`px-3 py-1.5 rounded-control transition-colors ${
                 bulkEditUmasScope === 'all'
@@ -90,6 +91,7 @@ export default function BulkEditUmasModal({
             </button>
             <button
               type="button"
+              aria-pressed={bulkEditUmasScope === 'filtered'}
               onClick={() => setBulkEditUmasScope('filtered')}
               className={`px-3 py-1.5 rounded-control transition-colors ${
                 bulkEditUmasScope === 'filtered'
@@ -102,6 +104,7 @@ export default function BulkEditUmasModal({
             {selectedDeleteUmaIds.length > 0 && (
               <button
                 type="button"
+                aria-pressed={bulkEditUmasScope === 'selected'}
                 onClick={() => setBulkEditUmasScope('selected')}
                 className={`px-3 py-1.5 rounded-control transition-colors ${
                   bulkEditUmasScope === 'selected'
@@ -121,7 +124,7 @@ export default function BulkEditUmasModal({
               value={bulkEditUmasSearch}
               onChange={(e) => setBulkEditUmasSearch(e.target.value)}
               placeholder="Filtrar Umas nesta lista..."
-              className="pl-8 pr-7 py-2 text-xs focus:border-sakura"
+              className="pl-8 pr-7 py-2 text-xs focus:border-[var(--theme-accent)]"
             />
             {bulkEditUmasSearch && (
               <button
@@ -136,9 +139,9 @@ export default function BulkEditUmasModal({
           </div>
         </div>
 
-        <div className="bg-sakura-bg border border-sakura/40 rounded-card p-3.5 space-y-2.5">
+        <div className="build-theme-note border rounded-card p-3.5 space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-2xs font-bold text-sakura uppercase">
+            <span className="text-2xs font-bold editorial-accent uppercase">
               Aplicação Rápida em Massa ({visibleBulkIds.length}{' '}
               {visibleBulkIds.length === 1 ? 'Uma' : 'Umas'})
             </span>
@@ -165,7 +168,7 @@ export default function BulkEditUmasModal({
               aria-label="Definir estrelas em massa"
               value={bulkApplyUmaStar}
               onChange={(e) => setBulkApplyUmaStar(e.target.value)}
-              className="w-auto bg-surface px-2.5 py-1.5 text-xs font-bold focus:border-sakura"
+              className="w-auto bg-surface px-2.5 py-1.5 text-xs font-bold focus:border-[var(--theme-accent)]"
             >
               <option value="keep">Manter Estrelas</option>
               {[1, 2, 3, 4, 5].map((s) => (
@@ -179,7 +182,7 @@ export default function BulkEditUmasModal({
               aria-label="Definir Awakening Potential em massa"
               value={bulkApplyUmaPotential}
               onChange={(e) => setBulkApplyUmaPotential(e.target.value)}
-              className="w-auto bg-surface px-2.5 py-1.5 text-xs font-bold focus:border-sakura"
+              className="w-auto bg-surface px-2.5 py-1.5 text-xs font-bold focus:border-[var(--theme-accent)]"
             >
               <option value="keep">Manter Potential</option>
               {[1, 2, 3, 4, 5].map((lv) => (
@@ -191,7 +194,7 @@ export default function BulkEditUmasModal({
 
             <Button
               type="button"
-              variant="danger"
+              variant="primary"
               size="xs"
               disabled={
                 visibleBulkIds.length === 0 ||
@@ -227,7 +230,7 @@ export default function BulkEditUmasModal({
                   key={u.umaId}
                   className={`flex flex-wrap items-center justify-between gap-2.5 p-2.5 rounded-control border transition-colors ${
                     isModified
-                      ? 'bg-sakura-bg/50 border-sakura'
+                      ? 'build-theme-note build-theme-outline'
                       : 'bg-subsurface border-line'
                   }`}
                 >
@@ -261,7 +264,7 @@ export default function BulkEditUmasModal({
                           draft.potentialLevel
                         )
                       }
-                      className="w-auto bg-surface px-2 py-1 text-xs font-mono font-extrabold text-gold-text focus:border-sakura"
+                      className="w-auto bg-surface px-2 py-1 text-xs font-mono font-extrabold text-gold-text focus:border-[var(--theme-accent)]"
                     >
                       {[1, 2, 3, 4, 5]
                         .filter((s) => s >= minStar)
@@ -278,7 +281,7 @@ export default function BulkEditUmasModal({
                       onChange={(e) =>
                         updateSingleBulkUmaDraft(u.umaId, draft.starUnlock, Number(e.target.value))
                       }
-                      className="w-auto bg-surface px-2 py-1 text-xs font-mono font-bold text-ink focus:border-sakura"
+                      className="w-auto bg-surface px-2 py-1 text-xs font-mono font-bold text-ink focus:border-[var(--theme-accent)]"
                     >
                       {[1, 2, 3, 4, 5].map((lv) => (
                         <option key={lv} value={String(lv)}>
@@ -310,7 +313,7 @@ export default function BulkEditUmasModal({
             </Button>
             <Button
               type="button"
-              variant="danger"
+              variant="primary"
               size="sm"
               onClick={handleSaveBulkUmaEdits}
             >

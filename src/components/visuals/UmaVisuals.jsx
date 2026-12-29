@@ -199,7 +199,7 @@ export function UmaAptitudesPanel({ master, highlightDistance, highlightStyle, t
               rank={rank}
               tone={tone}
               className={`w-full py-1 ${
-                isHighlighted ? 'ring-2 ring-sakura ring-offset-1 ring-offset-surface' : ''
+                isHighlighted ? 'ring-1 ring-[var(--theme-accent)] ring-offset-1 ring-offset-surface' : ''
               }`.trim()}
             />
           );

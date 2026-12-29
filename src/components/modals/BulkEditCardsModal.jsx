@@ -101,7 +101,7 @@ export default function BulkEditCardsModal({
       }}
       className="fixed inset-0 tracen-modal-backdrop flex justify-center items-center p-2.5 sm:p-4 z-50"
     >
-      <div className="bg-raised border border-line border-t-4 border-t-sky-solid rounded-card max-w-5xl w-full max-h-[90dvh] flex flex-col overflow-hidden shadow-paper">
+      <div className="bg-raised border border-line border-t-4 border-t-[var(--panel-trim)] rounded-card max-w-5xl w-full max-h-[90dvh] flex flex-col overflow-hidden shadow-paper">
         {/* CABEÇALHO + FILTROS + APLICAÇÃO EM MASSA FIXOS */}
         <div className="p-3.5 sm:p-4 border-b border-line space-y-2.5 shrink-0">
           <div className="flex justify-between items-start gap-2.5">
@@ -129,6 +129,7 @@ export default function BulkEditCardsModal({
             <div className="flex flex-wrap bg-subsurface p-0.5 rounded-control border border-line gap-0.5 text-2xs font-bold">
               <button
                 type="button"
+                aria-pressed={bulkEditScope === 'all'}
                 onClick={() => setBulkEditScope('all')}
                 className={`px-2.5 py-1 rounded-chip transition-colors ${
                   bulkEditScope === 'all'
@@ -141,6 +142,7 @@ export default function BulkEditCardsModal({
               {filteredOwnedCards.length !== ownedCards.length && (
                 <button
                   type="button"
+                  aria-pressed={bulkEditScope === 'filtered'}
                   onClick={() => setBulkEditScope('filtered')}
                   className={`px-2.5 py-1 rounded-chip transition-colors ${
                     bulkEditScope === 'filtered'
@@ -154,6 +156,7 @@ export default function BulkEditCardsModal({
               {selectedDeleteCardIds.length > 0 && (
                 <button
                   type="button"
+                  aria-pressed={bulkEditScope === 'selected'}
                   onClick={() => setBulkEditScope('selected')}
                   className={`px-2.5 py-1 rounded-chip transition-colors ${
                     bulkEditScope === 'selected'
@@ -239,9 +242,9 @@ export default function BulkEditCardsModal({
             ))}
           </div>
 
-          <div className="bg-sky-bg/80 border border-sky-solid/40 rounded-control p-2.5 space-y-2">
+          <div className="build-theme-note border rounded-control p-2.5 space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-2xs font-extrabold text-sky uppercase">
+              <span className="text-2xs font-extrabold editorial-accent uppercase">
                 Ação em Massa ({visibleBulkIds.length}{' '}
                 {visibleBulkIds.length === 1 ? 'carta visível' : 'cartas visíveis'})
               </span>
@@ -356,7 +359,7 @@ export default function BulkEditCardsModal({
                     key={c.cardId}
                     className={`border rounded-control p-2.5 space-y-2 transition-colors ${
                       isChanged
-                        ? 'bg-sky-bg/60 border-sky-solid'
+                        ? 'build-theme-note build-theme-outline'
                         : 'bg-subsurface border-line hover:border-line-strong'
                     }`}
                   >
@@ -376,7 +379,7 @@ export default function BulkEditCardsModal({
                             {master?.name || c.cardId}
                           </span>
                           {isChanged && (
-                            <span className="px-1.5 py-0.5 rounded-chip bg-sky-solid text-sky-on text-2xs font-black shrink-0 leading-none">
+                            <span className="px-1.5 py-0.5 rounded-chip editorial-badge border text-2xs font-black shrink-0 leading-none">
                               Editada
                             </span>
                           )}
@@ -401,6 +404,7 @@ export default function BulkEditCardsModal({
                           <button
                             key={lb}
                             type="button"
+                            aria-pressed={draft.uncapLevel === lb}
                             onClick={() => {
                               const { lbCap: nextCap } = getSupportCardLevel(rarity, lb);
                               const nextLv = curLv === lbCap ? nextCap : Math.min(curLv, nextCap);
@@ -432,7 +436,7 @@ export default function BulkEditCardsModal({
                               Number.isFinite(val) ? val : 1
                             );
                           }}
-                          className="w-11 bg-subsurface border border-line rounded-chip px-1 py-0.5 text-center text-xs font-black font-mono text-sky tabular-nums focus:outline-none focus:border-sky"
+                          className="w-11 bg-subsurface border border-line rounded-chip px-1 py-0.5 text-center text-xs font-black font-mono text-sky tabular-nums focus:outline-none focus:border-[var(--theme-accent)]"
                         />
                         <span className="text-2xs font-bold font-mono text-ink-muted">
                           /{lbCap}

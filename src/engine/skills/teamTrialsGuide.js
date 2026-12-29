@@ -42,11 +42,13 @@ export function buildTeamTrialsUmaGuide({
     pinkSparkPlan,
     whiteSparkPlan,
     parents: primaryParents,
+    alternativeParents,
     ownedBackupParents,
     savedParentsMatch,
     inheritedUltimates,
     pairAffinity,
     combinedDatabaseUrl,
+    parentMeta,
   } = core;
 
   // Build "O que fazer" (Action Plan)
@@ -102,10 +104,11 @@ export function buildTeamTrialsUmaGuide({
     {
       title: '2. Escolher Pais, Sparks e Ultimates Herdadas',
       status: 'info',
-      description: `Use ${primaryParents.map((p) => p.uma.name).join(' + ') || 'pais compatíveis'} buscando ${blueSparkPlan.summary}. Nas inspirações, compre as ultimates ${inheritedUltimates
+      description: `Use ${primaryParents.map((p) => p.uma.title ? p.uma.name + ' [' + p.uma.title + ']' : p.uma.name).join(' + ') || 'pais compatíveis'} buscando ${blueSparkPlan.summary}. Se disponíveis na linhagem, considere as Uniques herdadas recomendadas: ${inheritedUltimates
+        .filter((u) => primaryParents.some((p) => p.umaId === u.umaId))
         .slice(0, 2)
         .map((u) => u.uniqueSkillName)
-        .join(' e ')}.`,
+        .join(' e ') || 'avalie a compra conforme compatibilidade e custo em Skill Points'}.`,
     },
     {
       title: `3. Rodar ${scenario?.name || 'o Cenário'} com Deck ${deckRatioSummary || 'Meta'}`,
@@ -132,10 +135,12 @@ export function buildTeamTrialsUmaGuide({
     surfaceRank,
     actionSteps,
     parents: primaryParents,
+    alternativeParents,
     ownedBackupParents,
     savedParentsMatch,
     pairAffinity,
     combinedDatabaseUrl,
+    parentMeta,
     sparkPlan: {
       blue: blueSparkPlan,
       pink: pinkSparkPlan,

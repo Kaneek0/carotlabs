@@ -209,7 +209,7 @@ export default function InventoryCardsTray({
                 value={inventoryCardSearch}
                 onChange={(e) => setInventoryCardSearch(e.target.value)}
                 placeholder="Buscar carta ou título..."
-                className="h-9 bg-surface pl-8 pr-7 py-0 text-xs focus:border-sky"
+                className="h-9 bg-surface pl-8 pr-7 py-0 text-xs focus:border-[var(--theme-accent)]"
               />
               {inventoryCardSearch && (
                 <button
@@ -266,8 +266,8 @@ export default function InventoryCardsTray({
           </div>
 
           {selectedDeleteCardIds.length > 0 && (
-            <div className="bg-sky-bg border border-sky rounded-control px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-bold text-sky">
+            <div className="build-theme-note border rounded-control px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-bold editorial-accent">
                 {selectedDeleteCardIds.length}{' '}
                 {selectedDeleteCardIds.length === 1
                   ? 'carta selecionada'
@@ -345,7 +345,7 @@ export default function InventoryCardsTray({
                         key={c.cardId}
                         className={`border p-2.5 rounded-card flex flex-col gap-2 transition-colors ${
                           isSelected
-                            ? 'border-sky ring-1 ring-sky/30 bg-sky-bg/40'
+                            ? 'theme-arena-selected'
                             : 'bg-subsurface border-line hover:border-line-strong'
                         }`}
                       >
@@ -464,7 +464,7 @@ export default function InventoryCardsTray({
                         key={c.cardId}
                         className={`border p-3.5 sm:p-4 rounded-card flex flex-col gap-3 h-full transition-colors ${
                           isSelected
-                            ? 'border-sky ring-1 ring-sky-solid/40 bg-sky-bg'
+                            ? 'theme-arena-selected'
                             : 'bg-surface border-line hover:border-line-strong'
                         }`}
                       >
