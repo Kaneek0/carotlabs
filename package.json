@@ -25,7 +25,7 @@
     "test:sync-live": "node scripts/test-live-sync.mjs"
   },
   "dependencies": {
-    "lucide-react": "^1.88.0",
+    "lucide-react": "^1.96.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
