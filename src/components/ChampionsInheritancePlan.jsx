@@ -59,14 +59,14 @@ export default function ChampionsInheritancePlan({ style, uma, catalog = [] }) {
         <dt><SparkLabel tone="green">Verde · Unique herdada</SparkLabel></dt>
         <dd>
           {parents.length ? <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))] gap-1 pt-0.5">
-            {parents.map(({ parent, skill }) => (
-              <li key={parent.id} className="flex min-w-0 items-center gap-1.5 rounded-control border border-line bg-subsurface p-1.5">
+            {parents.map(({ parent, skill, why, reason },index) => (
+              <li key={parent.id} className={'flex min-w-0 items-center gap-1.5 rounded-control border p-1.5 '+(index===0?'border-[var(--theme-accent)] bg-surface':'border-line bg-subsurface')}>
                 <UmaAvatar master={parent} size="sm" />
                 <div className="min-w-0 flex-1 space-y-0.5 text-xs leading-relaxed text-ink-secondary">
-                  <p className="break-words"><strong className="text-ink">{parent.name}</strong> · {parent.title}</p>
+                  <p className={'text-xs font-bold '+(index===0?'editorial-accent':'text-ink-muted')}>{index===0?'Herança prioritária':'Alternativa'}</p><p className="break-words"><strong className="text-ink">{parent.name}</strong> · {parent.title}</p>
                   <p className="inline-flex min-w-0 items-center gap-1.5 rounded-chip border border-stat-friend-text/40 bg-stat-friend-bg px-1.5 py-0.5 font-extrabold text-stat-friend-text">
                     {skill.iconId && <GameSkillIcon iconId={skill.iconId} className="size-5 shrink-0" />}{skill.name}
-                  </p>
+                  </p><p>{why||reason}</p>
                 </div>
               </li>
             ))}

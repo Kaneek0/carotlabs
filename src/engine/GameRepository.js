@@ -11,6 +11,7 @@ import {
   mapUmaToolsDataset,
 } from './UmaToolsMapper.js';
 import { validateMaster } from './validateMaster.js';
+import { fetchPublishedDatasets, validSupplemental, validateRuntimeDataset, RUNTIME_SCHEMA, RUNTIME_DATA_FILES } from './runtimeData.js';
 
 let heavyDataCachePromise = null;
 let cachedGameMasterData = null;
@@ -45,16 +46,50 @@ const UMATOOLS_TITLES_URL =
   'https://raw.githubusercontent.com/shiyuzi-ship-it/umamusumedb/main/public/data/supportCards.json';
 const UMATOOLS_CHARS_URL =
   'https://raw.githubusercontent.com/shiyuzi-ship-it/umamusumedb/main/public/data/characters.json';
+const UMATOOLS_SKILLS_URL = 'https://raw.githubusercontent.com/daftuyda/UmaTools/main/public/assets/skills_all.json';
 const REMOTE_FETCH_TIMEOUT_MS = 10000;
+// The same-origin manifest is small and checked on every visit. The larger
+// public source payloads are checked at most once per hour after a success.
+export const AUTO_HEAVY_SYNC_TTL_MS = 60 * 60 * 1000;
+const AUTO_FAILURE_RETRY_MS = 5 * 60 * 1000;
+const fresh = (stamp, now, ttl = AUTO_HEAVY_SYNC_TTL_MS) => {
+  const age = now - Date.parse(stamp || '');
+  return Number.isFinite(age) && age >= 0 && age < ttl;
+};
+
+function mergeCatalogRows(previous, incoming, merge = (_, row) => row) {
+  const rows = new Map((previous || []).map(row => [row.id, row]));
+  for (const row of incoming || []) rows.set(row.id, merge(rows.get(row.id), row));
+  return [...rows.values()];
+}
+const nonEmptyObject = value => value && typeof value === 'object' && !Array.isArray(value) && Object.keys(value).length > 0;
+const keepUmaMetadata = (old, row) => ({
+  ...row,
+  baseStatsByStar: nonEmptyObject(row.baseStatsByStar) ? row.baseStatsByStar : old?.baseStatsByStar || {},
+  innateSkills: row.innateSkills?.length ? row.innateSkills : old?.innateSkills || [],
+  awakeningSkills: row.awakeningSkills?.length ? row.awakeningSkills : old?.awakeningSkills || [],
+  uniqueSkillName: row.uniqueSkillName || old?.uniqueSkillName || '',
+});
+const keepCardMetadata = (old, row) => ({ ...row, title: row.title || old?.title || '' });
+
 
 async function fetchWithTimeout(url, timeoutMs = REMOTE_FETCH_TIMEOUT_MS) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    return await fetch(url, { signal: controller.signal });
+    return await fetch(url, { signal: controller.signal, cache: 'no-store' });
   } finally {
     clearTimeout(timer);
   }
+}
+
+function mergeSkillMetadata(...sources) {
+  const valid = sources.filter((data) => validateRuntimeDataset('skillMeta', data));
+  if (!valid.length) return null;
+  valid.sort((a, b) => (Date.parse(a.meta?.generatedAt) || 0) - (Date.parse(b.meta?.generatedAt) || 0));
+  const byId = Object.assign({}, ...valid.map((data) => data.byId));
+  const byName = Object.assign({}, ...valid.map((data) => data.byName));
+  return { meta: { ...valid.at(-1).meta, skillCount: Object.keys(byId).length, nameIndexCount: Object.keys(byName).length }, byId, byName };
 }
 
 function generateCustomId(prefix) {
@@ -185,12 +220,14 @@ export class GameRepository {
     this.initialized = false;
     this._initPromise = null;
     this._gameMasterData = cachedGameMasterData || { scenarios: [], umas: [], supportCards: [] };
+    this._heavyData = null;
     this._supportEventsData = {};
     this._evolvedSkillsData = {};
     this._syncedCache = {
       synced_umas: [],
       synced_cards: [],
       synced_meta: null,
+      synced_supplemental: null,
     };
     this.meta = this._gameMasterData.meta || {
       source: 'uma.moe + daftuyda/UmaTools',
@@ -226,16 +263,14 @@ export class GameRepository {
       ]);
 
       this._gameMasterData = heavyData.gameMasterData;
-      this._supportEventsData = heavyData.supportEventsData;
-      this._evolvedSkillsData = heavyData.evolvedSkillsData;
-      setSkillMetaData(heavyData.skillMetaData);
-      setEvolvedSkillsData(heavyData.evolvedSkillsData);
+      this._heavyData = heavyData;
 
       const syncedPayload = {
         synced_umas: Array.isArray(stored.synced_umas) ? stored.synced_umas : [],
         synced_cards: Array.isArray(stored.synced_cards) ? stored.synced_cards : [],
         synced_meta:
           stored.synced_meta && typeof stored.synced_meta === 'object' ? stored.synced_meta : null,
+        synced_supplemental: validSupplemental(stored.synced_supplemental),
       };
 
       this._syncedCache = syncedPayload;
@@ -245,6 +280,12 @@ export class GameRepository {
     })();
 
     return this._initPromise;
+  }
+
+  getDataSnapshot(name, fallback = null) {
+    const supplemental = this._syncedCache?.synced_supplemental;
+    if (name === 'skillMeta' && supplemental?.skillMeta) return supplemental.skillMeta;
+    return supplemental?.published?.datasets?.[name] ?? fallback;
   }
 
   loadData(syncedOverride = null) {
@@ -261,6 +302,15 @@ export class GameRepository {
       updatedAt: '',
     };
 
+    const supplemental = syncedOverride?.synced_supplemental ?? this._syncedCache?.synced_supplemental;
+    if (this._heavyData) {
+      const datasets = supplemental?.published?.datasets || {};
+      this._supportEventsData = datasets.supportEvents || this._heavyData.supportEventsData;
+      this._evolvedSkillsData = datasets.evolvedSkills || this._heavyData.evolvedSkillsData;
+      const selectedSkill = supplemental?.skillMeta || datasets.skillMeta || this._heavyData.skillMetaData;
+      setSkillMetaData(selectedSkill);
+      setEvolvedSkillsData(this._evolvedSkillsData);
+    }
     const evolvedData = this._evolvedSkillsData;
     const eventsData = this._supportEventsData;
 
@@ -332,86 +382,192 @@ export class GameRepository {
     });
   }
 
-  async fetchRemoteUpdates({ timeoutMs = REMOTE_FETCH_TIMEOUT_MS } = {}) {
+  async fetchRemoteUpdates({ timeoutMs = REMOTE_FETCH_TIMEOUT_MS, mode = 'manual', retry = false, now = Date.now() } = {}) {
+    const stamp = new Date(now).toISOString();
+    const cache = this._syncedCache || {};
+    const previous = validSupplemental(cache.synced_supplemental);
+    const priorCoverage = this.meta?.syncCoverage || previous?.coverage || {};
+    const verifiedAt = { ...priorCoverage.verifiedAt };
+    const attemptedAt = { ...priorCoverage.attemptedAt };
+    const priorCheckedAt = priorCoverage.checkedAt;
+    // Manual checks always fetch all sources. Auto skips only recently verified
+    // heavy sources; retained data after an error is not mistaken for fresh data.
+    const due = name => mode !== 'auto' || retry || (!fresh(verifiedAt[name], now) &&
+      !fresh(attemptedAt[name], now, AUTO_FAILURE_RETRY_MS));
+    const catalogDue = due('umas') || due('cards');
+    const request = async (name, url, shouldFetch = due(name)) => {
+      if (!shouldFetch) return { skipped: true };
+      attemptedAt[name] = stamp;
+      try {
+        const response = await fetchWithTimeout(url, timeoutMs);
+        if (!response?.ok) return { reason: 'http_error', error: 'HTTP ' + (response?.status ?? 'indisponível') };
+        return { raw: await response.json() };
+      } catch (error) {
+        return { reason: error?.name === 'AbortError' ? 'timeout' : 'network_error', error: error?.message };
+      }
+    };
+    const status = (name, result, valid) => {
+      if (valid) { verifiedAt[name] = stamp; return 'online'; }
+      return result.skipped && fresh(verifiedAt[name], now) ? 'cached' : 'retained';
+    };
     try {
-      const [verRes, umasRes, cardsRes, titlesRes, charsRes] = await Promise.all([
-        fetchWithTimeout(UMA_MOE_VER_URL, timeoutMs).catch(() => null),
-        fetchWithTimeout(UMATOOLS_UMAS_URL, timeoutMs),
-        fetchWithTimeout(UMATOOLS_CARDS_URL, timeoutMs),
-        fetchWithTimeout(UMATOOLS_TITLES_URL, timeoutMs).catch(() => null),
-        fetchWithTimeout(UMATOOLS_CHARS_URL, timeoutMs).catch(() => null),
+      const [ver, umasResult, cardsResult, titlesResult, charsResult, skillsResult, manifest] = await Promise.all([
+        request('version', UMA_MOE_VER_URL, catalogDue),
+        request('umas', UMATOOLS_UMAS_URL),
+        request('cards', UMATOOLS_CARDS_URL),
+        request('titles', UMATOOLS_TITLES_URL),
+        request('characters', UMATOOLS_CHARS_URL),
+        request('skills', UMATOOLS_SKILLS_URL),
+        fetchPublishedDatasets(url => fetchWithTimeout(url, timeoutMs), previous?.published)
+          .then(value => ({ value }))
+          .catch(error => ({ error })),
       ]);
 
-      if (!umasRes?.ok || !cardsRes?.ok) {
-        const statusInfo = `umas=${umasRes?.status ?? 'erro'}, cards=${cardsRes?.status ?? 'erro'}`;
-        return {
-          success: false,
-          reason: 'http_error',
-          error: `Falha HTTP ao consultar repositórios remotos (${statusInfo}).`,
-        };
+      let titleLookup = {}, charSkillsLookup = {};
+      try { if (Array.isArray(titlesResult.raw)) titleLookup = buildSupportTitleLookup(titlesResult.raw); } catch { /* retained */ }
+      try { if (Array.isArray(charsResult.raw)) charSkillsLookup = buildCharacterSkillsLookup(charsResult.raw); } catch { /* retained */ }
+      const titlesValid = nonEmptyObject(titleLookup);
+      const charsValid = nonEmptyObject(charSkillsLookup);
+      let mappedUmas, mappedCards;
+      const scenarios = this.getAllScenarios();
+      // Validate the two catalog collections independently; a broken endpoint
+      // must not prevent the other endpoint (or runtime manifest) from updating.
+      try {
+        if (Array.isArray(umasResult.raw)) {
+          const mapped = mapUmaToolsDataset(umasResult.raw, [], { serverFilter: 'global', charSkillsLookup });
+          if (validateMaster({ scenarios, umas: mapped.umas, supportCards: this._gameMasterData.supportCards }).valid)
+            mappedUmas = mapped.umas;
+          else umasResult.reason = 'invalid_data';
+        } else if (umasResult.raw != null) umasResult.reason = 'invalid_data';
+      } catch { umasResult.reason = 'invalid_data'; }
+      try {
+        if (Array.isArray(cardsResult.raw)) {
+          const mapped = mapUmaToolsDataset([], cardsResult.raw, { serverFilter: 'global', titleLookup });
+          if (validateMaster({ scenarios, umas: this._gameMasterData.umas, supportCards: mapped.supportCards }).valid)
+            mappedCards = mapped.supportCards;
+          else cardsResult.reason = 'invalid_data';
+        } else if (cardsResult.raw != null) cardsResult.reason = 'invalid_data';
+      } catch { cardsResult.reason = 'invalid_data'; }
+      const umasStatus = status('umas', umasResult, Boolean(mappedUmas));
+      const cardsStatus = status('cards', cardsResult, Boolean(mappedCards));
+      const titlesStatus = status('titles', titlesResult, titlesValid);
+      const charactersStatus = status('characters', charsResult, charsValid);
+
+      // Do not delete cards/Umas just because a remote snapshot is incomplete.
+      // User inventory and custom items refer to IDs and are never written here.
+      let nextUmas = mappedUmas
+        ? mergeCatalogRows(cache.synced_umas, mappedUmas, (old,row) => keepUmaMetadata(old || this.umas.get(row.id), row))
+        : cache.synced_umas || [];
+      let nextCards = mappedCards
+        ? mergeCatalogRows(cache.synced_cards, mappedCards, (old,row) => keepCardMetadata(old || this.supportCards.get(row.id), row))
+        : cache.synced_cards || [];
+      // Apply valid optional lookups even if the primary collection was cached
+      // or temporarily failed. Missing lookup entries never erase prior names/skills.
+      if (charsValid) nextUmas = nextUmas.map(row => keepUmaMetadata(row, {
+        ...row, ...(charSkillsLookup[row.rawId || String(row.id).replace(/^uma_/,'')] || {}),
+      }));
+      if (titlesValid) nextCards = nextCards.map(row => ({
+        ...row, title: titleLookup[row.rawId || String(row.id).replace(/^card_/,'')] || row.title || '',
+      }));
+      const catalogStatus = [umasStatus,cardsStatus].every(value => value === 'online') ? 'online'
+        : [umasStatus,cardsStatus].every(value => value === 'cached') ? 'cached'
+          : [umasStatus,cardsStatus].some(value => value === 'online' || value === 'cached') ? 'partial' : 'retained';
+
+      const publishedResult = manifest.value;
+      const manifestConfirmed = Boolean(publishedResult && Array.isArray(publishedResult.failed));
+      const published = manifestConfirmed ? publishedResult : previous?.published || null;
+      const publishedStatus = manifestConfirmed ? (publishedResult.failed.length ? 'partial' : 'published') : 'retained';
+      const publishedValid = manifestConfirmed && publishedResult.failed.length < Object.keys(RUNTIME_DATA_FILES).length;
+      if (publishedValid) verifiedAt.published = stamp;
+      attemptedAt.published = stamp;
+
+      const baselineSkills = mergeSkillMetadata(this._heavyData?.skillMetaData, published?.datasets?.skillMeta, previous?.skillMeta);
+      let skillMeta = previous?.skillMeta ? baselineSkills : null;
+      let validLiveSkills = false;
+      if (skillsResult.raw) {
+        try {
+          const { buildSkillMetadata } = await import('./buildSkillMetadata.js');
+          const mappedSkills = buildSkillMetadata(skillsResult.raw, UMATOOLS_SKILLS_URL);
+          const minimum = Math.max(1, Math.floor(Object.keys(baselineSkills?.byId || {}).length * 0.8));
+          if (validateRuntimeDataset('skillMeta', mappedSkills) && Object.keys(mappedSkills.byId).length >= minimum) {
+            skillMeta = mergeSkillMetadata(baselineSkills, mappedSkills);
+            validLiveSkills = true;
+          }
+        } catch { /* conserva a última base válida */ }
+      }
+      const liveSkillStatus = status('skills', skillsResult, validLiveSkills);
+      const coreSuccess = Boolean(mappedUmas || mappedCards);
+      const anySuccess = coreSuccess || titlesValid || charsValid || validLiveSkills || publishedValid;
+      if (!anySuccess) {
+        const failed = [umasResult, cardsResult, titlesResult, charsResult, skillsResult].filter(value => !value.skipped);
+        const reason = failed.some(value => value.reason === 'timeout') ? 'timeout'
+          : failed.some(value => value.reason === 'invalid_data') ? 'invalid_data'
+            : failed.some(value => value.reason === 'http_error') ? 'http_error' : 'network_error';
+        const error = reason === 'timeout' ? 'Tempo limite ao sincronizar.'
+          : reason === 'invalid_data' ? 'Dados remotos incompatíveis.'
+            : reason === 'http_error' ? 'Falha HTTP ao consultar as fontes remotas.' : 'Não foi possível consultar as fontes remotas.';
+        return { success: false, reason, error };
       }
 
-      const verData = verRes && verRes.ok ? await verRes.json() : {};
-      const rawUmas = await umasRes.json();
-      const rawCards = await cardsRes.json();
-      const rawTitles = titlesRes && titlesRes.ok ? await titlesRes.json() : [];
-      const rawChars = charsRes && charsRes.ok ? await charsRes.json() : [];
-      const titleLookup = buildSupportTitleLookup(rawTitles);
-      const charSkillsLookup = buildCharacterSkillsLookup(rawChars);
-
-      const mapped = mapUmaToolsDataset(rawUmas, rawCards, {
-        serverFilter: 'global',
-        titleLookup,
-        charSkillsLookup,
-      });
-
-      const validation = validateMaster({
-        scenarios: this.getAllScenarios(),
-        umas: mapped.umas,
-        supportCards: mapped.supportCards,
-      });
-      if (!validation.valid) {
-        return {
-          success: false,
-          reason: 'invalid_data',
-          error: `Dados remotos inválidos (${validation.errors.length} erro(s)).`,
-        };
-      }
-
+      const failedSources = Object.entries({
+        umas: umasStatus, cards: cardsStatus, titles: titlesStatus, characters: charactersStatus,
+        skills: liveSkillStatus, published: publishedStatus,
+      }).filter(([, value]) => value === 'retained' || value === 'partial').map(([name]) => name);
+      const coverage = {
+        catalog: catalogStatus, umas: umasStatus, cards: cardsStatus, titles: titlesStatus, characters: charactersStatus,
+        skills: liveSkillStatus, published: publishedStatus, verifiedAt, attemptedAt, failedSources,
+        publishedRevision: published?.revision || null,
+        failedDatasets: publishedResult?.failed || [],
+        checkedAt: stamp,
+        skillCount: Object.keys((skillMeta || published?.datasets?.skillMeta || this._heavyData?.skillMetaData)?.byId || {}).length,
+      };
+      // A successful lightweight check may only update the verification dates,
+      // without changing any catalogue identity or restarting the worker.
+      const publishedChanged = manifestConfirmed &&
+        JSON.stringify(publishedResult.files) !== JSON.stringify(previous?.published?.files);
+      const collectionChanged = (mappedUmas || charsValid) && JSON.stringify(nextUmas) !== JSON.stringify(cache.synced_umas || []) ||
+        (mappedCards || titlesValid) && JSON.stringify(nextCards) !== JSON.stringify(cache.synced_cards || []);
+      const oldSkill = previous?.skillMeta || this._heavyData?.skillMetaData;
+      const skillChanged = validLiveSkills && (
+        JSON.stringify(skillMeta?.byId) !== JSON.stringify(oldSkill?.byId) ||
+        JSON.stringify(skillMeta?.byName) !== JSON.stringify(oldSkill?.byName)
+      );
+      const changed = Boolean(collectionChanged || skillChanged || publishedChanged);
+      const supplemental = { schemaVersion: RUNTIME_SCHEMA, published, skillMeta, checkedAt: stamp, coverage };
+      const verData = ver.raw || {};
+      const versionConfirmed = umasStatus === 'online' && cardsStatus === 'online';
       const nextMeta = {
+        ...this.meta,
         source: 'uma.moe + daftuyda/UmaTools + umamusumedb',
         server: 'global',
-        appVersion: verData.app_version || this.meta.appVersion,
-        resourceVersion: verData.resource_version || this.meta.resourceVersion,
-        updatedAt: verData.updated_at || new Date().toISOString(),
-        syncedAt: new Date().toISOString(),
+        appVersion: versionConfirmed ? verData.app_version || this.meta.appVersion : this.meta.appVersion,
+        resourceVersion: versionConfirmed ? verData.resource_version || this.meta.resourceVersion : this.meta.resourceVersion,
+        updatedAt: versionConfirmed ? verData.updated_at || this.meta.updatedAt : this.meta.updatedAt,
+        syncedAt: (changed || !this.meta.syncedAt) ? stamp : this.meta.syncedAt,
+        syncCoverage: coverage,
       };
-
       const syncedPayload = {
-        synced_umas: mapped.umas,
-        synced_cards: mapped.supportCards,
-        synced_meta: nextMeta,
+        synced_umas: nextUmas, synced_cards: nextCards, synced_meta: nextMeta, synced_supplemental: supplemental,
       };
-
-      // Grava os 3 itens sincronizados em uma única transação (tudo ou nada)
-      await this.syncedStore.setMany(syncedPayload);
-      this._syncedCache = syncedPayload;
-      this.loadData(syncedPayload);
+      const contentWrite = changed || !priorCheckedAt;
+      // When all hashes/content match, write only the tiny verification record
+      // instead of serializing the complete catalogue again.
+      await this.syncedStore.setMany(contentWrite ? syncedPayload : { synced_meta: nextMeta });
+      this._syncedCache = contentWrite ? syncedPayload : { ...cache, synced_meta: nextMeta };
+      if (contentWrite) this.loadData(syncedPayload);
+      else this.meta = nextMeta;
 
       return {
-        success: true,
-        countUmas: mapped.umas.length,
-        countCards: mapped.supportCards.length,
-        appVersion: nextMeta.appVersion,
-        resourceVersion: nextMeta.resourceVersion,
+        success: true, changed: changed || !priorCheckedAt,
+        partial: failedSources.length > 0 || coverage.failedDatasets.length > 0,
+        countUmas: nextUmas.length, countCards: nextCards.length,
+        appVersion: nextMeta.appVersion, resourceVersion: nextMeta.resourceVersion, coverage,
       };
     } catch (err) {
       const isTimeout = err?.name === 'AbortError';
       const reason = isTimeout ? 'timeout' : 'network_error';
-      const error = isTimeout
-        ? `Tempo limite de ${Math.round(timeoutMs / 1000)}s excedido ao sincronizar.`
-        : err?.message || 'Erro de rede ao sincronizar.';
-      console.warn('Servidor offline. Mantendo dados locais:', error);
+      const error = isTimeout ? 'Tempo limite ao sincronizar.' : err?.message || 'Erro de rede ao sincronizar.';
+      console.warn('Falha na sincronização. Mantendo dados locais:', error);
       return { success: false, reason, error };
     }
   }
@@ -466,6 +622,45 @@ export class GameRepository {
     customCards.push(newCard);
     safeWriteStorage(this.localStorage, 'custom_cards', customCards);
     return newCard;
+  }
+
+  // Publish a new identity for React subscribers after a successful catalog
+  // change. Maps are copied; an older view keeps its previous catalog.
+  forkSnapshot() {
+    return Object.assign(Object.create(Object.getPrototypeOf(this)), this, {
+      scenarios: new Map(this.scenarios),
+      umas: new Map(this.umas),
+      supportCards: new Map(this.supportCards),
+      meta: { ...this.meta },
+      _initPromise: null,
+    });
+  }
+
+  async adoptNewerStoredSync() {
+    // Same-origin tabs share IndexedDB. Read the winning snapshot under the
+    // browser's sync lock before deciding which sources have become stale.
+    try {
+      const stored = await this.syncedStore.getMany(SYNCED_KEYS);
+      const incoming = stored.synced_meta;
+      const incomingStamp = Date.parse(incoming?.syncCoverage?.checkedAt || incoming?.syncedAt || '');
+      const ownStamp = Date.parse(this.meta?.syncCoverage?.checkedAt || this.meta?.syncedAt || '') || 0;
+      if (!Number.isFinite(incomingStamp) || incomingStamp <= ownStamp) return false;
+      this._syncedCache = {
+        synced_umas: Array.isArray(stored.synced_umas) ? stored.synced_umas : [],
+        synced_cards: Array.isArray(stored.synced_cards) ? stored.synced_cards : [],
+        synced_meta: incoming,
+        synced_supplemental: validSupplemental(stored.synced_supplemental),
+      };
+      this.meta = incoming;
+      return true;
+    } catch { return false; }
+  }
+
+  // When only verification dates changed, preserve maps and recommendation
+  // memoization. Called only with a result whose content did not change.
+  adoptSyncVerification(checkedRepo) {
+    this.meta = { ...checkedRepo.meta };
+    this._syncedCache = checkedRepo._syncedCache;
   }
 
   getMeta() {

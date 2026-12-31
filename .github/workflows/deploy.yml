@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  schedule:
+    - cron: '17 */6 * * *'
 
 permissions:
   contents: read
@@ -17,6 +19,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 18
     steps:
       - name: Checkout do repositório
         uses: actions/checkout@v4
@@ -29,6 +32,9 @@ jobs:
 
       - name: Instalar dependências
         run: npm ci
+
+      - name: Atualizar fontes publicas com fallback validado
+        run: node scripts/refresh-runtime-data.mjs --apply
 
       - name: Gerar build de produção (Vite)
         run: npm run build

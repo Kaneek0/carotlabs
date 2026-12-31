@@ -92,6 +92,7 @@ export function getCardPowerBreakdown(cardInstance, distance, uma = null, option
     fanBonus: 0,
     skillPointBonus: 0,
     statBonus: {},
+    initialStats: {},
     statBonusEntries: [],
     energyCostReduction: 0,
     failureProtection: 0,
@@ -126,6 +127,8 @@ export function getCardPowerBreakdown(cardInstance, distance, uma = null, option
   const goalMultCfg =
     (metaWeights.goalModeMultipliers || {})[options.goalMode || 'career'] || {};
 
+  const supplemental = cardData.comparisonSupport?.[String(lb)] || {};
+  const passiveValue = (key) => Number(supplemental[key] ?? lbEffect[key]) || 0;
   const statBonus = { ...(lbEffect.statBonus || {}) };
   const stats = {
     friendshipBonus: Number(lbEffect.friendshipBonus) || 0,
@@ -136,18 +139,27 @@ export function getCardPowerBreakdown(cardInstance, distance, uma = null, option
     hintLevelBonus: Number(lbEffect.hintLevelBonus) || 0,
     raceBonus: Number(lbEffect.raceBonus) || 0,
     fanBonus: Number(lbEffect.fanBonus) || 0,
-    skillPointBonus: Number(lbEffect.skillPointBonus) || 0,
+    skillPointBonus: passiveValue('skillPointBonus'),
     statBonus,
+    initialStats: Object.entries(lbEffect.initialStats || {}).reduce((acc, [stat, value]) => {
+      const key = stat === 'Wit' ? 'Wisdom' : stat;
+      acc[key] = (acc[key] || 0) + (Number(value) || 0);
+      return acc;
+    }, {}),
     statBonusEntries: [],
-    energyCostReduction: Number(lbEffect.energyCostReduction) || 0,
-    failureProtection: Number(lbEffect.failureProtection) || 0,
-    eventRecovery: Number(lbEffect.eventRecovery) || 0,
-    eventEffectiveness: Number(lbEffect.eventEffectiveness) || 0,
-    witFriendshipRecovery: Number(lbEffect.witFriendshipRecovery) || 0,
+    energyCostReduction: passiveValue('energyCostReduction'),
+    failureProtection: passiveValue('failureProtection'),
+    eventRecovery: passiveValue('eventRecovery'),
+    eventEffectiveness: passiveValue('eventEffectiveness'),
+    witFriendshipRecovery: passiveValue('witFriendshipRecovery'),
   };
 
   // Aplica Unique Effects condicionais/escaláveis com fator de uptime configurável em meta_weights.json
-  const uniqueCfg = supportUniqueEffectsData?.cards?.[cardData.id] || null;
+  const candidateUnique = supportUniqueEffectsData?.cards?.[cardData.id] || null;
+  // Fixed effects are already included in the LB snapshot. An old always-active
+  // supplement must not override or double count the card's structured unique.
+  const uniqueCfg = cardData.fixedUnique && candidateUnique?.conditionType === 'alwaysActive'
+    ? null : candidateUnique;
   let uniqueEffectApplied = null;
   if (uniqueCfg && uniqueCfg.effects) {
     const levelCfgPre = metaWeights.levelScaling || {};
@@ -224,6 +236,18 @@ export function getCardPowerBreakdown(cardInstance, distance, uma = null, option
     statBonusPts += (Number(bonus) || 0) * weight * statBonusPerPoint;
   });
 
+  // Beginning-of-career stats are awarded once, but also improve early race
+  // readiness and reduce the amount of training needed later. The baseline
+  // mixes target-stat relevance with general early-game utility; race-heavy
+  // scenarios and all-round builds get contextual multipliers. These are
+  // explicitly heuristic weights, not measured turn savings or win rates.
+  const initialConfig = metaWeights.initialStatsValue || {};
+  const earlyShare = initialConfig.generalShare ?? 0.5;
+  const initialFactor = (initialConfig.basePerPoint ?? 0.65) *
+    (scenarioMultCfg.initialStatsFactor ?? 1) * (goalMultCfg.initialStatsFactor ?? 1);
+  const initialStatsPts = Object.entries(stats.initialStats).reduce((sum, [stat, value]) =>
+    sum + Math.max(0, value) * (earlyShare + (1 - earlyShare) * (distanceStatWeights[stat] ?? defaultStatBonusWeight)) *
+      initialFactor, 0);
   const passivePts =
     stats.energyCostReduction * (multipliers.energyCostReduction || 0.85) +
     stats.failureProtection * (multipliers.failureProtection || 0.5) +
@@ -262,6 +286,8 @@ export function getCardPowerBreakdown(cardInstance, distance, uma = null, option
   } else if (cardData.rarity === 'SR') score *= rarityMults.SR ?? 1.0;
   else score *= rarityMults.R ?? 0.85;
 
+  score += initialStatsPts;
+
   if (cardInstance.cardLevel !== undefined && cardInstance.cardLevel !== null) {
     const baseByRarity = levelCfg.baseLevelByRarity || {};
     const base =
@@ -289,6 +315,7 @@ export function getCardPowerBreakdown(cardInstance, distance, uma = null, option
       training: Math.round(trainingPts),
       mood: Math.round(moodPts),
       initialGauge: Math.round(initialGaugePts),
+      initialStats: Math.round(initialStatsPts),
       hintLevel: Math.round(hintLevelPts),
       raceAndFan: Math.round(racePts + fanPts),
       statAndSp: Math.round(statBonusPts + spPts),
@@ -334,12 +361,14 @@ export function evaluateCardEventsAndEnergy(master, uncapLevel = 4, options = {}
   };
   const empty = {
     eventEnergyScore: 45,
+    energyOnlyScore: 45,
     goldSkillScoreDelta: 0,
     statusKey: 'no_data',
     statusLabel: 'Sem Eventos Mapeados',
     tone: 'slate',
     hasGuaranteedLoss: false,
     hasOptionalLoss: false,
+    hasUnavoidableRisk: false,
     losesEnergy: false,
     goldSkillInfo: defaultGoldInfo,
     goldTradeoff: defaultGoldTradeoff,
@@ -356,12 +385,16 @@ export function evaluateCardEventsAndEnergy(master, uncapLevel = 4, options = {}
       eventCount: 0,
       hasGuaranteedLoss: false,
       hasOptionalLoss: false,
+      hasUnavoidableRisk: false,
       guaranteedLossCount: 0,
       optionalLossCount: 0,
       worstEnergyLoss: 0,
       bestEnergyGain: 0,
       bestEstimatedEnergyGain: 0,
       totalBestEnergy: 0,
+      totalSafeEnergy: 0,
+      unavoidableRiskCount: 0,
+      worstUnavoidableEnergyLoss: 0,
       moodBoostEvents: 0,
       maxEnergyEvents: 0,
       safeRecoveryCount: 0,
@@ -395,6 +428,11 @@ export function evaluateCardEventsAndEnergy(master, uncapLevel = 4, options = {}
     : defaultGoldInfo;
 
   let guaranteedLossCount = 0;
+  let unavoidableRiskCount = 0;
+  let worstUnavoidableEnergyLoss = 0;
+  let totalSafeEnergy = 0;
+  let safeMoodEvents = 0;
+  let safeMaxEnergyEvents = 0;
   let optionalLossCount = 0;
   let worstEnergyLoss = 0;
   let bestEnergyGain = 0;
@@ -415,6 +453,7 @@ export function evaluateCardEventsAndEnergy(master, uncapLevel = 4, options = {}
     });
 
     const groupArrs = Array.from(groups.values());
+    const guaranteedFloor = Math.max(...groupArrs.map(arr => Math.min(...arr.map(ch => Number(ch.energy) || 0))));
     const everyChoiceLoses = groupArrs.every((arr) =>
       arr.every((ch) => (Number(ch.energy) || 0) < 0)
     );
@@ -422,14 +461,18 @@ export function evaluateCardEventsAndEnergy(master, uncapLevel = 4, options = {}
     const maxE = Math.max(...choices.map((ch) => Number(ch.energy) || 0));
 
     if (everyChoiceLoses) guaranteedLossCount += 1;
+    else if (guaranteedFloor < 0) unavoidableRiskCount += 1;
     else if (minE < 0) optionalLossCount += 1;
+    if (guaranteedFloor < 0) worstUnavoidableEnergyLoss = Math.min(worstUnavoidableEnergyLoss, guaranteedFloor);
 
     if (minE < worstEnergyLoss) worstEnergyLoss = minE;
     if (maxE > bestEnergyGain) bestEnergyGain = maxE;
     if (maxE > 0) {
       totalBestEnergy += maxE;
-      safeRecoveryCount += 1;
     }
+    if (guaranteedFloor > 0) { safeRecoveryCount += 1; totalSafeEnergy += guaranteedFloor; }
+    if (groupArrs.some(arr => arr.every(ch => Number(ch.mood) > 0))) safeMoodEvents += 1;
+    if (groupArrs.some(arr => arr.every(ch => Number(ch.maxEnergy) > 0))) safeMaxEnergyEvents += 1;
     if (choices.some((ch) => (Number(ch.mood) || 0) > 0)) moodBoostEvents += 1;
     if (choices.some((ch) => (Number(ch.maxEnergy) || 0) > 0)) maxEnergyEvents += 1;
   });
@@ -438,6 +481,10 @@ export function evaluateCardEventsAndEnergy(master, uncapLevel = 4, options = {}
     eventCount: events.length,
     hasGuaranteedLoss: guaranteedLossCount > 0,
     hasOptionalLoss: optionalLossCount > 0,
+    hasUnavoidableRisk: unavoidableRiskCount > 0,
+    unavoidableRiskCount,
+    worstUnavoidableEnergyLoss,
+    totalSafeEnergy,
     guaranteedLossCount,
     optionalLossCount,
     worstEnergyLoss,
@@ -457,6 +504,10 @@ export function evaluateCardEventsAndEnergy(master, uncapLevel = 4, options = {}
     statusKey = 'guaranteed_loss';
     statusLabel = 'Perde Energia (Evento Fixo)';
     tone = 'rose';
+  } else if (summary.hasUnavoidableRisk) {
+    statusKey = 'rng_loss';
+    statusLabel = 'Risco RNG sem opção segura';
+    tone = 'amber';
   } else if (summary.hasOptionalLoss) {
     statusKey = 'optional_loss';
     statusLabel =
@@ -477,10 +528,10 @@ export function evaluateCardEventsAndEnergy(master, uncapLevel = 4, options = {}
   }
 
   let score = 45;
-  score += Math.min(28, Math.max(0, totalBestEnergy) * 0.75);
+  score += Math.min(28, Math.max(0, totalSafeEnergy) * 0.75);
   score += safeRecoveryCount * 4;
-  score += Math.min(16, moodBoostEvents * 5);
-  score += Math.min(10, maxEnergyEvents * 5);
+  score += Math.min(16, safeMoodEvents * 5);
+  score += Math.min(10, safeMaxEnergyEvents * 5);
   score += passives.eventRecovery * 0.55;
   score += passives.eventEffectiveness * 0.35;
   score += passives.energyCostReduction * 1.4;
@@ -488,7 +539,9 @@ export function evaluateCardEventsAndEnergy(master, uncapLevel = 4, options = {}
   score += passives.witFriendshipRecovery * 3.5;
 
   if (summary.hasGuaranteedLoss) {
-    score -= Math.min(26, Math.abs(worstEnergyLoss) * 1.05 + guaranteedLossCount * 4);
+    score -= Math.min(26, Math.abs(worstUnavoidableEnergyLoss) * 1.05 + guaranteedLossCount * 4);
+  } else if (summary.hasUnavoidableRisk) {
+    score -= Math.min(18, Math.abs(worstUnavoidableEnergyLoss) * 0.7 + unavoidableRiskCount * 3);
   } else if (summary.hasOptionalLoss) {
     score -= Math.min(9, Math.abs(worstEnergyLoss) * 0.35);
   }
@@ -531,6 +584,7 @@ export function evaluateCardEventsAndEnergy(master, uncapLevel = 4, options = {}
             : 0;
     goldSkillScoreDelta = -22 + rewardOffset;
   }
+  const energyOnlyScore = Math.max(5, Math.min(150, Math.round(score)));
   score += goldSkillScoreDelta;
 
   const isRngGold =
@@ -577,10 +631,12 @@ export function evaluateCardEventsAndEnergy(master, uncapLevel = 4, options = {}
   if (worthDespiteRng && goldTradeoff.verdictNote) {
     highlights.push(`Balança Risco x Recompensa: ${goldTradeoff.verdictNote}`);
   }
-  if (events.length > 0 && !summary.hasGuaranteedLoss && !summary.hasOptionalLoss) {
+  if (events.length > 0 && !summary.hasGuaranteedLoss && !summary.hasOptionalLoss && !summary.hasUnavoidableRisk) {
     highlights.push('Nenhuma escolha obrigatória dos eventos drena energia');
   } else if (summary.hasGuaranteedLoss) {
     highlights.push(`Evento obrigatório consome até ${worstEnergyLoss} Energia`);
+  } else if (summary.hasUnavoidableRisk) {
+    highlights.push("Risco de perda de Energia em evento(s) sem opção segura");
   } else if (summary.hasOptionalLoss) {
     highlights.push(`Há opção que consome ${worstEnergyLoss} Energia (pode ser evitada)`);
   }
@@ -606,12 +662,14 @@ export function evaluateCardEventsAndEnergy(master, uncapLevel = 4, options = {}
 
   return {
     eventEnergyScore,
+    energyOnlyScore,
     goldSkillScoreDelta,
     statusKey,
     statusLabel,
     tone,
     hasGuaranteedLoss: summary.hasGuaranteedLoss,
     hasOptionalLoss: summary.hasOptionalLoss,
+    hasUnavoidableRisk: summary.hasUnavoidableRisk,
     losesEnergy: summary.hasGuaranteedLoss,
     goldSkillInfo,
     goldTradeoff,
@@ -730,7 +788,7 @@ export function rankCardsByEventsAndCondition({
   const filtered = evaluated.filter((item) => {
     const ev = item.eventEval;
     if (conditionFilter === 'no_loss') {
-      return ev.events.length > 0 && !ev.hasGuaranteedLoss && !ev.hasOptionalLoss;
+      return ev.events.length > 0 && !ev.hasGuaranteedLoss && !ev.hasOptionalLoss && !ev.hasUnavoidableRisk;
     }
     if (conditionFilter === 'guaranteed_gold') {
       return ev.goldSkillInfo?.isGoldGuaranteed === true;
@@ -840,7 +898,7 @@ export function scoreCardForBuild(
       effectiveParentGoal?.style || style,
       effectiveParentGoal?.surface || surface,
       goalMode,
-      { targetStamina, opponentContext }
+      { targetStamina, opponentContext, strictDistance: true }
     );
     if (synKey && memoCache.synergy) {
       memoCache.synergy.set(synKey, synergyResult);
@@ -864,7 +922,7 @@ export function scoreCardForBuild(
   }
   const blendCfg = metaWeights.cardScoreBlend || {};
   const eventWeight = blendCfg.eventWeight ?? 0.35;
-  const eventAdj = Math.round((eventEval.eventEnergyScore - 45) * eventWeight);
+  const eventAdj = Math.round((eventEval.energyOnlyScore - 45) * eventWeight);
 
   // Bônus modesto quando a Uma tem lacuna B/C/D e a carta entrega hints alinhados exatos
   const distRank = uma?.distanceAptitude?.[distance];
@@ -906,6 +964,7 @@ export function scoreCardForBuild(
     synergyScore,
     parentSkillMatches,
     eventEnergyScore: eventEval.eventEnergyScore,
+    eventAdjustment: eventAdj,
     goldTradeoff: eventEval.goldTradeoff,
     goldSummary,
     matchedHints,
@@ -924,6 +983,7 @@ export function scoreCardForBuild(
     explanation: {
       breakdown: {
         training: trainingScore,
+        initialStats: breakdown.contributions.initialStats,
         synergy: synergyScore,
         goldExpected,
         recovery: skillsByRole['Recuperação'] || 0,

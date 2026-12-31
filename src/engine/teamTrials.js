@@ -394,6 +394,7 @@ export function optimizeTeamTrials(
           ownedUmas: rawOwnedUmas,
           ownedParents: inventory?.ownedParents || [],
           allCards,
+          parentUsageSnapshot: this.repo.getDataSnapshot?.('teamTrialsParentUsage') || undefined,
         });
 
         const slotAssignment = {
@@ -737,7 +738,7 @@ export function buildTeamTrialsMetaBenchmark({
           scenarioId,
           distance: cat.distance,
           style: ace.assignedStyle,
-          goalMode: 'team_trials',
+          goalMode: 'team_trials', source: this.repo.getDataSnapshot?.('metaDecks'),
         })
       : null;
     if (explicitMeta) usesExplicitMeta = true;
@@ -1122,6 +1123,7 @@ export function buildArenaGuideSlotForUma(
     ownedUmas: inventory.ownedUmas || [],
     ownedParents: inventory?.ownedParents || [],
     allCards: this.repo.getAllSupportCards(),
+    parentUsageSnapshot: this.repo.getDataSnapshot?.('teamTrialsParentUsage') || undefined,
   });
 
   return {

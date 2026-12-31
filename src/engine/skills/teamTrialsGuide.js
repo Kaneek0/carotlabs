@@ -17,6 +17,7 @@ export function buildTeamTrialsUmaGuide({
   ownedUmas = [],
   ownedParents = [],
   allCards = [],
+  parentUsageSnapshot,
 }) {
   if (!uma) return null;
 
@@ -34,6 +35,7 @@ export function buildTeamTrialsUmaGuide({
     ownedParents,
     allCards,
     goalMode: 'team_trials',
+    parentUsageSnapshot,
   });
 
   const cardById = new Map((allCards || []).map((c) => [c.id, c]));

@@ -16,10 +16,12 @@ import {
 } from 'lucide-react';
 import { SupportCardThumb, SupportTypeIcon, SupportCardStatsStrip } from '../GameVisuals';
 import { formatUncapLabel, getSupportCardLevel } from '../gameVisualHelpers';
-import { evaluateCardGoldSkillsForBuild } from '../../engine/SkillRecommender';
+import { evaluateCardGoldSkillsForBuild, scoreCardSkillSynergy } from '../../engine/SkillRecommender';
 import { eligibleSwapCards, rankDeckSwapCards } from '../../engine/deckSwapRanking';
 import SectionDrawer from '../SectionDrawer';
 import { matchMetaDeckSlots } from '../../engine/metaCompare';
+import { formatDeckRatio } from '../../data/deckRatios';
+import { describeCardSynergy, describeDeckSynergy, describeSwapImpact, synergyToneClass } from '../../engine/synergyPresentation';
 import { Button, Panel, Pennant, formatStatLabel } from '../ui';
 
 const SWAP_TYPE_FILTERS = [
@@ -41,10 +43,6 @@ export default function BuildDeckWorkspace({
   decks,
   activeDeck,
   sixDeckSlots,
-  displayedTotalTraining,
-  displayedTotalSynergy,
-  displayedLinkBonus = 0,
-  displayedMetaBonus = 0,
   displayedDeckScore,
   displayedPortfolio,
   hasSlotOverrides,
@@ -54,6 +52,8 @@ export default function BuildDeckWorkspace({
   handleSwapSlotCard,
   handleResetSlotCard,
   handleResetAllSlots,
+  observedMeta = null,
+  careerMeta = null,
   metaReferenceDeck,
   metaComparison,
   isManualMode = false,
@@ -76,6 +76,38 @@ export default function BuildDeckWorkspace({
 
   const hasFullPools = Array.isArray(allUsableOwnedCards) || Array.isArray(allUsableRentalCards);
   const hasAnyCardInDeck = sixDeckSlots.some((s) => !s.isEmpty);
+  const synergyContext = { ...swapRankingContext, repo, scenario: activeScenario,
+    uma: targetMaster, distance: buildParams.distance, style: buildParams.style,
+    surface: buildParams.surface, goalMode: buildParams.goalMode || 'career' };
+  const deckSynergy = describeDeckSynergy(activeDeck, { ...synergyContext, cards: sixDeckSlots, portfolio: displayedPortfolio });
+  const refSynergy = metaReferenceDeck ? describeDeckSynergy(metaReferenceDeck, synergyContext) : null;
+  const renderFit = (card, master, detail = true, options = {}) => {
+    const fit = describeCardSynergy({ ...card, master }, { ...synergyContext, deckCards: sixDeckSlots, ...options });
+    return <div data-testid="card-synergy" title={[...fit.reasons, ...fit.cautions].join(' · ')} className="space-y-0.5">
+      <div className={'text-2xs font-extrabold ' + synergyToneClass(fit.tone)}>Sinergia {fit.label.toLowerCase()}</div>
+      {detail && fit.reason && <div className="text-2xs text-ink-secondary break-words">
+        {fit.reason}{fit.reasons.find(r=>r.startsWith('Complementa o deck')) ? ' · ' + fit.reasons.find(r=>r.startsWith('Complementa o deck')) : ''}
+      </div>}
+      {detail && fit.cautions.some(r=>r.includes('Gold já oferecida')) && <div className="text-2xs text-ink-muted">Gold repetida no deck</div>}
+    </div>;
+  };
+
+  const initialStatOptions = useMemo(() => {
+    const chosen = new Map();
+    const ownedIds = new Set((allUsableOwnedCards || []).map(c=>c.cardId));
+    const selectedIds = new Set(sixDeckSlots.filter(c=>!c.isEmpty).map(c=>c.cardId));
+    for (const [pool, rental] of [[allUsableOwnedCards || [], false], [allUsableRentalCards || [], true]]) {
+      for (const card of pool) {
+        const master = repo.getSupportCard(card.cardId);
+        const total = Object.values(card.cardStats?.initialStats || master?.effectsByLB?.[String(card.uncapLevel)]?.initialStats || {}).reduce((n,v)=>n+(Number(v)||0),0);
+        if (!master || total < 60) continue;
+        const previous = chosen.get(card.cardId);
+        if (previous && previous.total >= total) continue;
+        chosen.set(card.cardId, {card, master, total, rental, owned: ownedIds.has(card.cardId), selected: selectedIds.has(card.cardId)});
+      }
+    }
+    return [...chosen.values()].sort((a,b)=>b.total-a.total || Number(a.rental)-Number(b.rental)).slice(0,4);
+  }, [repo, allUsableOwnedCards, allUsableRentalCards, sixDeckSlots]);
 
   const getAllAlternativesForSlot = useCallback((slot) => {
     if (!slot) return [];
@@ -200,7 +232,7 @@ export default function BuildDeckWorkspace({
       return (
         <div className="rounded-control px-2.5 py-1.5 border border-line bg-surface text-2xs text-ink-muted flex items-center justify-between gap-2">
           <span className="font-semibold truncate">★ {p.skillName}</span>
-          <span className="shrink-0 font-bold">Foco: {scopeHint}</span>
+          <span className="shrink-0 font-bold">Fora do perfil: {scopeHint}</span>
         </div>
       );
     }
@@ -214,6 +246,82 @@ export default function BuildDeckWorkspace({
 
   return (
     <div className="space-y-4">
+      {(buildParams.goalMode || 'career') === 'career' && (
+        <Panel variant="subpanel" className="p-2.5 text-xs text-ink-secondary" data-testid="career-usage-prior">
+          {careerMeta?.sample ? (
+            <>
+              <div className="font-extrabold text-ink">Uso observado em Career · {careerMeta.sample.builds.toLocaleString('pt-BR')} decks no cenário</div>
+              <div>{careerMeta.sample.from} a {careerMeta.sample.to} · Todas as distâncias e estratégias. Frequência orienta a composição, mas a sinergia é calculada para sua build. <a href={careerMeta.sourceUrl} target="_blank" rel="noreferrer" className="underline editorial-accent">Data: umas.gg</a></div>
+            </>
+          ) : <span>Sem amostra de uso suficiente para este cenário; referência calculada pelo app.</span>}
+        </Panel>
+      )}
+      {buildParams.goalMode === 'team_trials' && (
+        observedMeta ? (
+          <SectionDrawer variant="inline" defaultOpen={false} icon={<Trophy className="w-4 h-4 editorial-icon" />}
+            title="Uso observado no Team Trials"
+            subtitle="A frequência complementa o rendimento, não substitui o inventário."
+            summary={observedMeta.sample.builds.toLocaleString('pt-BR') + ' builds distintas · ' + (observedMeta.sample.scope === 'strategy' ? 'estratégia' : 'divisão')}
+            accentClass="text-ink">
+            <div className="space-y-3 text-xs" data-testid="observed-tt-deck-meta">
+              <Panel variant="subpanel" className="p-3 space-y-1">
+                <div className="font-extrabold text-ink">{observedMeta.sample.builds.toLocaleString('pt-BR')} builds deste contexto</div>
+                <div className="text-ink-secondary">{observedMeta.sample.weeks} semanas do Top 100 oficial · {observedMeta.sample.weekStart} a {observedMeta.sample.weekEnd} · {observedMeta.sample.totalUniqueBuilds.toLocaleString('pt-BR')} builds distintas no total.</div>
+                <div className="text-ink-secondary">{observedMeta.sample.scope === 'strategy' ? 'Mesmo cenário, divisão e estratégia.' : 'Amostra da estratégia insuficiente: mesma divisão e cenário, todas as estratégias.'} Builds idênticas observadas em semanas diferentes contam uma vez. Presença não é taxa de vitória.</div>
+                <a href={observedMeta.sourceUrl} target="_blank" rel="noreferrer" className="underline editorial-accent">Data: umas.gg</a>
+              </Panel>
+              <div className="space-y-1">
+                <h4 className="font-extrabold text-ink">Estruturas mais usadas</h4>
+                {observedMeta.ratios.slice(0,3).map(({ratio,count,share}) => (
+                  <div key={JSON.stringify(ratio)} className="rounded-control border border-line bg-subsurface p-2 flex flex-wrap justify-between gap-2">
+                    <span className="font-semibold text-ink">{formatDeckRatio(ratio)}</span>
+                    <span className="text-ink-secondary">{count} · {(share*100).toLocaleString('pt-BR',{maximumFractionDigits:1})}%</span>
+                  </div>
+                ))}
+              </div>
+              <div className="space-y-1">
+                <h4 className="font-extrabold text-ink">Cartas mais presentes neste contexto</h4>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-1.5">
+                  {observedMeta.usage.filter(row=>repo.getSupportCard(row.cardId)).slice(0,12).map(row=> {
+                    const card=repo.getSupportCard(row.cardId);
+                    return <div key={row.cardId} className="flex items-center gap-2 rounded-control bg-subsurface border border-line p-2">
+                      <SupportCardThumb master={card} size="xs" />
+                      <span className="min-w-0 flex-1 font-semibold text-ink truncate" title={card.name}>{card.name}</span>
+                      <span className="font-bold text-ink-secondary shrink-0">{(row.share*100).toLocaleString('pt-BR',{maximumFractionDigits:1})}%</span>
+                    </div>;
+                  })}
+                </div>
+                <p className="text-ink-muted">Uso observado orienta a escolha da composição e desempata; não é uma medida de rendimento.</p>
+              </div>
+            </div>
+          </SectionDrawer>
+        ) : (
+          <Panel variant="subpanel" className="p-2.5 text-xs text-ink-secondary">
+            Sem amostra observada suficiente para este cenário e divisão; usando somente a avaliação do app.
+          </Panel>
+        )
+      )}
+      {initialStatOptions.length > 0 && (
+        <SectionDrawer variant="inline" defaultOpen={false} title="Destaques de início de carreira"
+          subtitle="Cartas que entregam vários atributos logo no início; alternativas situacionais, não escolhas obrigatórias."
+          summary={initialStatOptions.length + ' opções'} accentClass="text-ink">
+          <div data-testid="initial-stat-options" className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+            {initialStatOptions.map(({card, master, total, rental, owned, selected}) => {
+              const usage = (observedMeta || careerMeta)?.usage?.find(row=>row.cardId===card.cardId);
+              return <Panel variant="subpanel" key={card.cardId} className="flex gap-2 p-2 items-start">
+                <SupportCardThumb master={master} size="xs" uncapLevel={card.uncapLevel} cardLevel={card.cardLevel} />
+                <div className="min-w-0 space-y-0.5">
+                  <div className="font-extrabold text-ink">{master.name}</div>
+                  <div className="font-bold editorial-accent">+{total} atributos iniciais no LB indicado</div>
+                  <div className="text-ink-secondary">{selected ? 'Na build atual · ' : ''}{rental ? 'Empréstimo MLB' : 'Inventário · ' + formatUncapLabel(card.uncapLevel)}{owned && rental ? ' (sua cópia tem LB menor)' : ''}</div>
+                  {usage && <div className="text-ink-secondary">{usage.count}/{(observedMeta || careerMeta).sample.builds} builds observadas · {(usage.share*100).toLocaleString('pt-BR',{maximumFractionDigits:1})}%</div>}
+                  {renderFit(card, master)}
+                </div>
+              </Panel>;
+            })}
+          </div>
+        </SectionDrawer>
+      )}
       {decks.length > 0 && (
         <div className="space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -232,7 +340,7 @@ export default function BuildDeckWorkspace({
                 {isManualMode && !hasAnyCardInDeck
                   ? 'As 6 baias começam vazias: monte carta por carta ou clique em Recomendar Melhor Build.'
                   : isManualMode
-                    ? `Montagem manual (${sixDeckSlots.filter((s) => !s.isEmpty).length}/6 baias · ${displayedDeckScore} pts)`
+                    ? `Montagem manual (${sixDeckSlots.filter((s) => !s.isEmpty).length}/6 baias · Sinergia ${deckSynergy.label.toLowerCase()})`
                     : activeDeck?.description || 'Melhor build calculada com base nas cartas do seu inventário.'}
               </span>
             </div>
@@ -375,18 +483,10 @@ export default function BuildDeckWorkspace({
               className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-secondary px-3 py-2"
             >
               <span className="font-bold text-ink min-w-0">{activeDeck.title}</span>
-              <span className="font-bold text-turf font-mono tabular-nums break-words min-w-0">
-                {activeDeck.ratioSummary} · {displayedDeckScore} pts (Treino{' '}
-                {Math.round(displayedTotalTraining)} + Sinergia{' '}
-                {Math.round(displayedTotalSynergy)}×0,9{' '}
-                {(displayedPortfolio?.netAdjustment || 0) >= 0
-                  ? `+ ${displayedPortfolio?.netAdjustment || 0}`
-                  : `− ${Math.abs(displayedPortfolio?.netAdjustment || 0)}`}
-                {displayedLinkBonus + displayedMetaBonus > 0
-                  ? ` + Link/Meta ${displayedLinkBonus + displayedMetaBonus}`
-                  : ''}
-                )
-              </span>
+              <div data-testid="deck-synergy" className="text-right">
+                <div className={'font-extrabold ' + synergyToneClass(deckSynergy.tone)}>{activeDeck.ratioSummary} · Sinergia {deckSynergy.label.toLowerCase()}</div>
+                <div className="text-2xs text-ink-secondary">{deckSynergy.reason}</div>
+              </div>
             </Panel>
           )}
         </div>
@@ -397,7 +497,7 @@ export default function BuildDeckWorkspace({
           <span className="flex items-center gap-2">
             <ArrowLeftRight className="w-3.5 h-3.5 editorial-icon shrink-0" />
             <span>
-              Deck personalizado ({displayedDeckScore} pts · auditoria e skills atualizadas).
+              Deck personalizado · Sinergia {deckSynergy.label.toLowerCase()}.
             </span>
           </span>
           <button
@@ -437,7 +537,7 @@ export default function BuildDeckWorkspace({
           const srcIdx = item.sourceIndex ?? bayNum - 1;
           const alternatives = getAllAlternativesForSlot(item);
           const isSwapOpen = expandedSwapSlot === srcIdx;
-          const renderSwapDrawer = (baseSlotScore) => {
+          const renderSwapDrawer = () => {
             if (!isSwapOpen || alternatives.length === 0) return null;
             const normQuery = swapSearch.trim().toLowerCase();
             const filteredAlts = rankedAlternatives.filter((alt) => {
@@ -528,7 +628,7 @@ export default function BuildDeckWorkspace({
                   )}
 
                   <p className="text-2xs text-ink-secondary">
-                    <span className="font-extrabold editorial-accent">Top 3 recomendadas</span> · impacto no deck atual (treino, sinergia, cobertura e Link/Meta).
+                    <span className="font-extrabold editorial-accent">Top 3 recomendadas</span> · impacto técnico no deck atual (treino, sinergia, cobertura, Link e ajustes).
                     {swapRankingContext?.parentGoal?.skills?.length > 0 && ' No modo Parents, cobertura dos White Sparks escolhidos vem primeiro.'}
                   </p>
                   {!item.isEmpty && rankedAlternatives.length > 0 && rankedAlternatives.every((alt) => alt.deckScoreDelta < 0 && !(alt.parentCoverageDelta > 0)) && (
@@ -545,8 +645,8 @@ export default function BuildDeckWorkspace({
                       {filteredAlts.map((alt) => {
                         const altMaster = repo.getSupportCard(alt.cardId);
                         if (!altMaster) return null;
-                        const delta = Number.isFinite(alt.deckScoreDelta) ? alt.deckScoreDelta : (alt.trainingScore || 0) - baseSlotScore;
-                        const deltaText = delta > 0 ? '+' + delta + ' pts vs atual' : delta + ' pts vs atual';
+                        const delta = Number.isFinite(alt.deckScoreDelta) ? alt.deckScoreDelta : null;
+                        const deltaText = item.isEmpty ? 'Preenche a baia disponível' : delta == null ? 'Alternativa para a build' : describeSwapImpact(delta);
                         const recommended = alt.swapRank <= 3;
                         const lbLabel = formatUncapLabel(alt.uncapLevel);
                         const { level: altLevel } = getSupportCardLevel(
@@ -586,6 +686,7 @@ export default function BuildDeckWorkspace({
                                   {formatStatLabel(altMaster.cardType)}
                                   {altGold ? ' · ★ ' + altGold : ''}
                                 </div>
+                                {renderFit(alt, altMaster, true, { replaceCardId: item.cardId })}
                                 {recommended && (
                                   <div className="flex items-center gap-1 text-2xs font-extrabold editorial-accent">
                                     <Sparkles className="size-3 shrink-0" /> {alt.swapRank === 1 ? 'Melhor alternativa' : 'Recomendada · Top ' + alt.swapRank}
@@ -597,7 +698,7 @@ export default function BuildDeckWorkspace({
                                   </div>
                                 )}
                                 <div
-                                  className={`text-2xs font-semibold font-mono tabular-nums ${
+                                  className={`text-2xs font-semibold ${
                                     delta > 0 ? 'text-turf' : 'text-ink-secondary'
                                   }`}
                                 >
@@ -708,7 +809,7 @@ export default function BuildDeckWorkspace({
                     )}
                   </div>
                 </div>
-                {renderSwapDrawer(0)}
+                {renderSwapDrawer()}
               </React.Fragment>
             );
           }
@@ -720,7 +821,6 @@ export default function BuildDeckWorkspace({
             cardMaster?.effectsByLB?.[lbKey] ||
             cardMaster?.effectsByLB?.['4'] ||
             {};
-          const baseSlotScore = item.originalTrainingScore ?? item.trainingScore ?? 0;
 
           return (
             <React.Fragment key={`slot-${bayNum}`}>
@@ -880,14 +980,11 @@ export default function BuildDeckWorkspace({
                           {formatStatLabel(cardMaster?.cardType)}
                         </span>
                       </span>
-                      {item.trainingScore > 0 && (
-                        <span className="text-2xs font-mono font-extrabold text-gold-text tabular-nums shrink-0">
-                          {item.trainingScore} pts
-                        </span>
-                      )}
                     </div>
                   </div>
                 </div>
+
+                {renderFit(item, cardMaster)}
 
                 {/* GOLD SKILL DA CARTA EM DESTAQUE */}
                 {renderCardGoldLine(cardMaster, item.goldSummary)}
@@ -895,12 +992,10 @@ export default function BuildDeckWorkspace({
                 {/* HINTS COMPATÍVEIS */}
                 {(() => {
                   const goldName = item.goldSummary?.bestCompatibleGold?.skillName;
-                  const hintDetails =
-                    item.matchedHintDetails && item.matchedHintDetails.length > 0
-                      ? item.matchedHintDetails.filter((d) => d.skillName !== goldName)
-                      : (item.matchedHints || [])
-                          .filter((h) => h !== goldName)
-                          .map((h) => ({ skillName: h, isDebuff: false }));
+                  const hintDetails = cardMaster
+                    ? scoreCardSkillSynergy(cardMaster, buildParams.distance, buildParams.style, buildParams.surface,
+                      buildParams.goalMode || 'career', { strictDistance: true }).matchedHints.filter(d => d.skillName !== goldName)
+                    : [];
                   return hintDetails.length > 0 ? (
                     <div className="text-2xs text-ink-secondary line-clamp-2 break-words flex flex-wrap items-center gap-1">
                       <span className="font-bold text-ink-muted">Hints:</span>
@@ -929,7 +1024,7 @@ export default function BuildDeckWorkspace({
               </div>
 
               {/* GAVETA DE TROCA EM LARGURA TOTAL ABAIXO DA FILEIRA */}
-              {renderSwapDrawer(baseSlotScore)}
+              {renderSwapDrawer()}
             </React.Fragment>
           );
         })}
@@ -983,11 +1078,8 @@ export default function BuildDeckWorkspace({
             `Inclui a carta Link ${linkCardName}, potencializando a mecânica exclusiva de ${activeScenario?.name || 'cenário'} e a economia de energia.`
           );
         }
-        if (displayedTotalTraining > 0) {
-          const avgTrain = Math.round(displayedTotalTraining / Math.max(1, filledCards.length));
-          strengths.push(
-            `Rendimento sólido de treino (${Math.round(displayedTotalTraining)} pts totais · média de ${avgTrain} pts/carta, com ${mlbCount}/${filledCards.length} no MLB).`
-          );
+        if (filledCards.length > 0) {
+          strengths.push('Cartas com nível de treino máximo (MLB): ' + mlbCount + '/' + filledCards.length + '.');
         }
         if (compatibleGolds.length > 0) {
           const guaranteedCount = compatibleGolds.filter((g) => g.guaranteed).length;
@@ -1017,6 +1109,10 @@ export default function BuildDeckWorkspace({
         }
 
         const cautions = [];
+        const conditionalRoles = displayedPortfolio?.conditionalRoles || [];
+        if (conditionalRoles.length > 0) {
+          cautions.push('Cobertura condicional (não pontua como garantida): ' + conditionalRoles.join(', ') + '.');
+        }
         const missingRoles = displayedPortfolio?.missing || [];
         if (missingRoles.length > 0) {
           cautions.push(
@@ -1043,7 +1139,7 @@ export default function BuildDeckWorkspace({
           displayedPortfolio?.duplicatePenalty ?? activeDeck.explanation.breakdown.duplicatePenalty;
         if (dupPenalty < 0) {
           cautions.push(
-            `Há sobreposição de skills entre cartas (${dupPenalty} pts); vale conferir se alguma troca amplia o leque de hints.`
+            `Há sobreposição de skills entre cartas; vale conferir se alguma troca amplia o leque de hints.`
           );
         }
 
@@ -1052,49 +1148,28 @@ export default function BuildDeckWorkspace({
             variant="inline"
             defaultOpen={false}
             title="Análise do Deck — Por que este deck é bom"
-            subtitle="Pontos fortes, sinergia com a corredora, Gold Skills, Race Bonus e pontos de atenção"
-            summary={`${displayedDeckScore} pts · ${compatibleGolds.length} Golds · ${totalRaceBonus}% Race Bonus`}
+            subtitle="Compatibilidade qualitativa da composição com a Uma e o objetivo. Uso do meta é uma referência separada."
+            summary={`Sinergia ${deckSynergy.label.toLowerCase()} · ${compatibleGolds.length} Golds · ${totalRaceBonus}% Race Bonus`}
             accentClass="text-sky"
           >
             <div className="space-y-3.5">
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 text-2xs">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-2xs">
                 <Panel variant="subpanel" className="p-2.5">
-                  <div className="text-ink-muted font-bold">Treino</div>
-                  <div className="font-black text-ink tabular-nums">
-                    {Math.round(displayedTotalTraining)}
-                  </div>
+                  <div className="text-ink-muted font-bold">Sinergia da composição</div>
+                  <div className={'font-black ' + synergyToneClass(deckSynergy.tone)}>{deckSynergy.label}</div>
+                  <div className="text-ink-secondary">{deckSynergy.reason}</div>
                 </Panel>
                 <Panel variant="subpanel" className="p-2.5">
-                  <div className="text-ink-muted font-bold">Sinergia (×0,9)</div>
-                  <div className="font-black text-turf tabular-nums">
-                    {Math.round(displayedTotalSynergy * 0.9)}
-                  </div>
-                </Panel>
-                <Panel variant="subpanel" className="p-2.5">
-                  <div className="text-ink-muted font-bold">Cobertura</div>
-                  <div className="font-black text-turf tabular-nums">
-                    +{displayedPortfolio?.coverageScore ?? activeDeck.explanation.breakdown.coverage}
-                  </div>
+                  <div className="text-ink-muted font-bold">Papéis cobertos</div>
+                  <div className="font-black text-ink">{coveredRoles.length ? coveredRoles.join(' · ') : 'Sem cobertura suficiente'}</div>
                 </Panel>
                 <Panel variant="subpanel" className="p-2.5">
                   <div className="text-ink-muted font-bold">Race Bonus</div>
                   <div className="font-black text-sky tabular-nums">{totalRaceBonus}%</div>
                 </Panel>
                 <Panel variant="subpanel" className="p-2.5">
-                  <div className="text-ink-muted font-bold">Bônus Link / Meta</div>
-                  <div className="font-black text-gold-text tabular-nums">
-                    +{displayedLinkBonus + displayedMetaBonus}
-                  </div>
-                </Panel>
-                <Panel variant="subpanel" className="p-2.5">
-                  <div className="text-ink-muted font-bold">Recovery / Debuff</div>
-                  <div className="font-black text-gold-text tabular-nums">
-                    {displayedPortfolio?.roleCounts?.['Recuperação'] ??
-                      activeDeck.explanation.breakdown.recovery}{' '}
-                    /{' '}
-                    {displayedPortfolio?.roleCounts?.['Tática / Debuff'] ??
-                      activeDeck.explanation.breakdown.debuff}
-                  </div>
+                  <div className="text-ink-muted font-bold">Gold Skills compatíveis</div>
+                  <div className="font-black text-ink">{compatibleGolds.filter(g => g.guaranteed).length} garantidas · {compatibleGolds.filter(g => !g.guaranteed).length} condicionais</div>
                 </Panel>
               </div>
 
@@ -1145,7 +1220,7 @@ export default function BuildDeckWorkspace({
           defaultOpen={false}
           icon={<Trophy className="w-4 h-4 text-gold-text editorial-icon" />}
           title="Meta × Seu deck"
-          subtitle="Compare a referência com as cartas que formam o seu deck atual."
+          subtitle="Referência independente (MLB) e seu deck: compare as cartas e o rendimento técnico."
           summary={metaReferenceDeck.sourceLabel}
           accentClass="text-gold-text"
         >
@@ -1153,7 +1228,15 @@ export default function BuildDeckWorkspace({
             <Panel variant="subpanel" className="px-3.5 py-2.5 space-y-1 text-xs">
               <div className="font-black text-gold-text editorial-accent">{metaReferenceDeck.sourceLabel}</div>
               <div className="font-bold text-ink">{metaReferenceDeck.title}</div>
+              <div className="text-ink-secondary">A referência mostra o uso do meta; o empréstimo busca o melhor rendimento com suas cinco cartas. Eles podem ser diferentes.</div>
               <div className="text-ink-secondary">{metaReferenceDeck.ratioSummary}</div>
+              <div className="text-ink-secondary">
+                Referência: sinergia {refSynergy?.label.toLowerCase()}
+                {hasAnyCardInDeck ? ' · Seu deck: sinergia ' + deckSynergy.label.toLowerCase() : ''}
+              </div>
+              {metaReferenceDeck.observedDeckCount != null && (
+                <div className="text-ink-secondary">{metaReferenceDeck.observedDeckCount}/{metaReferenceDeck.sample.builds} builds distintas usaram exatamente estas seis cartas. O app avalia a referência em MLB; os níveis observados variam.</div>
+              )}
               {metaReferenceDeck.source && (
                 <div className="text-ink-secondary">
                   {metaReferenceDeck.source}
@@ -1184,6 +1267,7 @@ export default function BuildDeckWorkspace({
                     <div className="text-2xs text-ink-secondary break-words">
                       {formatStatLabel(refMaster?.cardType)} · MLB{reference.isScenarioLink ? ' · Link' : ''}
                     </div>
+                    {renderFit(reference, refMaster, true, { deckCards: metaReferenceDeck.cards })}
                     <div className="text-2xs text-ink-secondary">
                       {reference.ownedInstance ? 'No seu inventário: ' + formatUncapLabel(reference.ownedInstance.uncapLevel) : 'Fora do inventário'}
                     </div>
@@ -1197,6 +1281,7 @@ export default function BuildDeckWorkspace({
                           {formatStatLabel(playerMaster?.cardType)} · {formatUncapLabel(player.uncapLevel)}{' '}
                           {player.cardLevel != null ? '· Nv. ' + player.cardLevel : ''}
                         </div>
+                        {renderFit(player, playerMaster)}
                         <div className="text-2xs font-bold text-turf break-words">
                           {player.isRental ? 'Empréstimo' : 'Inventário'} · {match === 'exact' ? 'Mesma carta' : match === 'type' ? 'Mesmo tipo' : 'Outro tipo'}
                         </div>

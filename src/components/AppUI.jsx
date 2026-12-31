@@ -8,7 +8,7 @@ import React, {
   useRef,
   useCallback,
 } from 'react';
-import { X, Info, Trophy } from 'lucide-react';
+import { X, Info, Trophy, CalendarDays } from 'lucide-react';
 
 import {
   analyzeUmaForRace,
@@ -16,7 +16,6 @@ import {
   compareMetaSkills,
 } from '../engine/SkillRecommender';
 import { useRepository } from '../hooks/useRepository';
-import { cmBuildContext } from '../data/championsMeetingEditions';
 import { createRaceLabSetup, createFreeRaceLabSetup } from '../engine/raceLabSetup';
 import { useTheme } from '../hooks/useTheme';
 import ThemePicker from './ThemePicker';
@@ -44,6 +43,7 @@ const CompareTab = lazy(() =>
 const ScenarioGuideTab = lazy(() => import('./ScenarioGuideTab'));
 const ChampionsMeetingEditionsPanel = lazy(() => import('./ChampionsMeetingEditionsPanel'));
 const InfoTab = lazy(() => import('./InfoTab'));
+const GlobalTimelineTab = lazy(() => import('./GlobalTimelineTab'));
 const InventoryModals = lazy(() => import('./InventoryModals'));
 
 function TabLoadingFallback() {
@@ -98,7 +98,7 @@ function createInitialUiState({ repo, ownedUmas, defaultUmaId, defaultCard1 }) {
   const requestedTab = new URLSearchParams(window.location.search).get('tab');
   const bestFit = resolveBestFitTarget(repo, initialUmaId, ownedUmas);
   return {
-    activeTab: requestedTab === 'simulador' ? 'build' : requestedTab === 'informacoes' ? 'info' : 'inventory',
+    activeTab: requestedTab === 'simulador' ? 'build' : requestedTab === 'informacoes' ? 'info' : requestedTab === 'calendario' ? 'calendar' : 'inventory',
     guideScenarioId: 'scenario_grandmasters',
     lastPvpTab: 'arena',
     cmGuideRestore: null,
@@ -168,6 +168,7 @@ const NAV_ITEMS = [
   { id: 'build', label: 'Simulador', icon: BuildSimTabIcon },
   { id: 'arena', label: 'Team Trials', icon: TeamTrialsTabIcon },
   { id: 'champions', label: 'Champions Meeting', icon: Trophy },
+  { id: 'calendar', label: 'Calendário', icon: CalendarDays },
   { id: 'compare', label: 'Guias', icon: CompareMetaTabIcon },
   { id: 'scenarios', label: 'Cenários', icon: ScenarioGuideTabIcon },
 ];
@@ -179,7 +180,7 @@ const MOBILE_NAV_ITEMS = NAV_ITEMS.filter(({ id }) => id !== 'champions')
 export default function AppUI() {
   const [statusBanner, setStatusBanner] = useState(null);
   const { themeMode, setThemeMode } = useTheme();
-  const { repo, engine, isRepoReady, isSyncing, dbMeta, refreshMeta, handleSyncRemote } =
+  const { repo, engine, isRepoReady, isSyncing, syncStatus, dbMeta, refreshMeta, handleSyncRemote } =
     useRepository({ onStatus: setStatusBanner });
   const {
     arenaStyleOverrides,
@@ -300,11 +301,10 @@ export default function AppUI() {
   const needsUpgradeGuide = isUpgradeGuideActive;
 
   const handleArenaOptimized = useCallback(
-    (result) => {
-      const score = result?.totalTeamScore || 0;
+    () => {
       setStatusBanner({
         type: 'success',
-        text: `Time do Team Trials otimizado: ${score.toLocaleString()} pts estimados com suas ${inventory.ownedUmas.length} cavalinhas e ${inventory.ownedCards.length} cartas.`,
+        text: `Time do Team Trials otimizado com suas ${inventory.ownedUmas.length} cavalinhas e ${inventory.ownedCards.length} cartas.`,
       });
     },
     [inventory.ownedUmas.length, inventory.ownedCards.length]
@@ -450,7 +450,7 @@ export default function AppUI() {
 
           <nav
             aria-label="Navegação principal"
-            className="hidden lg:flex items-center gap-1.5 h-full"
+            className="hidden xl:flex items-center gap-1.5 h-full"
           >
             {NAV_ITEMS.map((tab) => {
               const Icon = tab.icon;
@@ -461,7 +461,7 @@ export default function AppUI() {
                   type="button"
                   aria-current={active ? 'page' : undefined}
                   onClick={() => setActiveTab(tab.id)}
-                  className={`theme-nav-item relative h-full px-2 xl:px-3.5 flex items-center gap-1 xl:gap-2 text-xs xl:text-ui font-bold whitespace-nowrap shrink-0 transition-colors ${
+                  className={`theme-nav-item relative h-full px-1.5 xl:px-3 flex items-center gap-1 xl:gap-2 text-xs xl:text-ui font-bold whitespace-nowrap shrink-0 transition-colors ${
                     active
                       ? ''
                       : 'text-ink-secondary hover:text-ink hover:bg-subsurface'
@@ -505,10 +505,10 @@ export default function AppUI() {
           </div>
         </div>
 
-        <div className="lg:hidden border-t border-line bg-subsurface">
+        <div className="xl:hidden border-t border-line bg-subsurface">
           <nav
             aria-label="Navegação mobile"
-            className="px-2 py-1.5 grid grid-cols-5 gap-1"
+            className="px-1.5 py-1.5 grid grid-cols-6 gap-0.5"
           >
             {MOBILE_NAV_ITEMS.map((tab) => {
               const Icon = tab.icon;
@@ -518,15 +518,16 @@ export default function AppUI() {
                   key={tab.id}
                   type="button"
                   aria-current={active ? 'page' : undefined}
+                  aria-label={tab.label}
                   onClick={() => setActiveTab(tab.id === 'pvp' ? ui.lastPvpTab : tab.id)}
-                  className={`theme-nav-item min-h-[44px] sm:min-h-[40px] px-1 sm:px-2.5 py-1.5 rounded-control text-2xs sm:text-xs font-bold flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 transition-colors border-b-[3px] min-w-0 ${
+                  className={`theme-nav-item min-h-[44px] sm:min-h-[40px] px-0 sm:px-2.5 py-1.5 rounded-control text-2xs sm:text-xs font-bold flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 transition-colors border-b-[3px] min-w-0 ${
                     active
                       ? ''
                       : 'bg-transparent text-ink-secondary border-transparent hover:text-ink hover:bg-surface'
                   }`}
                 >
                   <Icon className="w-3.5 h-3.5 shrink-0" />
-                  <span className="truncate max-w-full leading-tight">{tab.label}</span>
+                  <span className="max-w-full leading-tight text-center">{tab.id==='calendar' ? 'Agenda' : tab.id==='inventory' ? 'Inventário' : tab.label}</span>
                 </button>
               );
             })}
@@ -608,7 +609,7 @@ export default function AppUI() {
         )}
 
         {isPvpTab(ui.activeTab) && (
-          <div role="group" aria-label="Modos PvP" className="lg:hidden flex flex-wrap gap-2">
+          <div role="group" aria-label="Modos PvP" className="xl:hidden flex flex-wrap gap-2">
             <Button size="sm" variant="tertiary" className="theme-choice"
               aria-pressed={ui.activeTab === 'arena'} onClick={() => setActiveTab('arena')}>Team Trials</Button>
             <Button size="sm" variant="tertiary" className="theme-choice"
@@ -721,29 +722,27 @@ export default function AppUI() {
           />
         )}
 
+        {ui.activeTab === 'calendar' && (
+          <GlobalTimelineTab repo={repo} onOpenChampions={(editionNumber) => {
+            dispatchUi({ type: 'SET_ROOT', field: 'cmGuideRestore', value: editionNumber ? { editionNumber, style:'PaceChaser' } : null });
+            openFromGuides('champions');
+          }} />
+        )}
+
         {ui.activeTab === 'champions' && (
           <ChampionsMeetingEditionsPanel
+            repo={repo}
             allMasterUmas={allMasterUmas}
             ownedUmas={inventory.ownedUmas}
             allMasterCards={allMasterCards}
             ownedCards={inventory.ownedCards}
+            ownedParents={inventory.ownedParents}
             restore={ui.cmGuideRestore}
+            onOpenCalendar={()=>openFromGuides('calendar')}
             onOpenRaceLab={(request) => {
               dispatchUi({ type: 'SET_ROOT', field: 'raceLab', value: (previous) => createRaceLabSetup(previous, { ...request, origin: true }) });
               dispatchUi({ type: 'PATCH_GROUP', group: 'compare', payload: { mode: 'race_simulator' } });
               openFromGuides('compare');
-            }}
-            onOpenBuild={(edition, style) => {
-              dispatchUi({
-                type: 'PATCH_GROUP',
-                group: 'build',
-                payload: {
-                  params: { ...ui.build.params, ...cmBuildContext(edition, style), goalMode: 'career' },
-                  selectedDeckIndex: 0,
-                  skillRoleFilter: 'ALL',
-                },
-              });
-              openFromGuides('build');
             }}
             onOpenRules={() => {
               dispatchUi({ type: 'PATCH_GROUP', group: 'compare', payload: { mode: 'champions_meeting' } });
@@ -784,6 +783,7 @@ export default function AppUI() {
               ownedCards={inventory.ownedCards}
               ownedParents={inventory.ownedParents}
               isSyncing={isSyncing}
+              syncStatus={syncStatus}
               handleSyncRemote={handleSyncRemote}
               setActiveTab={setActiveTab}
             />
@@ -797,6 +797,9 @@ export default function AppUI() {
           <span className="inline-flex items-center gap-2 font-semibold">
             <CarotLabsLogo size="sm" />
             <span>· Academia Tracen · Otimizador Global</span>
+            {syncStatus?.state && syncStatus.state !== 'idle' && <span role="status" data-testid="auto-sync-footer" className="text-2xs text-ink-secondary">
+              {syncStatus.state==='checking' ? 'Verificando banco…' : syncStatus.state==='current' ? 'Banco verificado' : syncStatus.state==='partial' ? 'Dados parcialmente verificados' : 'Banco local'}
+            </span>}
           </span>
           <div className="flex flex-wrap items-center gap-3 sm:gap-4 font-semibold">
             <button
@@ -820,6 +823,10 @@ export default function AppUI() {
             >
               Cenários
             </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('calendar')}
+              className="min-h-[40px] sm:min-h-0 px-1 inline-flex items-center hover:text-ink transition-colors whitespace-nowrap">Calendário</button>
             <button
               type="button"
               onClick={() => setActiveTab('info')}

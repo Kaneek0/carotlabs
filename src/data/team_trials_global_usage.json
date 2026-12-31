@@ -1,318 +1,2480 @@
 {
-  "term": "2026-12-14",
-  "collectedOn": "2026-12-15",
+  "term": "2026-12-28",
+  "termStart": "2026-11-23",
+  "collectedOn": "2026-12-31",
+  "collectedAt": "2026-12-31T06:13:50.373Z",
   "region": "Global",
-  "teams": 100,
   "sourceUrl": "https://umas.gg/team-trials?view=meta",
+  "apiDocsUrl": "https://umas.gg/api-docs",
+  "teams": 600,
+  "teamsPerWeek": 100,
+  "weeks": [
+    {
+      "term": "2026-12-28",
+      "capturedAt": "2026-12-31T05:52:33+00:00",
+      "teams": 100,
+      "observations": 1500
+    },
+    {
+      "term": "2026-12-21",
+      "capturedAt": "2026-12-28T09:41:12+00:00",
+      "teams": 100,
+      "observations": 1500
+    },
+    {
+      "term": "2026-12-14",
+      "capturedAt": "2026-12-21T09:38:04+00:00",
+      "teams": 100,
+      "observations": 1500
+    },
+    {
+      "term": "2026-12-07",
+      "capturedAt": "2026-12-14T09:42:27+00:00",
+      "teams": 100,
+      "observations": 1500
+    },
+    {
+      "term": "2026-11-30",
+      "capturedAt": "2026-12-07T09:47:31+00:00",
+      "teams": 100,
+      "observations": 1500
+    },
+    {
+      "term": "2026-11-23",
+      "capturedAt": "2026-11-30T09:52:26+00:00",
+      "teams": 100,
+      "observations": 1500
+    }
+  ],
+  "observations": 9000,
+  "distinctTrainers": 207,
+  "unknownCardObservations": {
+    "turfShort": 4,
+    "turfMile": 5,
+    "turfMedium": 4,
+    "turfLong": 4,
+    "dirt": 4
+  },
+  "methodology": "Top 100 oficial de cada semana; denominador equipe-semana. O mesmo treinador pode reaparecer em semanas distintas. Cada variante conta no máximo uma vez por divisão em cada equipe-semana. Todas as variantes observadas, inclusive não disponíveis no catálogo local; sem IDs individuais. Estilo é o mais frequente entre estilos conhecidos, não taxa de vitória.",
   "divisions": {
     "turfShort": [
       {
-        "umaId": "uma_105101",
-        "teams": 40,
-        "style": "Late Surger"
-      },
-      {
         "umaId": "uma_103802",
-        "teams": 36,
-        "style": "Pace Chaser"
+        "teams": 239,
+        "style": "Pace Chaser",
+        "styleCount": 239,
+        "styles": {
+          "Pace Chaser": 239
+        }
       },
       {
         "umaId": "uma_102602",
-        "teams": 35,
-        "style": "Front Runner"
-      },
-      {
-        "umaId": "uma_108701",
-        "teams": 33,
-        "style": "Front Runner"
+        "teams": 236,
+        "style": "Front Runner",
+        "styleCount": 236,
+        "styles": {
+          "Front Runner": 236
+        }
       },
       {
         "umaId": "uma_101801",
-        "teams": 31,
-        "style": "Late Surger"
+        "teams": 216,
+        "style": "Late Surger",
+        "styleCount": 173,
+        "styles": {
+          "Pace Chaser": 43,
+          "Late Surger": 173
+        }
       },
       {
-        "umaId": "uma_100201",
-        "teams": 21,
-        "style": "Front Runner"
+        "umaId": "uma_105101",
+        "teams": 195,
+        "style": "Late Surger",
+        "styleCount": 115,
+        "styles": {
+          "Late Surger": 115,
+          "Pace Chaser": 80
+        }
       },
       {
-        "umaId": "uma_104101",
-        "teams": 17,
-        "style": "Pace Chaser"
+        "umaId": "uma_108701",
+        "teams": 195,
+        "style": "Front Runner",
+        "styleCount": 195,
+        "styles": {
+          "Front Runner": 195
+        }
       },
       {
         "umaId": "uma_104201",
-        "teams": 17,
-        "style": "Late Surger"
+        "teams": 130,
+        "style": "Late Surger",
+        "styleCount": 74,
+        "styles": {
+          "Late Surger": 74,
+          "Pace Chaser": 51,
+          "Front Runner": 1,
+          "End Closer": 4
+        }
       },
       {
-        "umaId": "uma_106101",
-        "teams": 17,
-        "style": "Late Surger"
+        "umaId": "uma_100201",
+        "teams": 111,
+        "style": "Front Runner",
+        "styleCount": 111,
+        "styles": {
+          "Front Runner": 111
+        }
+      },
+      {
+        "umaId": "uma_104101",
+        "teams": 84,
+        "style": "Pace Chaser",
+        "styleCount": 66,
+        "styles": {
+          "Pace Chaser": 66,
+          "Front Runner": 18
+        }
       },
       {
         "umaId": "uma_100502",
-        "teams": 13,
-        "style": "Pace Chaser"
+        "teams": 73,
+        "style": "Pace Chaser",
+        "styleCount": 73,
+        "styles": {
+          "Pace Chaser": 73
+        }
       },
       {
-        "umaId": "uma_102801",
-        "teams": 10,
-        "style": "Pace Chaser"
+        "umaId": "uma_106101",
+        "teams": 62,
+        "style": "Late Surger",
+        "styleCount": 62,
+        "styles": {
+          "Late Surger": 62
+        }
       },
       {
         "umaId": "uma_103801",
-        "teams": 10,
-        "style": "Pace Chaser"
+        "teams": 40,
+        "style": "Pace Chaser",
+        "styleCount": 40,
+        "styles": {
+          "Pace Chaser": 40
+        }
+      },
+      {
+        "umaId": "uma_101002",
+        "teams": 37,
+        "style": "Pace Chaser",
+        "styleCount": 37,
+        "styles": {
+          "Pace Chaser": 37
+        }
+      },
+      {
+        "umaId": "uma_102801",
+        "teams": 36,
+        "style": "Pace Chaser",
+        "styleCount": 36,
+        "styles": {
+          "Pace Chaser": 36
+        }
+      },
+      {
+        "umaId": "uma_102402",
+        "teams": 18,
+        "style": "Late Surger",
+        "styleCount": 16,
+        "styles": {
+          "Late Surger": 16,
+          "Pace Chaser": 2
+        }
+      },
+      {
+        "umaId": "uma_108501",
+        "teams": 17,
+        "style": "Late Surger",
+        "styleCount": 16,
+        "styles": {
+          "Late Surger": 16,
+          "End Closer": 1
+        }
+      },
+      {
+        "umaId": "uma_100601",
+        "teams": 16,
+        "style": "Pace Chaser",
+        "styleCount": 13,
+        "styles": {
+          "Pace Chaser": 13,
+          "Late Surger": 3
+        }
+      },
+      {
+        "umaId": "uma_106102",
+        "teams": 14,
+        "style": "End Closer",
+        "styleCount": 7,
+        "styles": {
+          "End Closer": 7,
+          "Late Surger": 7
+        }
+      },
+      {
+        "umaId": "uma_101001",
+        "teams": 13,
+        "style": "Pace Chaser",
+        "styleCount": 12,
+        "styles": {
+          "Pace Chaser": 12,
+          "Front Runner": 1
+        }
+      },
+      {
+        "umaId": "uma_105301",
+        "teams": 12,
+        "style": "Late Surger",
+        "styleCount": 12,
+        "styles": {
+          "Late Surger": 12
+        }
+      },
+      {
+        "umaId": "uma_100501",
+        "teams": 8,
+        "style": "Pace Chaser",
+        "styleCount": 7,
+        "styles": {
+          "Pace Chaser": 7,
+          "Front Runner": 1
+        }
+      },
+      {
+        "umaId": "uma_100402",
+        "teams": 5,
+        "style": "Front Runner",
+        "styleCount": 5,
+        "styles": {
+          "Front Runner": 5
+        }
+      },
+      {
+        "umaId": "uma_101401",
+        "teams": 5,
+        "style": "Pace Chaser",
+        "styleCount": 5,
+        "styles": {
+          "Pace Chaser": 5
+        }
+      },
+      {
+        "umaId": "uma_105901",
+        "teams": 5,
+        "style": "Late Surger",
+        "styleCount": 5,
+        "styles": {
+          "Late Surger": 5
+        }
+      },
+      {
+        "umaId": "uma_107101",
+        "teams": 4,
+        "style": "Pace Chaser",
+        "styleCount": 4,
+        "styles": {
+          "Pace Chaser": 4
+        }
+      },
+      {
+        "umaId": "uma_100401",
+        "teams": 3,
+        "style": "Front Runner",
+        "styleCount": 2,
+        "styles": {
+          "Pace Chaser": 1,
+          "Front Runner": 2
+        }
+      },
+      {
+        "umaId": "uma_101102",
+        "teams": 3,
+        "style": "End Closer",
+        "styleCount": 3,
+        "styles": {
+          "End Closer": 3
+        }
+      },
+      {
+        "umaId": "uma_106702",
+        "teams": 3,
+        "style": "End Closer",
+        "styleCount": 3,
+        "styles": {
+          "End Closer": 3
+        }
+      },
+      {
+        "umaId": "uma_107801",
+        "teams": 3,
+        "style": "Pace Chaser",
+        "styleCount": 3,
+        "styles": {
+          "Pace Chaser": 3
+        }
+      },
+      {
+        "umaId": "uma_102401",
+        "teams": 2,
+        "style": "Front Runner",
+        "styleCount": 2,
+        "styles": {
+          "Front Runner": 2
+        }
+      },
+      {
+        "umaId": "uma_103901",
+        "teams": 2,
+        "style": "Late Surger",
+        "styleCount": 2,
+        "styles": {
+          "Late Surger": 2
+        }
+      },
+      {
+        "umaId": "uma_104401",
+        "teams": 2,
+        "style": "End Closer",
+        "styleCount": 2,
+        "styles": {
+          "End Closer": 2
+        }
+      },
+      {
+        "umaId": "uma_105001",
+        "teams": 2,
+        "style": "End Closer",
+        "styleCount": 2,
+        "styles": {
+          "End Closer": 2
+        }
+      },
+      {
+        "umaId": "uma_106901",
+        "teams": 2,
+        "style": "Pace Chaser",
+        "styleCount": 2,
+        "styles": {
+          "Pace Chaser": 2
+        }
+      },
+      {
+        "umaId": "uma_101201",
+        "teams": 1,
+        "style": "End Closer",
+        "styleCount": 1,
+        "styles": {
+          "End Closer": 1
+        }
+      },
+      {
+        "umaId": "uma_101802",
+        "teams": 1,
+        "style": "Pace Chaser",
+        "styleCount": 1,
+        "styles": {
+          "Pace Chaser": 1
+        }
+      },
+      {
+        "umaId": "uma_102601",
+        "teams": 1,
+        "style": "Front Runner",
+        "styleCount": 1,
+        "styles": {
+          "Front Runner": 1
+        }
       }
     ],
     "turfMile": [
       {
         "umaId": "uma_106501",
-        "teams": 38,
-        "style": "Pace Chaser"
+        "teams": 187,
+        "style": "Pace Chaser",
+        "styleCount": 97,
+        "styles": {
+          "Pace Chaser": 97,
+          "Front Runner": 90
+        }
       },
       {
         "umaId": "uma_103102",
-        "teams": 30,
-        "style": "Front Runner"
+        "teams": 160,
+        "style": "Front Runner",
+        "styleCount": 157,
+        "styles": {
+          "Front Runner": 157,
+          "Pace Chaser": 3
+        }
       },
       {
         "umaId": "uma_102202",
-        "teams": 25,
-        "style": "Pace Chaser"
+        "teams": 145,
+        "style": "Pace Chaser",
+        "styleCount": 145,
+        "styles": {
+          "Pace Chaser": 145
+        }
       },
       {
         "umaId": "uma_104001",
-        "teams": 25,
-        "style": "Late Surger"
+        "teams": 135,
+        "style": "Late Surger",
+        "styleCount": 135,
+        "styles": {
+          "Late Surger": 135
+        }
       },
       {
         "umaId": "uma_100201",
-        "teams": 19,
-        "style": "Front Runner"
+        "teams": 102,
+        "style": "Front Runner",
+        "styleCount": 102,
+        "styles": {
+          "Front Runner": 102
+        }
       },
       {
         "umaId": "uma_100501",
-        "teams": 16,
-        "style": "Pace Chaser"
-      },
-      {
-        "umaId": "uma_100401",
-        "teams": 13,
-        "style": "Front Runner"
+        "teams": 92,
+        "style": "Pace Chaser",
+        "styleCount": 91,
+        "styles": {
+          "Pace Chaser": 91,
+          "Late Surger": 1
+        }
       },
       {
         "umaId": "uma_100601",
-        "teams": 11,
-        "style": "Late Surger"
+        "teams": 74,
+        "style": "Late Surger",
+        "styleCount": 43,
+        "styles": {
+          "Late Surger": 43,
+          "Pace Chaser": 31
+        }
       },
       {
-        "umaId": "uma_101101",
-        "teams": 11,
-        "style": "Late Surger"
-      },
-      {
-        "umaId": "uma_100801",
-        "teams": 9,
-        "style": "Late Surger"
-      },
-      {
-        "umaId": "uma_101802",
-        "teams": 8,
-        "style": "Pace Chaser"
+        "umaId": "uma_100401",
+        "teams": 69,
+        "style": "Front Runner",
+        "styleCount": 59,
+        "styles": {
+          "Pace Chaser": 10,
+          "Front Runner": 59
+        }
       },
       {
         "umaId": "uma_102602",
+        "teams": 68,
+        "style": "Front Runner",
+        "styleCount": 68,
+        "styles": {
+          "Front Runner": 68
+        }
+      },
+      {
+        "umaId": "uma_100402",
+        "teams": 62,
+        "style": "Front Runner",
+        "styleCount": 62,
+        "styles": {
+          "Front Runner": 62
+        }
+      },
+      {
+        "umaId": "uma_101001",
+        "teams": 57,
+        "style": "Pace Chaser",
+        "styleCount": 57,
+        "styles": {
+          "Pace Chaser": 57
+        }
+      },
+      {
+        "umaId": "uma_101101",
+        "teams": 56,
+        "style": "Late Surger",
+        "styleCount": 50,
+        "styles": {
+          "Late Surger": 50,
+          "Pace Chaser": 3,
+          "End Closer": 3
+        }
+      },
+      {
+        "umaId": "uma_100801",
+        "teams": 51,
+        "style": "Late Surger",
+        "styleCount": 51,
+        "styles": {
+          "Late Surger": 51
+        }
+      },
+      {
+        "umaId": "uma_104002",
+        "teams": 50,
+        "style": "Late Surger",
+        "styleCount": 48,
+        "styles": {
+          "Late Surger": 48,
+          "End Closer": 2
+        }
+      },
+      {
+        "umaId": "uma_102402",
+        "teams": 43,
+        "style": "Late Surger",
+        "styleCount": 37,
+        "styles": {
+          "Late Surger": 37,
+          "End Closer": 6
+        }
+      },
+      {
+        "umaId": "uma_101401",
+        "teams": 40,
+        "style": "Pace Chaser",
+        "styleCount": 40,
+        "styles": {
+          "Pace Chaser": 40
+        }
+      },
+      {
+        "umaId": "uma_101802",
+        "teams": 35,
+        "style": "Pace Chaser",
+        "styleCount": 30,
+        "styles": {
+          "Pace Chaser": 30,
+          "Late Surger": 5
+        }
+      },
+      {
+        "umaId": "uma_105001",
+        "teams": 31,
+        "style": "End Closer",
+        "styleCount": 31,
+        "styles": {
+          "End Closer": 31
+        }
+      },
+      {
+        "umaId": "uma_105101",
+        "teams": 29,
+        "style": "Pace Chaser",
+        "styleCount": 20,
+        "styles": {
+          "Late Surger": 9,
+          "Pace Chaser": 20
+        }
+      },
+      {
+        "umaId": "uma_101601",
+        "teams": 24,
+        "style": "Late Surger",
+        "styleCount": 24,
+        "styles": {
+          "Late Surger": 24
+        }
+      },
+      {
+        "umaId": "uma_101801",
+        "teams": 19,
+        "style": "Pace Chaser",
+        "styleCount": 17,
+        "styles": {
+          "Pace Chaser": 17,
+          "Late Surger": 2
+        }
+      },
+      {
+        "umaId": "uma_100502",
+        "teams": 18,
+        "style": "Pace Chaser",
+        "styleCount": 18,
+        "styles": {
+          "Pace Chaser": 18
+        }
+      },
+      {
+        "umaId": "uma_100702",
+        "teams": 18,
+        "style": "End Closer",
+        "styleCount": 9,
+        "styles": {
+          "End Closer": 9,
+          "Late Surger": 9
+        }
+      },
+      {
+        "umaId": "uma_101002",
+        "teams": 18,
+        "style": "Pace Chaser",
+        "styleCount": 18,
+        "styles": {
+          "Pace Chaser": 18
+        }
+      },
+      {
+        "umaId": "uma_102001",
+        "teams": 17,
+        "style": "Front Runner",
+        "styleCount": 17,
+        "styles": {
+          "Front Runner": 17
+        }
+      },
+      {
+        "umaId": "uma_102002",
+        "teams": 17,
+        "style": "Front Runner",
+        "styleCount": 17,
+        "styles": {
+          "Front Runner": 17
+        }
+      },
+      {
+        "umaId": "uma_104201",
+        "teams": 17,
+        "style": "Late Surger",
+        "styleCount": 12,
+        "styles": {
+          "Pace Chaser": 3,
+          "Late Surger": 12,
+          "End Closer": 2
+        }
+      },
+      {
+        "umaId": "uma_105901",
+        "teams": 16,
+        "style": "Late Surger",
+        "styleCount": 15,
+        "styles": {
+          "Late Surger": 15,
+          "Front Runner": 1
+        }
+      },
+      {
+        "umaId": "uma_107101",
+        "teams": 16,
+        "style": "Pace Chaser",
+        "styleCount": 16,
+        "styles": {
+          "Pace Chaser": 16
+        }
+      },
+      {
+        "umaId": "uma_106901",
+        "teams": 15,
+        "style": "Pace Chaser",
+        "styleCount": 14,
+        "styles": {
+          "Pace Chaser": 14,
+          "Late Surger": 1
+        }
+      },
+      {
+        "umaId": "uma_104401",
+        "teams": 13,
+        "style": "End Closer",
+        "styleCount": 13,
+        "styles": {
+          "End Closer": 13
+        }
+      },
+      {
+        "umaId": "uma_107801",
+        "teams": 10,
+        "style": "Pace Chaser",
+        "styleCount": 10,
+        "styles": {
+          "Pace Chaser": 10
+        }
+      },
+      {
+        "umaId": "uma_108501",
+        "teams": 10,
+        "style": "Late Surger",
+        "styleCount": 10,
+        "styles": {
+          "Late Surger": 10
+        }
+      },
+      {
+        "umaId": "uma_100101",
+        "teams": 9,
+        "style": "Pace Chaser",
+        "styleCount": 9,
+        "styles": {
+          "Pace Chaser": 9
+        }
+      },
+      {
+        "umaId": "uma_100102",
         "teams": 8,
-        "style": "Front Runner"
+        "style": "Late Surger",
+        "styleCount": 8,
+        "styles": {
+          "Late Surger": 8
+        }
+      },
+      {
+        "umaId": "uma_102201",
+        "teams": 8,
+        "style": "Pace Chaser",
+        "styleCount": 8,
+        "styles": {
+          "Pace Chaser": 8
+        }
+      },
+      {
+        "umaId": "uma_106601",
+        "teams": 7,
+        "style": "Front Runner",
+        "styleCount": 7,
+        "styles": {
+          "Front Runner": 7
+        }
+      },
+      {
+        "umaId": "uma_100602",
+        "teams": 5,
+        "style": "End Closer",
+        "styleCount": 5,
+        "styles": {
+          "End Closer": 5
+        }
+      },
+      {
+        "umaId": "uma_100802",
+        "teams": 5,
+        "style": "Late Surger",
+        "styleCount": 5,
+        "styles": {
+          "Late Surger": 5
+        }
+      },
+      {
+        "umaId": "uma_103701",
+        "teams": 4,
+        "style": "Late Surger",
+        "styleCount": 4,
+        "styles": {
+          "Late Surger": 4
+        }
+      },
+      {
+        "umaId": "uma_103901",
+        "teams": 4,
+        "style": "Late Surger",
+        "styleCount": 4,
+        "styles": {
+          "Late Surger": 4
+        }
+      },
+      {
+        "umaId": "uma_100901",
+        "teams": 3,
+        "style": "Front Runner",
+        "styleCount": 2,
+        "styles": {
+          "Front Runner": 2,
+          "Pace Chaser": 1
+        }
+      },
+      {
+        "umaId": "uma_101201",
+        "teams": 3,
+        "style": "Front Runner",
+        "styleCount": 2,
+        "styles": {
+          "End Closer": 1,
+          "Front Runner": 2
+        }
+      },
+      {
+        "umaId": "uma_105301",
+        "teams": 3,
+        "style": "Late Surger",
+        "styleCount": 3,
+        "styles": {
+          "Late Surger": 3
+        }
+      },
+      {
+        "umaId": "uma_102301",
+        "teams": 2,
+        "style": "Late Surger",
+        "styleCount": 2,
+        "styles": {
+          "Late Surger": 2
+        }
+      },
+      {
+        "umaId": "uma_103101",
+        "teams": 2,
+        "style": "Front Runner",
+        "styleCount": 2,
+        "styles": {
+          "Front Runner": 2
+        }
+      },
+      {
+        "umaId": "uma_103301",
+        "teams": 2,
+        "style": "End Closer",
+        "styleCount": 2,
+        "styles": {
+          "End Closer": 2
+        }
+      },
+      {
+        "umaId": "uma_104101",
+        "teams": 2,
+        "style": "Pace Chaser",
+        "styleCount": 2,
+        "styles": {
+          "Pace Chaser": 2
+        }
+      },
+      {
+        "umaId": "uma_100103",
+        "teams": 1,
+        "style": "End Closer",
+        "styleCount": 1,
+        "styles": {
+          "End Closer": 1
+        }
+      },
+      {
+        "umaId": "uma_101102",
+        "teams": 1,
+        "style": "Late Surger",
+        "styleCount": 1,
+        "styles": {
+          "Late Surger": 1
+        }
+      },
+      {
+        "umaId": "uma_101402",
+        "teams": 1,
+        "style": "Late Surger",
+        "styleCount": 1,
+        "styles": {
+          "Late Surger": 1
+        }
+      },
+      {
+        "umaId": "uma_101901",
+        "teams": 1,
+        "style": "Late Surger",
+        "styleCount": 1,
+        "styles": {
+          "Late Surger": 1
+        }
+      },
+      {
+        "umaId": "uma_102701",
+        "teams": 1,
+        "style": "Pace Chaser",
+        "styleCount": 1,
+        "styles": {
+          "Pace Chaser": 1
+        }
+      },
+      {
+        "umaId": "uma_103402",
+        "teams": 1,
+        "style": "End Closer",
+        "styleCount": 1,
+        "styles": {
+          "End Closer": 1
+        }
+      },
+      {
+        "umaId": "uma_104701",
+        "teams": 1,
+        "style": "End Closer",
+        "styleCount": 1,
+        "styles": {
+          "End Closer": 1
+        }
+      },
+      {
+        "umaId": "uma_104901",
+        "teams": 1,
+        "style": "Late Surger",
+        "styleCount": 1,
+        "styles": {
+          "Late Surger": 1
+        }
+      },
+      {
+        "umaId": "uma_105802",
+        "teams": 1,
+        "style": "Pace Chaser",
+        "styleCount": 1,
+        "styles": {
+          "Pace Chaser": 1
+        }
+      },
+      {
+        "umaId": "uma_105902",
+        "teams": 1,
+        "style": "Late Surger",
+        "styleCount": 1,
+        "styles": {
+          "Late Surger": 1
+        }
+      },
+      {
+        "umaId": "uma_106102",
+        "teams": 1,
+        "style": "Late Surger",
+        "styleCount": 1,
+        "styles": {
+          "Late Surger": 1
+        }
+      },
+      {
+        "umaId": "uma_106701",
+        "teams": 1,
+        "style": "Late Surger",
+        "styleCount": 1,
+        "styles": {
+          "Late Surger": 1
+        }
+      },
+      {
+        "umaId": "uma_106802",
+        "teams": 1,
+        "style": "Late Surger",
+        "styleCount": 1,
+        "styles": {
+          "Late Surger": 1
+        }
+      },
+      {
+        "umaId": "uma_107201",
+        "teams": 1,
+        "style": "Late Surger",
+        "styleCount": 1,
+        "styles": {
+          "Late Surger": 1
+        }
       }
     ],
     "turfMedium": [
       {
         "umaId": "uma_106802",
-        "teams": 71,
-        "style": "Front Runner"
-      },
-      {
-        "umaId": "uma_100301",
-        "teams": 23,
-        "style": "Pace Chaser"
-      },
-      {
-        "umaId": "uma_101401",
-        "teams": 21,
-        "style": "Pace Chaser"
+        "teams": 372,
+        "style": "Front Runner",
+        "styleCount": 372,
+        "styles": {
+          "Front Runner": 372
+        }
       },
       {
         "umaId": "uma_103701",
-        "teams": 21,
-        "style": "Late Surger"
+        "teams": 155,
+        "style": "Late Surger",
+        "styleCount": 150,
+        "styles": {
+          "Pace Chaser": 2,
+          "Late Surger": 150,
+          "End Closer": 3
+        }
       },
       {
         "umaId": "uma_102402",
-        "teams": 20,
-        "style": "Late Surger"
-      },
-      {
-        "umaId": "uma_100702",
-        "teams": 18,
-        "style": "End Closer"
+        "teams": 147,
+        "style": "Late Surger",
+        "styleCount": 100,
+        "styles": {
+          "Late Surger": 100,
+          "Pace Chaser": 20,
+          "End Closer": 27
+        }
       },
       {
         "umaId": "uma_105802",
-        "teams": 15,
-        "style": "Pace Chaser"
+        "teams": 116,
+        "style": "Pace Chaser",
+        "styleCount": 116,
+        "styles": {
+          "Pace Chaser": 116
+        }
+      },
+      {
+        "umaId": "uma_101401",
+        "teams": 113,
+        "style": "Pace Chaser",
+        "styleCount": 113,
+        "styles": {
+          "Pace Chaser": 113
+        }
+      },
+      {
+        "umaId": "uma_100301",
+        "teams": 93,
+        "style": "Pace Chaser",
+        "styleCount": 93,
+        "styles": {
+          "Pace Chaser": 93
+        }
+      },
+      {
+        "umaId": "uma_100702",
+        "teams": 77,
+        "style": "End Closer",
+        "styleCount": 58,
+        "styles": {
+          "Late Surger": 19,
+          "End Closer": 58
+        }
       },
       {
         "umaId": "uma_107101",
-        "teams": 9,
-        "style": "Pace Chaser"
+        "teams": 62,
+        "style": "Pace Chaser",
+        "styleCount": 62,
+        "styles": {
+          "Pace Chaser": 62
+        }
       },
       {
-        "umaId": "uma_102602",
-        "teams": 8,
-        "style": "Front Runner"
-      },
-      {
-        "umaId": "uma_103102",
-        "teams": 8,
-        "style": "Front Runner"
-      },
-      {
-        "umaId": "uma_101701",
-        "teams": 7,
-        "style": "Late Surger"
+        "umaId": "uma_100201",
+        "teams": 60,
+        "style": "Front Runner",
+        "styleCount": 60,
+        "styles": {
+          "Front Runner": 60
+        }
       },
       {
         "umaId": "uma_103201",
+        "teams": 56,
+        "style": "Pace Chaser",
+        "styleCount": 56,
+        "styles": {
+          "Pace Chaser": 56
+        }
+      },
+      {
+        "umaId": "uma_102602",
+        "teams": 53,
+        "style": "Front Runner",
+        "styleCount": 53,
+        "styles": {
+          "Front Runner": 53
+        }
+      },
+      {
+        "umaId": "uma_100602",
+        "teams": 44,
+        "style": "Pace Chaser",
+        "styleCount": 41,
+        "styles": {
+          "Pace Chaser": 41,
+          "End Closer": 2,
+          "Late Surger": 1
+        }
+      },
+      {
+        "umaId": "uma_100102",
+        "teams": 30,
+        "style": "Late Surger",
+        "styleCount": 28,
+        "styles": {
+          "Late Surger": 28,
+          "Pace Chaser": 2
+        }
+      },
+      {
+        "umaId": "uma_102102",
+        "teams": 24,
+        "style": "Pace Chaser",
+        "styleCount": 24,
+        "styles": {
+          "Pace Chaser": 24
+        }
+      },
+      {
+        "umaId": "uma_103002",
+        "teams": 21,
+        "style": "Pace Chaser",
+        "styleCount": 21,
+        "styles": {
+          "Pace Chaser": 21
+        }
+      },
+      {
+        "umaId": "uma_103102",
+        "teams": 21,
+        "style": "Front Runner",
+        "styleCount": 21,
+        "styles": {
+          "Front Runner": 21
+        }
+      },
+      {
+        "umaId": "uma_101701",
+        "teams": 20,
+        "style": "Late Surger",
+        "styleCount": 19,
+        "styles": {
+          "Late Surger": 19,
+          "Pace Chaser": 1
+        }
+      },
+      {
+        "umaId": "uma_105001",
+        "teams": 17,
+        "style": "End Closer",
+        "styleCount": 15,
+        "styles": {
+          "End Closer": 15,
+          "Front Runner": 2
+        }
+      },
+      {
+        "umaId": "uma_105701",
+        "teams": 16,
+        "style": "End Closer",
+        "styleCount": 16,
+        "styles": {
+          "End Closer": 16
+        }
+      },
+      {
+        "umaId": "uma_101601",
+        "teams": 15,
+        "style": "Late Surger",
+        "styleCount": 14,
+        "styles": {
+          "Late Surger": 14,
+          "Pace Chaser": 1
+        }
+      },
+      {
+        "umaId": "uma_102002",
+        "teams": 15,
+        "style": "Front Runner",
+        "styleCount": 15,
+        "styles": {
+          "Front Runner": 15
+        }
+      },
+      {
+        "umaId": "uma_101101",
+        "teams": 14,
+        "style": "Late Surger",
+        "styleCount": 14,
+        "styles": {
+          "Late Surger": 14
+        }
+      },
+      {
+        "umaId": "uma_103702",
+        "teams": 14,
+        "style": "Late Surger",
+        "styleCount": 12,
+        "styles": {
+          "Late Surger": 12,
+          "End Closer": 2
+        }
+      },
+      {
+        "umaId": "uma_102001",
+        "teams": 13,
+        "style": "Front Runner",
+        "styleCount": 13,
+        "styles": {
+          "Front Runner": 13
+        }
+      },
+      {
+        "umaId": "uma_103101",
+        "teams": 13,
+        "style": "Front Runner",
+        "styleCount": 13,
+        "styles": {
+          "Front Runner": 13
+        }
+      },
+      {
+        "umaId": "uma_103301",
+        "teams": 12,
+        "style": "End Closer",
+        "styleCount": 12,
+        "styles": {
+          "End Closer": 12
+        }
+      },
+      {
+        "umaId": "uma_100601",
+        "teams": 11,
+        "style": "Pace Chaser",
+        "styleCount": 11,
+        "styles": {
+          "Pace Chaser": 11
+        }
+      },
+      {
+        "umaId": "uma_100101",
+        "teams": 10,
+        "style": "Late Surger",
+        "styleCount": 5,
+        "styles": {
+          "Pace Chaser": 5,
+          "Late Surger": 5
+        }
+      },
+      {
+        "umaId": "uma_104701",
+        "teams": 10,
+        "style": "Pace Chaser",
+        "styleCount": 6,
+        "styles": {
+          "Pace Chaser": 6,
+          "Late Surger": 4
+        }
+      },
+      {
+        "umaId": "uma_104801",
+        "teams": 9,
+        "style": "Pace Chaser",
+        "styleCount": 6,
+        "styles": {
+          "Late Surger": 3,
+          "Pace Chaser": 6
+        }
+      },
+      {
+        "umaId": "uma_104401",
+        "teams": 8,
+        "style": "End Closer",
+        "styleCount": 8,
+        "styles": {
+          "End Closer": 8
+        }
+      },
+      {
+        "umaId": "uma_100701",
         "teams": 7,
-        "style": "Pace Chaser"
+        "style": "End Closer",
+        "styleCount": 7,
+        "styles": {
+          "End Closer": 7
+        }
+      },
+      {
+        "umaId": "uma_101502",
+        "teams": 7,
+        "style": "Pace Chaser",
+        "styleCount": 7,
+        "styles": {
+          "Pace Chaser": 7
+        }
+      },
+      {
+        "umaId": "uma_105002",
+        "teams": 7,
+        "style": "End Closer",
+        "styleCount": 7,
+        "styles": {
+          "End Closer": 7
+        }
+      },
+      {
+        "umaId": "uma_105902",
+        "teams": 7,
+        "style": "Late Surger",
+        "styleCount": 4,
+        "styles": {
+          "Late Surger": 4,
+          "Pace Chaser": 3
+        }
+      },
+      {
+        "umaId": "uma_102301",
+        "teams": 6,
+        "style": "Pace Chaser",
+        "styleCount": 6,
+        "styles": {
+          "Pace Chaser": 6
+        }
+      },
+      {
+        "umaId": "uma_102601",
+        "teams": 6,
+        "style": "Front Runner",
+        "styleCount": 6,
+        "styles": {
+          "Front Runner": 6
+        }
+      },
+      {
+        "umaId": "uma_103601",
+        "teams": 6,
+        "style": "End Closer",
+        "styleCount": 5,
+        "styles": {
+          "End Closer": 5,
+          "Late Surger": 1
+        }
+      },
+      {
+        "umaId": "uma_104501",
+        "teams": 6,
+        "style": "Pace Chaser",
+        "styleCount": 6,
+        "styles": {
+          "Pace Chaser": 6
+        }
+      },
+      {
+        "umaId": "uma_106001",
+        "teams": 6,
+        "style": "Late Surger",
+        "styleCount": 6,
+        "styles": {
+          "Late Surger": 6
+        }
+      },
+      {
+        "umaId": "uma_100901",
+        "teams": 5,
+        "style": "Pace Chaser",
+        "styleCount": 4,
+        "styles": {
+          "Pace Chaser": 4,
+          "Front Runner": 1
+        }
+      },
+      {
+        "umaId": "uma_100902",
+        "teams": 5,
+        "style": "Front Runner",
+        "styleCount": 5,
+        "styles": {
+          "Front Runner": 5
+        }
+      },
+      {
+        "umaId": "uma_102401",
+        "teams": 5,
+        "style": "Pace Chaser",
+        "styleCount": 4,
+        "styles": {
+          "Pace Chaser": 4,
+          "End Closer": 1
+        }
+      },
+      {
+        "umaId": "uma_105901",
+        "teams": 5,
+        "style": "Late Surger",
+        "styleCount": 5,
+        "styles": {
+          "Late Surger": 5
+        }
+      },
+      {
+        "umaId": "uma_106401",
+        "teams": 5,
+        "style": "Front Runner",
+        "styleCount": 5,
+        "styles": {
+          "Front Runner": 5
+        }
+      },
+      {
+        "umaId": "uma_106801",
+        "teams": 5,
+        "style": "Front Runner",
+        "styleCount": 5,
+        "styles": {
+          "Front Runner": 5
+        }
+      },
+      {
+        "umaId": "uma_100402",
+        "teams": 4,
+        "style": "Front Runner",
+        "styleCount": 4,
+        "styles": {
+          "Front Runner": 4
+        }
+      },
+      {
+        "umaId": "uma_102201",
+        "teams": 4,
+        "style": "Pace Chaser",
+        "styleCount": 4,
+        "styles": {
+          "Pace Chaser": 4
+        }
+      },
+      {
+        "umaId": "uma_104002",
+        "teams": 4,
+        "style": "Late Surger",
+        "styleCount": 3,
+        "styles": {
+          "End Closer": 1,
+          "Late Surger": 3
+        }
+      },
+      {
+        "umaId": "uma_106002",
+        "teams": 4,
+        "style": "Late Surger",
+        "styleCount": 4,
+        "styles": {
+          "Late Surger": 4
+        }
+      },
+      {
+        "umaId": "uma_106901",
+        "teams": 4,
+        "style": "Pace Chaser",
+        "styleCount": 4,
+        "styles": {
+          "Pace Chaser": 4
+        }
+      },
+      {
+        "umaId": "uma_100302",
+        "teams": 3,
+        "style": "Pace Chaser",
+        "styleCount": 3,
+        "styles": {
+          "Pace Chaser": 3
+        }
+      },
+      {
+        "umaId": "uma_101702",
+        "teams": 3,
+        "style": "Pace Chaser",
+        "styleCount": 3,
+        "styles": {
+          "Pace Chaser": 3
+        }
+      },
+      {
+        "umaId": "uma_103901",
+        "teams": 3,
+        "style": "Late Surger",
+        "styleCount": 3,
+        "styles": {
+          "Late Surger": 3
+        }
+      },
+      {
+        "umaId": "uma_106601",
+        "teams": 3,
+        "style": "Front Runner",
+        "styleCount": 2,
+        "styles": {
+          "Front Runner": 2,
+          "End Closer": 1
+        }
+      },
+      {
+        "umaId": "uma_106701",
+        "teams": 3,
+        "style": "Late Surger",
+        "styleCount": 3,
+        "styles": {
+          "Late Surger": 3
+        }
+      },
+      {
+        "umaId": "uma_106902",
+        "teams": 3,
+        "style": "Pace Chaser",
+        "styleCount": 3,
+        "styles": {
+          "Pace Chaser": 3
+        }
+      },
+      {
+        "umaId": "uma_101102",
+        "teams": 2,
+        "style": "Pace Chaser",
+        "styleCount": 2,
+        "styles": {
+          "Pace Chaser": 2
+        }
+      },
+      {
+        "umaId": "uma_101201",
+        "teams": 2,
+        "style": "End Closer",
+        "styleCount": 2,
+        "styles": {
+          "End Closer": 2
+        }
+      },
+      {
+        "umaId": "uma_101501",
+        "teams": 2,
+        "style": "Pace Chaser",
+        "styleCount": 2,
+        "styles": {
+          "Pace Chaser": 2
+        }
+      },
+      {
+        "umaId": "uma_101801",
+        "teams": 2,
+        "style": "Pace Chaser",
+        "styleCount": 2,
+        "styles": {
+          "Pace Chaser": 2
+        }
+      },
+      {
+        "umaId": "uma_101901",
+        "teams": 2,
+        "style": "End Closer",
+        "styleCount": 2,
+        "styles": {
+          "End Closer": 2
+        }
+      },
+      {
+        "umaId": "uma_102101",
+        "teams": 2,
+        "style": "Late Surger",
+        "styleCount": 2,
+        "styles": {
+          "Late Surger": 2
+        }
+      },
+      {
+        "umaId": "uma_103001",
+        "teams": 2,
+        "style": "Pace Chaser",
+        "styleCount": 2,
+        "styles": {
+          "Pace Chaser": 2
+        }
+      },
+      {
+        "umaId": "uma_103501",
+        "teams": 2,
+        "style": "Late Surger",
+        "styleCount": 2,
+        "styles": {
+          "Late Surger": 2
+        }
+      },
+      {
+        "umaId": "uma_103502",
+        "teams": 2,
+        "style": "Late Surger",
+        "styleCount": 2,
+        "styles": {
+          "Late Surger": 2
+        }
+      },
+      {
+        "umaId": "uma_104901",
+        "teams": 2,
+        "style": "Late Surger",
+        "styleCount": 2,
+        "styles": {
+          "Late Surger": 2
+        }
+      },
+      {
+        "umaId": "uma_107102",
+        "teams": 2,
+        "style": "Pace Chaser",
+        "styleCount": 2,
+        "styles": {
+          "Pace Chaser": 2
+        }
+      },
+      {
+        "umaId": "uma_100401",
+        "teams": 1,
+        "style": "Pace Chaser",
+        "styleCount": 1,
+        "styles": {
+          "Pace Chaser": 1
+        }
+      },
+      {
+        "umaId": "uma_100801",
+        "teams": 1,
+        "style": "Pace Chaser",
+        "styleCount": 1,
+        "styles": {
+          "Pace Chaser": 1
+        }
+      },
+      {
+        "umaId": "uma_101301",
+        "teams": 1,
+        "style": "Pace Chaser",
+        "styleCount": 1,
+        "styles": {
+          "Pace Chaser": 1
+        }
+      },
+      {
+        "umaId": "uma_101303",
+        "teams": 1,
+        "style": "Pace Chaser",
+        "styleCount": 1,
+        "styles": {
+          "Pace Chaser": 1
+        }
+      },
+      {
+        "umaId": "uma_102701",
+        "teams": 1,
+        "style": "Late Surger",
+        "styleCount": 1,
+        "styles": {
+          "Late Surger": 1
+        }
+      },
+      {
+        "umaId": "uma_105101",
+        "teams": 1,
+        "style": "End Closer",
+        "styleCount": 1,
+        "styles": {
+          "End Closer": 1
+        }
+      },
+      {
+        "umaId": "uma_106702",
+        "teams": 1,
+        "style": "Late Surger",
+        "styleCount": 1,
+        "styles": {
+          "Late Surger": 1
+        }
       }
     ],
     "turfLong": [
       {
         "umaId": "uma_104501",
-        "teams": 50,
-        "style": "Pace Chaser"
+        "teams": 343,
+        "style": "Pace Chaser",
+        "styleCount": 343,
+        "styles": {
+          "Pace Chaser": 343
+        }
       },
       {
         "umaId": "uma_101502",
-        "teams": 32,
-        "style": "Front Runner"
-      },
-      {
-        "umaId": "uma_106702",
-        "teams": 25,
-        "style": "Late Surger"
+        "teams": 223,
+        "style": "Front Runner",
+        "styleCount": 159,
+        "styles": {
+          "Front Runner": 159,
+          "Pace Chaser": 59,
+          "Late Surger": 5
+        }
       },
       {
         "umaId": "uma_100702",
-        "teams": 23,
-        "style": "End Closer"
+        "teams": 146,
+        "style": "End Closer",
+        "styleCount": 83,
+        "styles": {
+          "Pace Chaser": 8,
+          "Late Surger": 55,
+          "End Closer": 83
+        }
       },
       {
-        "umaId": "uma_101303",
-        "teams": 14,
-        "style": "Pace Chaser"
-      },
-      {
-        "umaId": "uma_101602",
-        "teams": 13,
-        "style": "Pace Chaser"
-      },
-      {
-        "umaId": "uma_102602",
-        "teams": 13,
-        "style": "Front Runner"
-      },
-      {
-        "umaId": "uma_106401",
-        "teams": 13,
-        "style": "Front Runner"
-      },
-      {
-        "umaId": "uma_105701",
-        "teams": 12,
-        "style": "End Closer"
+        "umaId": "uma_106702",
+        "teams": 117,
+        "style": "Late Surger",
+        "styleCount": 117,
+        "styles": {
+          "Late Surger": 117
+        }
       },
       {
         "umaId": "uma_100902",
-        "teams": 10,
-        "style": "Front Runner"
+        "teams": 73,
+        "style": "Front Runner",
+        "styleCount": 73,
+        "styles": {
+          "Front Runner": 73
+        }
+      },
+      {
+        "umaId": "uma_101303",
+        "teams": 72,
+        "style": "Pace Chaser",
+        "styleCount": 70,
+        "styles": {
+          "Pace Chaser": 70,
+          "Front Runner": 2
+        }
+      },
+      {
+        "umaId": "uma_106401",
+        "teams": 62,
+        "style": "Front Runner",
+        "styleCount": 62,
+        "styles": {
+          "Front Runner": 62
+        }
       },
       {
         "umaId": "uma_107401",
-        "teams": 10,
-        "style": "End Closer"
+        "teams": 54,
+        "style": "End Closer",
+        "styleCount": 42,
+        "styles": {
+          "Late Surger": 12,
+          "End Closer": 42
+        }
+      },
+      {
+        "umaId": "uma_101102",
+        "teams": 53,
+        "style": "Late Surger",
+        "styleCount": 53,
+        "styles": {
+          "Late Surger": 53
+        }
+      },
+      {
+        "umaId": "uma_102602",
+        "teams": 52,
+        "style": "Front Runner",
+        "styleCount": 51,
+        "styles": {
+          "Front Runner": 51,
+          "Pace Chaser": 1
+        }
+      },
+      {
+        "umaId": "uma_101602",
+        "teams": 51,
+        "style": "Pace Chaser",
+        "styleCount": 51,
+        "styles": {
+          "Pace Chaser": 51
+        }
+      },
+      {
+        "umaId": "uma_100103",
+        "teams": 47,
+        "style": "Late Surger",
+        "styleCount": 41,
+        "styles": {
+          "Late Surger": 41,
+          "Pace Chaser": 6
+        }
+      },
+      {
+        "umaId": "uma_105701",
+        "teams": 42,
+        "style": "End Closer",
+        "styleCount": 42,
+        "styles": {
+          "End Closer": 42
+        }
+      },
+      {
+        "umaId": "uma_100701",
+        "teams": 40,
+        "style": "End Closer",
+        "styleCount": 40,
+        "styles": {
+          "End Closer": 40
+        }
       },
       {
         "umaId": "uma_102501",
-        "teams": 9,
-        "style": "Late Surger"
+        "teams": 40,
+        "style": "Late Surger",
+        "styleCount": 40,
+        "styles": {
+          "Late Surger": 40
+        }
+      },
+      {
+        "umaId": "uma_103002",
+        "teams": 38,
+        "style": "Pace Chaser",
+        "styleCount": 38,
+        "styles": {
+          "Pace Chaser": 38
+        }
+      },
+      {
+        "umaId": "uma_102001",
+        "teams": 34,
+        "style": "Front Runner",
+        "styleCount": 30,
+        "styles": {
+          "Front Runner": 30,
+          "Pace Chaser": 4
+        }
+      },
+      {
+        "umaId": "uma_102002",
+        "teams": 33,
+        "style": "Front Runner",
+        "styleCount": 33,
+        "styles": {
+          "Front Runner": 33
+        }
+      },
+      {
+        "umaId": "uma_106801",
+        "teams": 31,
+        "style": "Front Runner",
+        "styleCount": 31,
+        "styles": {
+          "Front Runner": 31
+        }
+      },
+      {
+        "umaId": "uma_106701",
+        "teams": 25,
+        "style": "Late Surger",
+        "styleCount": 25,
+        "styles": {
+          "Late Surger": 25
+        }
+      },
+      {
+        "umaId": "uma_100602",
+        "teams": 23,
+        "style": "Pace Chaser",
+        "styleCount": 23,
+        "styles": {
+          "Pace Chaser": 23
+        }
+      },
+      {
+        "umaId": "uma_105001",
+        "teams": 17,
+        "style": "End Closer",
+        "styleCount": 17,
+        "styles": {
+          "End Closer": 17
+        }
+      },
+      {
+        "umaId": "uma_102402",
+        "teams": 16,
+        "style": "Late Surger",
+        "styleCount": 8,
+        "styles": {
+          "Pace Chaser": 4,
+          "Late Surger": 8,
+          "End Closer": 4
+        }
+      },
+      {
+        "umaId": "uma_102401",
+        "teams": 14,
+        "style": "End Closer",
+        "styleCount": 4,
+        "styles": {
+          "Front Runner": 4,
+          "Pace Chaser": 2,
+          "End Closer": 4,
+          "Late Surger": 4
+        }
+      },
+      {
+        "umaId": "uma_103102",
+        "teams": 13,
+        "style": "Front Runner",
+        "styleCount": 13,
+        "styles": {
+          "Front Runner": 13
+        }
+      },
+      {
+        "umaId": "uma_100402",
+        "teams": 12,
+        "style": "Front Runner",
+        "styleCount": 12,
+        "styles": {
+          "Front Runner": 12
+        }
+      },
+      {
+        "umaId": "uma_100102",
+        "teams": 11,
+        "style": "Late Surger",
+        "styleCount": 11,
+        "styles": {
+          "Late Surger": 11
+        }
+      },
+      {
+        "umaId": "uma_106802",
+        "teams": 10,
+        "style": "Front Runner",
+        "styleCount": 10,
+        "styles": {
+          "Front Runner": 10
+        }
+      },
+      {
+        "umaId": "uma_102301",
+        "teams": 8,
+        "style": "Pace Chaser",
+        "styleCount": 8,
+        "styles": {
+          "Pace Chaser": 8
+        }
+      },
+      {
+        "umaId": "uma_102302",
+        "teams": 8,
+        "style": "Pace Chaser",
+        "styleCount": 8,
+        "styles": {
+          "Pace Chaser": 8
+        }
+      },
+      {
+        "umaId": "uma_104701",
+        "teams": 8,
+        "style": "Pace Chaser",
+        "styleCount": 8,
+        "styles": {
+          "Pace Chaser": 8
+        }
+      },
+      {
+        "umaId": "uma_106201",
+        "teams": 8,
+        "style": "Late Surger",
+        "styleCount": 8,
+        "styles": {
+          "Late Surger": 8
+        }
+      },
+      {
+        "umaId": "uma_104002",
+        "teams": 7,
+        "style": "Late Surger",
+        "styleCount": 7,
+        "styles": {
+          "Late Surger": 7
+        }
+      },
+      {
+        "umaId": "uma_101302",
+        "teams": 6,
+        "style": "Front Runner",
+        "styleCount": 4,
+        "styles": {
+          "Pace Chaser": 2,
+          "Front Runner": 4
+        }
+      },
+      {
+        "umaId": "uma_102101",
+        "teams": 5,
+        "style": "Late Surger",
+        "styleCount": 5,
+        "styles": {
+          "Late Surger": 5
+        }
+      },
+      {
+        "umaId": "uma_103701",
+        "teams": 5,
+        "style": "Pace Chaser",
+        "styleCount": 3,
+        "styles": {
+          "Pace Chaser": 3,
+          "Late Surger": 2
+        }
+      },
+      {
+        "umaId": "uma_105802",
+        "teams": 5,
+        "style": "Pace Chaser",
+        "styleCount": 5,
+        "styles": {
+          "Pace Chaser": 5
+        }
+      },
+      {
+        "umaId": "uma_103301",
+        "teams": 4,
+        "style": "End Closer",
+        "styleCount": 4,
+        "styles": {
+          "End Closer": 4
+        }
+      },
+      {
+        "umaId": "uma_103402",
+        "teams": 4,
+        "style": "End Closer",
+        "styleCount": 4,
+        "styles": {
+          "End Closer": 4
+        }
+      },
+      {
+        "umaId": "uma_100101",
+        "teams": 3,
+        "style": "Late Surger",
+        "styleCount": 2,
+        "styles": {
+          "Pace Chaser": 1,
+          "Late Surger": 2
+        }
+      },
+      {
+        "umaId": "uma_100201",
+        "teams": 3,
+        "style": "Front Runner",
+        "styleCount": 3,
+        "styles": {
+          "Front Runner": 3
+        }
+      },
+      {
+        "umaId": "uma_101301",
+        "teams": 3,
+        "style": "Pace Chaser",
+        "styleCount": 3,
+        "styles": {
+          "Pace Chaser": 3
+        }
+      },
+      {
+        "umaId": "uma_103001",
+        "teams": 3,
+        "style": "Pace Chaser",
+        "styleCount": 3,
+        "styles": {
+          "Pace Chaser": 3
+        }
+      },
+      {
+        "umaId": "uma_104801",
+        "teams": 3,
+        "style": "Pace Chaser",
+        "styleCount": 3,
+        "styles": {
+          "Pace Chaser": 3
+        }
+      },
+      {
+        "umaId": "uma_105002",
+        "teams": 3,
+        "style": "End Closer",
+        "styleCount": 3,
+        "styles": {
+          "End Closer": 3
+        }
+      },
+      {
+        "umaId": "uma_105201",
+        "teams": 3,
+        "style": "Pace Chaser",
+        "styleCount": 3,
+        "styles": {
+          "Pace Chaser": 3
+        }
+      },
+      {
+        "umaId": "uma_101501",
+        "teams": 2,
+        "style": "Late Surger",
+        "styleCount": 1,
+        "styles": {
+          "Late Surger": 1,
+          "Pace Chaser": 1
+        }
+      },
+      {
+        "umaId": "uma_102702",
+        "teams": 2,
+        "style": "Late Surger",
+        "styleCount": 2,
+        "styles": {
+          "Late Surger": 2
+        }
+      },
+      {
+        "umaId": "uma_104101",
+        "teams": 2,
+        "style": "Late Surger",
+        "styleCount": 2,
+        "styles": {
+          "Late Surger": 2
+        }
+      },
+      {
+        "umaId": "uma_106001",
+        "teams": 2,
+        "style": "Late Surger",
+        "styleCount": 2,
+        "styles": {
+          "Late Surger": 2
+        }
+      },
+      {
+        "umaId": "uma_108301",
+        "teams": 2,
+        "style": "Late Surger",
+        "styleCount": 2,
+        "styles": {
+          "Late Surger": 2
+        }
+      },
+      {
+        "umaId": "uma_103101",
+        "teams": 1,
+        "style": "Front Runner",
+        "styleCount": 1,
+        "styles": {
+          "Front Runner": 1
+        }
+      },
+      {
+        "umaId": "uma_103601",
+        "teams": 1,
+        "style": "End Closer",
+        "styleCount": 1,
+        "styles": {
+          "End Closer": 1
+        }
+      },
+      {
+        "umaId": "uma_105602",
+        "teams": 1,
+        "style": "Late Surger",
+        "styleCount": 1,
+        "styles": {
+          "Late Surger": 1
+        }
+      },
+      {
+        "umaId": "uma_106102",
+        "teams": 1,
+        "style": "Late Surger",
+        "styleCount": 1,
+        "styles": {
+          "Late Surger": 1
+        }
+      },
+      {
+        "umaId": "uma_106901",
+        "teams": 1,
+        "style": "End Closer",
+        "styleCount": 1,
+        "styles": {
+          "End Closer": 1
+        }
       }
     ],
     "dirt": [
       {
         "umaId": "uma_109801",
-        "teams": 61,
-        "style": "Pace Chaser"
+        "teams": 389,
+        "style": "Front Runner",
+        "styleCount": 195,
+        "styles": {
+          "Pace Chaser": 193,
+          "Front Runner": 195,
+          "Late Surger": 1
+        }
       },
       {
         "umaId": "uma_101901",
-        "teams": 51,
-        "style": "Late Surger"
+        "teams": 309,
+        "style": "Late Surger",
+        "styleCount": 242,
+        "styles": {
+          "Late Surger": 242,
+          "Pace Chaser": 11,
+          "End Closer": 56
+        }
       },
       {
         "umaId": "uma_105202",
-        "teams": 33,
-        "style": "Late Surger"
+        "teams": 181,
+        "style": "Late Surger",
+        "styleCount": 181,
+        "styles": {
+          "Late Surger": 181
+        }
       },
       {
         "umaId": "uma_100401",
-        "teams": 27,
-        "style": "Front Runner"
+        "teams": 157,
+        "style": "Front Runner",
+        "styleCount": 157,
+        "styles": {
+          "Front Runner": 157
+        }
       },
       {
         "umaId": "uma_104601",
-        "teams": 24,
-        "style": "Front Runner"
-      },
-      {
-        "umaId": "uma_101001",
-        "teams": 23,
-        "style": "Pace Chaser"
-      },
-      {
-        "umaId": "uma_100601",
-        "teams": 22,
-        "style": "Pace Chaser"
+        "teams": 129,
+        "style": "Front Runner",
+        "styleCount": 123,
+        "styles": {
+          "Front Runner": 123,
+          "Pace Chaser": 5,
+          "End Closer": 1
+        }
       },
       {
         "umaId": "uma_101401",
-        "teams": 11,
-        "style": "Pace Chaser"
+        "teams": 128,
+        "style": "Pace Chaser",
+        "styleCount": 127,
+        "styles": {
+          "Pace Chaser": 127,
+          "Late Surger": 1
+        }
       },
       {
-        "umaId": "uma_101002",
-        "teams": 10,
-        "style": "Pace Chaser"
+        "umaId": "uma_101001",
+        "teams": 123,
+        "style": "Pace Chaser",
+        "styleCount": 121,
+        "styles": {
+          "Pace Chaser": 121,
+          "Front Runner": 2
+        }
+      },
+      {
+        "umaId": "uma_100601",
+        "teams": 119,
+        "style": "Pace Chaser",
+        "styleCount": 84,
+        "styles": {
+          "Pace Chaser": 84,
+          "Late Surger": 35
+        }
       },
       {
         "umaId": "uma_104602",
-        "teams": 10,
-        "style": "Front Runner"
+        "teams": 41,
+        "style": "Front Runner",
+        "styleCount": 41,
+        "styles": {
+          "Front Runner": 41
+        }
+      },
+      {
+        "umaId": "uma_101002",
+        "teams": 38,
+        "style": "Pace Chaser",
+        "styleCount": 38,
+        "styles": {
+          "Pace Chaser": 38
+        }
+      },
+      {
+        "umaId": "uma_110001",
+        "teams": 35,
+        "style": "Pace Chaser",
+        "styleCount": 34,
+        "styles": {
+          "Pace Chaser": 34,
+          "Late Surger": 1
+        }
+      },
+      {
+        "umaId": "uma_100402",
+        "teams": 28,
+        "style": "Front Runner",
+        "styleCount": 28,
+        "styles": {
+          "Front Runner": 28
+        }
       },
       {
         "umaId": "uma_101902",
-        "teams": 5,
-        "style": "Late Surger"
+        "teams": 26,
+        "style": "Late Surger",
+        "styleCount": 20,
+        "styles": {
+          "Late Surger": 20,
+          "End Closer": 4,
+          "Pace Chaser": 2
+        }
       },
       {
         "umaId": "uma_104001",
-        "teams": 5,
-        "style": "Late Surger"
+        "teams": 20,
+        "style": "Late Surger",
+        "styleCount": 20,
+        "styles": {
+          "Late Surger": 20
+        }
+      },
+      {
+        "umaId": "uma_109901",
+        "teams": 18,
+        "style": "Pace Chaser",
+        "styleCount": 18,
+        "styles": {
+          "Pace Chaser": 18
+        }
+      },
+      {
+        "umaId": "uma_104002",
+        "teams": 15,
+        "style": "Late Surger",
+        "styleCount": 11,
+        "styles": {
+          "Late Surger": 11,
+          "Pace Chaser": 3,
+          "End Closer": 1
+        }
+      },
+      {
+        "umaId": "uma_103402",
+        "teams": 10,
+        "style": "End Closer",
+        "styleCount": 9,
+        "styles": {
+          "End Closer": 9,
+          "Late Surger": 1
+        }
+      },
+      {
+        "umaId": "uma_107801",
+        "teams": 9,
+        "style": "Pace Chaser",
+        "styleCount": 9,
+        "styles": {
+          "Pace Chaser": 9
+        }
+      },
+      {
+        "umaId": "uma_101402",
+        "teams": 6,
+        "style": "Late Surger",
+        "styleCount": 6,
+        "styles": {
+          "Late Surger": 6
+        }
+      },
+      {
+        "umaId": "uma_103401",
+        "teams": 3,
+        "style": "Pace Chaser",
+        "styleCount": 2,
+        "styles": {
+          "Pace Chaser": 2,
+          "End Closer": 1
+        }
+      },
+      {
+        "umaId": "uma_105701",
+        "teams": 3,
+        "style": "Front Runner",
+        "styleCount": 2,
+        "styles": {
+          "End Closer": 1,
+          "Front Runner": 2
+        }
+      },
+      {
+        "umaId": "uma_104201",
+        "teams": 2,
+        "style": "Late Surger",
+        "styleCount": 2,
+        "styles": {
+          "Late Surger": 2
+        }
+      },
+      {
+        "umaId": "uma_100602",
+        "teams": 1,
+        "style": "Pace Chaser",
+        "styleCount": 1,
+        "styles": {
+          "Pace Chaser": 1
+        }
+      },
+      {
+        "umaId": "uma_104301",
+        "teams": 1,
+        "style": "Pace Chaser",
+        "styleCount": 1,
+        "styles": {
+          "Pace Chaser": 1
+        }
+      },
+      {
+        "umaId": "uma_105001",
+        "teams": 1,
+        "style": "Front Runner",
+        "styleCount": 1,
+        "styles": {
+          "Front Runner": 1
+        }
+      },
+      {
+        "umaId": "uma_105201",
+        "teams": 1,
+        "style": "Late Surger",
+        "styleCount": 1,
+        "styles": {
+          "Late Surger": 1
+        }
+      },
+      {
+        "umaId": "uma_106001",
+        "teams": 1,
+        "style": "End Closer",
+        "styleCount": 1,
+        "styles": {
+          "End Closer": 1
+        }
+      },
+      {
+        "umaId": "uma_106601",
+        "teams": 1,
+        "style": "End Closer",
+        "styleCount": 1,
+        "styles": {
+          "End Closer": 1
+        }
+      },
+      {
+        "umaId": "uma_107201",
+        "teams": 1,
+        "style": "Pace Chaser",
+        "styleCount": 1,
+        "styles": {
+          "Pace Chaser": 1
+        }
       }
     ]
   }

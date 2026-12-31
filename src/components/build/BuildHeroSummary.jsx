@@ -58,9 +58,7 @@ export default function BuildHeroSummary({
             <span className={`text-2xs font-black px-2 py-0.5 rounded-chip ${vStyle.badge}`}>
               {vStyle.label}
             </span>
-            <span className={`text-xl font-black tabular-nums ${vStyle.text}`}>
-              {activeAnalysis.verdict.score}%
-            </span>
+
           </div>
           <div className="text-2xs text-ink-secondary font-semibold mt-0.5">
             {buildParams.surface} · {buildParams.distance} · {activeReport.label}

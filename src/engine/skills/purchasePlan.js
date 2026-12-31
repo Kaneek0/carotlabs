@@ -17,7 +17,7 @@ export function buildSimulatorSkillPlan(skills, context = {}) {
   const margin = staminaMargin(context);
   const needsRecovery = margin.needsRecovery;
   const all = skills.map((skill) => {
-    const meta = lookupSkillMeta(skill.skillName);
+    const meta = lookupSkillMeta(skill.baseSkillName || skill.skillName);
     const source = skill.acquisition;
     const baseCost = Number(meta?.cost) > 0 && source !== 'unique' ? Number(meta.cost) : null;
     const group = meta?.groupId || skill.groupId;
@@ -30,7 +30,7 @@ export function buildSimulatorSkillPlan(skills, context = {}) {
       purchaseRank: skill.fitScore + efficiencyBonus + accessAdjustment + (context.goalMode === 'parents' && skill.isGold ? 12 : 0) + (selectedSpark ? 100 : 0) };
   }).sort((a, b) => b.purchaseRank - a.purchaseRank || a.skillName.localeCompare(b.skillName));
 
-  const eligible = all.filter((s) => s.source !== 'unique' && s.source !== 'locked' &&
+  const eligible = all.filter((s) => s.source !== 'unique' && s.source !== 'locked' && !s.conditionalEvolution &&
     (!s.partialDistance || s.selectedSpark) && (context.goalMode === 'parents' || s.role !== 'Tática / Debuff') &&
     (context.goalMode !== 'team_trials' || s.role !== 'Passiva (Verde)'));
   const picks = [];

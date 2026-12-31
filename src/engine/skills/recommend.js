@@ -10,6 +10,7 @@ import {
   getEvolvedSkillsForUma,
   getSkillMetaVersion,
   getSkillTier,
+  lookupSkillMeta,
   isNonSkillStatHint,
 } from './classify';
 import {
@@ -109,6 +110,7 @@ export function scoreCardSkillSynergy(
     opponentContext = null,
     existingSkillCounts = null,
     existingGroupCounts = null,
+    strictDistance = false,
   } = options || {};
 
   const canCache =
@@ -119,7 +121,7 @@ export function scoreCardSkillSynergy(
     const oppKey = opponentContext
       ? `${opponentContext.distance || ''}:${Array.isArray(opponentContext.styles) ? opponentContext.styles.join(',') : ''}`
       : '';
-    cacheKey = `${getSkillMetaVersion()}|${distance}|${style}|${surface}|${goalMode}|${targetStamina ?? ''}|${oppKey}`;
+    cacheKey = `${getSkillMetaVersion()}|${distance}|${style}|${surface}|${goalMode}|${targetStamina ?? ''}|${oppKey}|${strictDistance}`;
     cardBucket = CARD_SYNERGY_CACHE.get(card);
     if (cardBucket) {
       const hit = cardBucket.get(cacheKey);
@@ -176,6 +178,7 @@ export function scoreCardSkillSynergy(
       goalMode,
       targetStamina,
       opponentContext,
+      strictDistance,
     });
     if (!evaluated) return;
 
@@ -241,6 +244,7 @@ export function scoreCardSkillSynergy(
       goalMode,
       targetStamina,
       opponentContext,
+      strictDistance,
     });
     if (!evaluated) return;
 
@@ -320,6 +324,12 @@ export function recommendSkillsForBuild({
   const potentialLevel = Number(umaInstance?.potentialLevel) || 5;
 
   const collected = new Map();
+  // A distance-tagged skill cannot activate in the adjacent distance.
+  // Candidate lists (including every source and locked Awakening) use exact fit.
+  const fitForBuild = (name, options = {}) => evaluateSkillFit(name, {
+    distance, style, surface, goalMode, targetStamina, opponentContext,
+    ...options, strictDistance: true,
+  });
 
   const isUmaOriginLabel = (label) =>
     /^(Awakening\s+Lv\d+|Nativa\s+da\s+Uma|Skill\s+Única\s+da\s+Uma)/i.test(String(label || '').trim());
@@ -394,7 +404,11 @@ export function recommendSkillsForBuild({
   };
 
   // 1. Unique skill
-  if (uma?.uniqueSkillName) {
+  const uniqueMeta = lookupSkillMeta(uma?.uniqueSkillName);
+  if (uma?.uniqueSkillName &&
+      (!uniqueMeta?.distances?.length || uniqueMeta.distances.includes(distance)) &&
+      (!uniqueMeta?.styles?.length || uniqueMeta.styles.includes(style)) &&
+      (!uniqueMeta?.surface || uniqueMeta.surface === surface)) {
     upsertSkill({
       skillName: uma.uniqueSkillName,
       role: 'Única (Signature)',
@@ -405,7 +419,7 @@ export function recommendSkillsForBuild({
       acquisition: 'unique',
       sources: ['Skill Única da Uma'],
       unlocked: true,
-      reason: `Habilidade assinatura de ${uma.name}; sempre ativa sem custo extra na build.`,
+      reason: `Habilidade assinatura de ${uma.name}; já vem com a Uma; a ativação depende das condições da skill.`,
     });
   }
 
@@ -418,31 +432,20 @@ export function recommendSkillsForBuild({
         : umaEvolutions.filter(
             (ev) => ev.potentialLevel === sk.potentialLevel || ev.baseSkillName === sk.skillName
           );
-    const primaryEvolution = matchedEvos[0] || null;
-    const fit = evaluateSkillFit(sk.skillName, {
-      distance,
-      style,
-      surface,
-      isGoldHint: sk.isGold,
-      goalMode,
-      targetStamina,
-      opponentContext,
-    });
-    const evoFit = primaryEvolution
-      ? evaluateSkillFit(primaryEvolution.name, {
-          distance,
-          style,
-          surface,
-          isGoldHint: true,
-          isEvolvedHint: true,
-          goalMode,
-          targetStamina,
-          opponentContext,
-        })
-      : null;
+    const fit = fitForBuild(sk.skillName, { isGoldHint: sk.isGold });
+    const compatibleEvos = matchedEvos.map(evolution => ({
+      evolution,
+      fit: fitForBuild(evolution.name, { isGoldHint: true, isEvolvedHint: true }),
+    })).filter(item => item.fit);
+    const primaryEvolution = compatibleEvos[0]?.evolution || null;
+    const evoFit = compatibleEvos[0]?.fit || null;
+    // An evolved skill may broaden the base's activation requirements. Keep
+    // the compatible evolved form as a conditional option, never a priority
+    // purchase of an incompatible base or a White Spark recommendation.
+    const evolutionOnly = !fit && Boolean(evoFit);
+    if (evolutionOnly && (!includeAllCandidates || goalMode === 'parents')) return;
     const bestFit = includeAllCandidates ? (fit || evoFit) : (evoFit || fit);
     if (!bestFit) return;
-
     const unlocked = potentialLevel >= sk.potentialLevel;
     const hasEvolution = Boolean(primaryEvolution);
     const adjustedScore =
@@ -452,21 +455,23 @@ export function recommendSkillsForBuild({
       ? ` Evolui para ${primaryEvolution.name} (Aprimorada) ao cumprir: ${primaryEvolution.conditionsText}.`
       : '';
     upsertSkill({
-      skillName: sk.skillName,
+      skillName: evolutionOnly ? primaryEvolution.name : sk.skillName,
       role: bestFit.role,
       isGold: sk.isGold,
       groupId: bestFit.groupId || null,
       hasEvolution,
-      evolvedSkill: primaryEvolution,
-      evolvedSkills: matchedEvos,
+      evolvedSkill: evolutionOnly ? null : primaryEvolution,
+      evolvedSkills: compatibleEvos.map(item => item.evolution),
       fitScore: adjustedScore,
       sourceType: 'awakening',
       acquisition: unlocked ? 'awakening' : 'locked',
-      partialDistance: bestFit.isPartialDistance || (includeAllCandidates && !fit && Boolean(evoFit)),
+      partialDistance: false,
+      conditionalEvolution: evolutionOnly,
+      baseSkillName: evolutionOnly ? sk.skillName : null,
       potentialRequired: sk.potentialLevel,
       sources: [`Awakening Lv${sk.potentialLevel}`],
       unlocked,
-      reason: unlocked
+      reason: evolutionOnly ? 'Somente após evoluir a skill base ' + sk.skillName + ': ' + primaryEvolution.conditionsText : unlocked
         ? `${baseReason}${evoNote}`
         : `${baseReason}${evoNote} (Requer Potential Lv${sk.potentialLevel} na sua cavalinha).`,
     });
@@ -474,7 +479,7 @@ export function recommendSkillsForBuild({
 
   // 3. Innate skills
   (uma?.innateSkills || []).forEach((skName) => {
-    const fit = evaluateSkillFit(skName, {
+    const fit = fitForBuild(skName, {
       distance,
       style,
       surface,
@@ -508,7 +513,7 @@ export function recommendSkillsForBuild({
     const goldProb = goldProbs[goldStatus] ?? 1.0;
 
     (card.hints || []).forEach((hintName) => {
-      const fit = evaluateSkillFit(hintName, {
+      const fit = fitForBuild(hintName, {
         distance,
         style,
         surface,
@@ -534,7 +539,7 @@ export function recommendSkillsForBuild({
 
     (card.goldSkillInfo?.goldSkills || []).forEach((goldName) => {
       if (!goldName || hintSet.has(goldName)) return;
-      const fit = evaluateSkillFit(goldName, {
+      const fit = fitForBuild(goldName, {
         distance,
         style,
         surface,
@@ -602,6 +607,7 @@ export function recommendSkillsForBuild({
       description:
         goalMode === 'team_trials'
           ? `Em Team Trials, busque Sparks rosas de ${distLabel} (Rank S) e priorize Wisdom 1150+ para maximizar a ativação das Gold Skills (+1.200 pts cada).`
+          : goalMode === 'champions_meeting' ? `Para Champions Meeting, busque distância ${distLabel} Rank S e heranças de aceleração compatíveis com a estratégia e a pista.`
           : `No Modo Carreira, priorize pais com Sparks rosas de ${distLabel} para atingir Rank S e ganhar margem nas finais do cenário.`,
     },
   ];

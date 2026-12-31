@@ -9,7 +9,6 @@ import { getSupportCardLevel } from '../gameVisualHelpers';
 import { Button, Panel } from '../ui';
 
 export default function EditCardModal({
-  engine,
   editingCard,
   setEditingCard,
   editingCardMaster,
@@ -24,14 +23,7 @@ export default function EditCardModal({
     editingCardMaster.effectsByLB?.[String(editingCard.uncapLevel)] ||
     editingCardMaster.effectsByLB?.['0'] ||
     {};
-  const previewPower = engine.calculateCardPowerScore(
-    {
-      cardId: editingCard.cardId,
-      uncapLevel: editingCard.uncapLevel,
-      cardLevel: currentLv,
-    },
-    'Mile'
-  );
+
 
   return (
     <div role="dialog" aria-modal="true" aria-label="Editar carta de suporte"
@@ -177,7 +169,6 @@ export default function EditCardModal({
             master={editingCardMaster}
             stats={lbStats}
             uncapLevel={editingCard.uncapLevel}
-            powerScore={previewPower}
             variant="grid"
           />
         </div>

@@ -48,6 +48,10 @@
     "eventEffectiveness": 0.24,
     "witFriendshipRecovery": 1.65
   },
+  "initialStatsValue": {
+    "basePerPoint": 0.65,
+    "generalShare": 0.5
+  },
   "uniqueEffectUptime": {
     "alwaysActive": 1.0,
     "bond80": 0.82,
@@ -80,6 +84,7 @@
     },
     "scenario_mnt": {
       "hintMultFactor": 0.95,
+      "initialStatsFactor": 1.6,
       "raceMultFactor": 4.2,
       "fanMultFactor": 1.65,
       "spMultFactor": 1.0
@@ -109,9 +114,15 @@
       "spMultFactor": 1.5
     },
     "team_trials": {
+      "initialStatsFactor": 1.2,
       "hintMultFactor": 1.3,
       "raceMultFactor": 1.2,
       "spMultFactor": 1.45
+    },
+    "champions_meeting": {
+      "hintMultFactor": 1.15,
+      "raceMultFactor": 1.0,
+      "spMultFactor": 1.2
     }
   },
   "cardAlignment": {

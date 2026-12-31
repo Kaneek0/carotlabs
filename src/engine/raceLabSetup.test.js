@@ -16,7 +16,7 @@ it('carries the exact CM edition, outfit, strategy and debuff role to the replay
   });
 });
 it('supports a direct visit and does not list Longchamp without a Global course map', () => {
-  expect(getRaceLabEdition(null).number).toBe(23);
+  expect(getRaceLabEdition(null).number).toBe(24);
   expect(RACE_LAB_EDITIONS.some(({ track }) => track === 'Longchamp')).toBe(false);
   expect(RACE_LAB_EDITIONS.some(({ number }) => number === 24)).toBe(true);
 });

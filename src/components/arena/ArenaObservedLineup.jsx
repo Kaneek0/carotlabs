@@ -3,7 +3,7 @@ import { UmaAvatar } from '../GameVisuals';
 import { Panel } from '../ui';
 import { getUmaCharacterKey } from '../../engine/cardScoring';
 import { getObservedTeamTrialsLineup } from '../../engine/teamTrialsObserved';
-import snapshot from '../../data/team_trials_global_usage.json';
+import bundledSnapshot from '../../data/team_trials_global_usage.json';
 
 function UmaRow({ master, starLevel, children }) {
   return (
@@ -21,8 +21,9 @@ function UmaRow({ master, starLevel, children }) {
 }
 
 export default function ArenaObservedLineup({ repo, sections, arenaTeam, ownedUmas, styleLabelMap }) {
+  const snapshot = repo.getDataSnapshot?.('teamTrialsGlobalUsage', bundledSnapshot) || bundledSnapshot;
   const [key, setKey] = useState(sections[0].key);
-  const model = useMemo(() => getObservedTeamTrialsLineup(repo, snapshot), [repo]);
+  const model = useMemo(() => getObservedTeamTrialsLineup(repo, snapshot), [repo, snapshot]);
   const ownedIds = new Set(ownedUmas.map((u) => u.umaId));
   const ownedCharacters = new Set(ownedUmas.map((u) => getUmaCharacterKey(repo.getUma(u.umaId))));
   const reference = model.lineup[key] || [];
@@ -31,18 +32,18 @@ export default function ArenaObservedLineup({ repo, sections, arenaTeam, ownedUm
   const matches = reference.filter((choice) => myIds.has(choice.umaId)).length;
   const observed = model.observedByDivision[key];
   const term = snapshot.term.split('-').reverse().join('/');
+  const start = (snapshot.termStart || snapshot.term).split('-').reverse().join('/');
 
   return (
     <Panel className="p-3 sm:p-5 space-y-3" data-testid="arena-observed-lineup">
       <div>
         <h3 className="text-base font-extrabold text-ink">Umas: Meta Global × Seu time</h3>
         <p className="text-xs text-ink-secondary">
-          Semana de {term} · {snapshot.teams} equipes do Top 100 da Classe 6.
+          {start} a {term} · {snapshot.teams} equipes-semana do Top 100 oficial ({snapshot.weeks?.length || 1} semanas).
           {' '}<a className="underline" href={snapshot.sourceUrl} target="_blank" rel="noreferrer">Data: umas.gg</a>
         </p>
         <p className="text-xs text-ink-secondary">
-          A referência prioriza as aparições no ranking, com até três Umas por divisão e sem repetir personagens.
-          Frequência de uso não é taxa de vitória.
+          A referência reúne as aparições por versão, com até três Umas por divisão e sem repetir personagens. O mesmo treinador pode reaparecer em semanas diferentes; frequência não é taxa de vitória.
         </p>
       </div>
       <div className="flex flex-wrap gap-1.5" role="group" aria-label="Divisão da comparação de Umas">
@@ -62,8 +63,8 @@ export default function ArenaObservedLineup({ repo, sections, arenaTeam, ownedUm
           <ul className="space-y-1.5" aria-label="Escalação meta">
             {reference.map((uma) => (
               <UmaRow key={uma.umaId} master={uma.master}>
-                <span>{uma.teams}/{snapshot.teams} equipes</span>
-                {uma.style && <span>{uma.style}</span>}
+                <span>{uma.teams}/{snapshot.teams} equipes-semana</span>
+                {uma.style && <span>Estilo mais usado: {uma.style}</span>}
                 <span className={ownedIds.has(uma.umaId) ? 'font-bold editorial-accent' : ''}>
                   {ownedIds.has(uma.umaId) ? 'No inventário'
                     : ownedCharacters.has(uma.identity) ? 'Você tem outra versão' : 'Fora do inventário'}
@@ -89,7 +90,7 @@ export default function ArenaObservedLineup({ repo, sections, arenaTeam, ownedUm
               return (
                 <UmaRow key={umaId} master={master} starLevel={starUnlock}>
                   <span>{styleLabelMap[slot.assignedStyle] || slot.assignedStyle}</span>
-                  <span>{usage ? `${usage.teams}/${snapshot.teams} equipes` : 'Fora do top 12 de uso'}</span>
+                  <span>{usage ? `${usage.teams}/${snapshot.teams} equipes-semana` : 'Sem presença registrada na amostra'}</span>
                   {reference.some((candidate) => candidate.umaId === umaId) &&
                     <span className="font-bold editorial-accent">Mesma versão do meta</span>}
                 </UmaRow>

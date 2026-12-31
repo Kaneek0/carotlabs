@@ -9,7 +9,7 @@ import { getRacePhase } from '../engine/courseMapProfile';
 import { CM_PLANS, CM_STYLES } from '../data/championsMeetingEditions';
 import {
   RACE_STATS, clampRaceStat, findUmalatorCourse,
-  getUmalatorUnique, raceMessage, readRace, raceFrame, raceSkillName,
+  getUmalatorUnique, raceMessage, readRace, raceFrame, raceSkillName, RACE_SKILLS,
 } from '../engine/umalatorRace';
 
 const estimate = (text, fallback) => Number(String(text || '').split('–')[0]) || fallback;
@@ -73,8 +73,8 @@ function EntrantForm({ slot, update, pool, edition, index, locked }) {
       <div className="mt-2 space-y-2">
         <div className="grid grid-cols-3 gap-1">
           {aptitudeList.map(([id, label, raw]) => <label key={id}>{label}
-            <AnimatedSelect className="w-full" value={slot.aptitudes[id] || raw || 'G'} onChange={(e) => update({ ...slot, aptitudes: { ...slot.aptitudes, [id]: e.target.value } })}>
-              {grades.map((g) => <option key={g}>{g}</option>)}
+            <AnimatedSelect aria-label={'Aptidão '+label+' '+(index+1)} className="w-full" value={slot.aptitudes[id] || raw || 'G'} onChange={(e) => update({ ...slot, aptitudes: { ...slot.aptitudes, [id]: e.target.value } })}>
+              {grades.map((g) => <option key={g} value={g}>{g}</option>)}
             </AnimatedSelect>
           </label>)}
         </div>
@@ -87,7 +87,7 @@ function EntrantForm({ slot, update, pool, edition, index, locked }) {
           <label>Nível da Unique
             <AnimatedSelect aria-label={'Nível da Unique ' + (index + 1)} disabled={!unique || !slot.includeUnique || slot.starCount < 3} value={slot.uniqueLv}
               onChange={(e) => update({ ...slot, uniqueLv: Number(e.target.value) })}>
-              {[1,2,3,4,5,6].map((v) => <option key={v}>{v}</option>)}
+              {[1,2,3,4,5,6].map((v) => <option key={v} value={v}>{v}</option>)}
             </AnimatedSelect>
           </label>
         </div>
@@ -142,7 +142,7 @@ const PISCES_RACE_SKILLS = {
   uma_103201: ['200491'],
 };
 
-export default function ChampionsRaceReplay({ edition, allMasterUmas, seedUmas, initialStyle, forcedUmaId, forcedStarCount, presetRole, draftSlots, onDraftChange }) {
+export default function ChampionsRaceReplay({ edition, allMasterUmas, seedUmas, initialStyle, forcedUmaId, forcedStarCount, presetRole, recommendedPreset, draftSlots, onDraftChange }) {
   const pool = useMemo(() => allMasterUmas.filter((uma) => uma.server === 'global' && /^\d{6}$/.test(String(uma.rawId)))
     .sort((a,b) => a.name.localeCompare(b.name) || a.title.localeCompare(b.title)), [allMasterUmas]);
   const match = findUmalatorCourse(edition);
@@ -158,6 +158,10 @@ export default function ChampionsRaceReplay({ edition, allMasterUmas, seedUmas, 
     if (forcedUmaId === a.id && Number.isInteger(forcedStarCount) && forcedStarCount >= (a.baseRarity || 1) && forcedStarCount <= 5) left.starCount = forcedStarCount;
     if (edition.number === 23 && (!['uma_101101','uma_106001'].includes(a.id) || presetRole === 'debuff')) {
       left.skillIds = PISCES_RACE_SKILLS[a.id] || [];
+    }
+    if (recommendedPreset?.umaId===a.id && recommendedPreset.editionNumber===edition.number && recommendedPreset.style===initialStyle) {
+      Object.assign(left,{stats:Object.fromEntries(RACE_STATS.map(([key])=>[key,clampRaceStat(recommendedPreset.stats?.[key] ?? left.stats[key])])),aptitudes:{...recommendedPreset.aptitudes},
+        skillIds:[...new Set(recommendedPreset.skillIds||[])].filter(id=>RACE_SKILLS.has(id)),includeUnique:true});
     }
     return [left, createSlot(edition, b, bStyle)];
   });
@@ -228,6 +232,7 @@ export default function ChampionsRaceReplay({ edition, allMasterUmas, seedUmas, 
         Condições não listadas nesta projeção usam Firm, Sunny ou Spring como padrão de simulação, sem confirmar o evento.
       </p>}
       <p className="text-xs text-ink-muted">Os atributos iniciais são exemplos de treino, não os stats das suas Veteranas. A simulação padrão usa Great Mood e semente fixa para comparar mudanças.</p>
+      {recommendedPreset && <p className="text-xs editorial-accent" data-testid="cm-imported-preset">Build recomendada importada · {recommendedPreset.skillIds.length} skills extras iniciais{recommendedPreset.plannedSkillIds?.length?' · algumas fontes ainda precisam ser obtidas durante o treino':''}. A seleção e os atributos podem ser editados.</p>}
       <div className="grid items-start gap-3 md:grid-cols-2">
         {slots.map((slot,i) => <EntrantForm key={i} slot={slot} update={(value) => {
           const next = slots.map((entry, idx) => i === idx ? value : entry);

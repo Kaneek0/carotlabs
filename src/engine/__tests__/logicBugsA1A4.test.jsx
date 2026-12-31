@@ -123,7 +123,9 @@ describe('Regressão Fase 2 — Bugs de lógica (A1–A4)', () => {
     expect(drawer.getAttribute('aria-modal')).toBe('true');
     expect(drawer.textContent).toContain('Trocar carta da Baia');
     expect(drawer.textContent).toContain('diferença em relação à carta atual');
-    expect(drawer.textContent).toContain('pts vs atual');
+    expect(drawer.textContent).toMatch(/Melhora a build|Menor encaixe na build|Encaixe equivalente/);
+    expect(drawer.textContent).not.toContain('pts vs atual');
+    expect(drawer.querySelector('[data-testid="card-synergy"]')).not.toBeNull();
     expect(drawer.querySelector('button[aria-label="Fechar painel de troca"]')).not.toBeNull();
     expect(container.querySelector('[data-testid="deck-slot-empty-4"]')).not.toBeNull();
     expect(container.querySelector('[data-testid="deck-slot-empty-5"]')).not.toBeNull();

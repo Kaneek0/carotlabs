@@ -1,9 +1,9 @@
 import { setTimeout as pause } from 'node:timers/promises';
-import { writeFile } from 'node:fs/promises';
+import { writeFile, rename } from 'node:fs/promises';
 
 const endpoint = 'https://umas.gg/api/v1/stats/usage';
 const scenarios = ['all', '1', '2', '3', '4', '5'];
-const windows = [30];
+const windows = [30, 90];
 
 function readSample(rows, decks) {
   if (!Array.isArray(rows) || !Number.isInteger(decks) || decks < 0) throw new Error('Amostra inválida');
@@ -45,4 +45,6 @@ for (const days of windows) {
     await pause(260);
   }
 }
-await writeFile(new URL('../src/data/community_support_usage.json', import.meta.url), JSON.stringify(result) + '\n');
+const tmp = new URL('../src/data/community_support_usage.json.tmp', import.meta.url);
+await writeFile(tmp, JSON.stringify(result) + '\n');
+await rename(tmp, new URL('../src/data/community_support_usage.json', import.meta.url));

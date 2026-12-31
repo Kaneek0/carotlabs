@@ -225,7 +225,7 @@ export default function ArenaLineupSection({
           <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-ink-secondary">
             <span><strong className="text-ink">{recommendedStyle.readyCount}</strong> Umas com aptidões A/S</span>
             <span><strong className="text-ink">{recommendedStyle.divisionCount}/5</strong> divisões compatíveis</span>
-            <span><strong className="text-ink">{Math.round(recommendedStyle.cardScore).toLocaleString('pt-BR')} pts</strong> de força média das cartas</span>
+            <span>Cartas avaliadas junto ao perfil de treino</span>
           </div>
           {recommendedStyle.examples?.length > 0 && (
             <p className="text-2xs text-ink-secondary">Exemplos de Umas: <strong className="text-ink">{recommendedStyle.examples.map((u) => u.name).join(' · ')}</strong></p>

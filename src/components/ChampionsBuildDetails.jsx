@@ -2,10 +2,13 @@ import AnimatedSelect from './ui/AnimatedSelect';
 import React, { useId, useState } from 'react';
 import { Layers, Zap } from 'lucide-react';
 import { Button, Panel } from './ui';
+import CmEssentialPlan from './CmEssentialPlan';
+import { createCmRacePreset } from '../engine/cmRacePreset';
 import { SupportCardThumb } from './GameVisuals';
 import { getSupportCardLevel } from './gameVisualHelpers';
 import { RACE_SKILLS, raceSkillLabel } from '../engine/umalatorRace';
 import { raceSkillTone } from '../engine/raceSkillPresentation';
+import { describeCardSynergy, describeDeckSynergy, synergyToneClass } from '../engine/synergyPresentation';
 import { getCmDeckPreview } from '../engine/cmDeckPreview';
 import { PISCES_CARD_REASONS, PISCES_DECKS } from '../data/championsPiscesRecipes';
 import { PISCES_DEBUFF_PRESETS, PISCES_DEBUFF_TARGETS, PISCES_TRACK_PASSIVES, PISCES_TRACK_SKILLS } from '../data/championsPiscesSkillGuide';
@@ -116,8 +119,10 @@ export function CmDebuffTargetSkills() {
   </Panel>;
 }
 
-function DeckCardRow({ row }) {
+function DeckCardRow({ row, context, mode }) {
   const [label,color] = statusMeta[row.status];
+  const fit = row.card ? describeCardSynergy({ cardId: row.card.id, master: row.card,
+    uncapLevel: mode === 'reference' || !row.owned ? 4 : row.owned.uncapLevel }, context) : null;
   return <li className="rounded-control border border-line bg-subsurface p-2.5 space-y-2">
     <div className="flex items-start gap-2.5">
       {row.card && <span className="shrink-0"><SupportCardThumb key={row.card.id} master={row.card} size="xs"
@@ -131,6 +136,11 @@ function DeckCardRow({ row }) {
         <p className={'inline-block rounded-chip border px-1.5 py-0.5 text-xs font-bold ' + color}>{label}</p>
       </div>
     </div>
+    {fit && <div className="text-xs space-y-0.5">
+      <span className={'font-extrabold ' + synergyToneClass(fit.tone)}>Sinergia {fit.label.toLowerCase()}</span>
+      {(mode === 'reference' || !row.owned) && <span className="text-ink-muted"> · avaliação MLB</span>}
+      <p className="text-ink-secondary">{fit.reason}</p>
+    </div>}
     {row.card && <p className="text-xs text-ink-secondary">{PISCES_CARD_REASONS[row.card.id]}</p>}
     {row.alternatives.length > 0 && <details className="text-xs text-ink-secondary">
       <summary className="cursor-pointer font-bold text-turf editorial-accent">Alternativas para este slot ({row.alternatives.length})</summary>
@@ -142,7 +152,7 @@ function DeckCardRow({ row }) {
   </li>;
 }
 
-export function CmDeckRecipes({ style, uma, eligibleUmas, onPickUma, cards, ownedCards }) {
+export function CmDeckRecipes({ repo, edition, style, uma, eligibleUmas, onPickUma, cards, ownedCards, ownedUmas=[], ownedParents=[], onUseBuild }) {
   const [recipeIndex, setRecipeIndex] = useState(0);
   const [mode, setMode] = useState('inventory');
   const recipes = PISCES_DECKS[style];
@@ -150,6 +160,12 @@ export function CmDeckRecipes({ style, uma, eligibleUmas, onPickUma, cards, owne
   if (!recipes?.length) return null;
   const recipe = recipes[recipeIndex] || recipes[0];
   const preview = getCmDeckPreview(recipe, cards, ownedCards, uma, mode);
+  const context = { repo, uma, scenarioId: 'scenario_grandmasters', distance: edition?.distance || 'Long',
+    style: style === 'debuff' ? 'LateBloomer' : style === 'Runaway' ? 'FrontRunner' : style, surface: edition?.surface || 'Turf', goalMode: 'champions_meeting',
+    role: style === 'debuff' ? 'debuff' : 'racer' };
+  const selected = preview.rows.filter(row=>row.card && (mode === 'reference' || ['owned','loan'].includes(row.status)))
+    .map(row=>({cardId:row.card.id, master:row.card, uncapLevel:mode === 'reference' || !row.owned ? 4 : row.owned.uncapLevel}));
+  const deckFit = describeDeckSynergy({cards:selected},context);
   return <Panel as="section" accent="scenario" className="space-y-3 p-3 sm:p-4" aria-label="Decks de suporte para a Pisces Cup">
     <div>
       <h4 className="flex items-center gap-2 font-extrabold text-ink"><Layers className="editorial-icon size-4 text-scn-accent" aria-hidden="true" /> Decks de suporte</h4>
@@ -168,9 +184,15 @@ export function CmDeckRecipes({ style, uma, eligibleUmas, onPickUma, cards, owne
       <Button size="xs" variant="tertiary" className="theme-choice" aria-pressed={mode === 'reference'} onClick={() => setMode('reference')}>Referência sem inventário</Button>
     </div>
     <p className="text-sm text-ink-secondary">{recipe.note}</p>
+    <div className="text-xs text-ink-secondary" data-testid="cm-deck-synergy">
+      <span className={'font-extrabold ' + synergyToneClass(deckFit.tone)}>Sinergia {deckFit.label.toLowerCase()}</span> · {deckFit.reason}
+      {mode === 'reference' && ' · referência em MLB'}
+    </div>
     <p className="text-sm text-ink-secondary" aria-live="polite"><strong className="text-ink">{preview.ownedCount}/6 no inventário</strong> · {preview.loanCount} empréstimo sugerido · faltam {preview.missingCount} além do empréstimo.
       {preview.missingCount > 0 && ' Ainda não fecha com um empréstimo.'}</p>
     {uma && <p className="text-xs text-ink-muted">Cartas da mesma personagem de {uma.name} são excluídas, assim como duplicatas no mesmo deck. Alternativas não garantem as mesmas skills; confira a fonte e o nível.</p>}
-    <ol data-testid="pisces-deck-card-grid" className="grid items-start gap-2 sm:grid-cols-2">{preview.rows.map((row,index) => <DeckCardRow key={index} row={row} />)}</ol>
+    {uma && onUseBuild && <Button size="sm" variant="tertiary" onClick={()=>{const raceStyle=style==='debuff'?'LateBloomer':style; const role=style==='debuff'?'debuff':'race'; onUseBuild(uma.id,raceStyle,role,createCmRacePreset({repo,edition,uma,style:raceStyle,role,build:{cards:selected,reference:mode==='reference'},ownedUmas,ownedCards,ownedParents}));}}>Testar esta build</Button>}
+    <ol data-testid="pisces-deck-card-grid" className="grid items-start gap-2 sm:grid-cols-2">{preview.rows.map((row,index) => <DeckCardRow key={index} row={row} mode={mode} context={{...context,deckCards:selected}} />)}</ol>
+    {style!=='debuff' && uma && <CmEssentialPlan repo={repo} edition={edition} style={style} uma={uma} ownedUmas={ownedUmas} ownedCards={ownedCards} ownedParents={ownedParents} deckCards={selected}/>}
   </Panel>;
 }

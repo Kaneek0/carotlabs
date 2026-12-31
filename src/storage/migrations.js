@@ -1,6 +1,6 @@
 export const SCHEMA_VERSION_KEY = 'umaoptima_schema_version';
 export const CURRENT_SCHEMA_VERSION = 1;
-export const SYNCED_KEYS = ['synced_umas', 'synced_cards', 'synced_meta'];
+export const SYNCED_KEYS = ['synced_umas', 'synced_cards', 'synced_meta', 'synced_supplemental'];
 
 const LEGACY_BACKUP_KEYS = [
   'umaoptima_owned_umas',

@@ -1,9 +1,14 @@
+import bundledCalendar from './champions_calendar.json';
+import { validateRuntimeDataset } from '../engine/runtimeData';
 // Global race windows are UTC. JP references never carry Global dates.
 // History cross-check: https://mihonostudios.com/pt-br/champions-meeting
 export const CM_CALENDAR_SOURCE = 'https://mihonostudios.com/pt-br/champions-meeting';
 export const CM_OFFICIAL_PISCES = 'https://umamusume.com/news/1183/';
 export const CM_PISCES_NOTICE = 'https://umamusume.gg/the-league-selection-period-for-the-champions-meeting-pisces-cup-has-begun-2/';
 export const CM_GUIDE_SOURCE = 'https://mihonostudios.com/pt-br/champions-meeting/23';
+export const CM_OFFICIAL_ARIES = 'https://umamusume.com/news/1237/';
+export const CM_ARIES_NOTICE = 'https://umamusume.gg/the-race-event-champions-meeting-aries-cup-is-coming-in-mid-april/';
+export const CM_ARIES_ESTIMATE_SOURCE = 'https://mihonostudios.com/database/events';
 
 const globalHistory = [
   [1, 'Taurus Cup', '2025-08-21', '2025-08-27', 'Tokyo', 2400, 'Turf', 'Left', 'Spring', 'Sunny', 'Firm'],
@@ -32,7 +37,6 @@ const globalHistory = [
 ];
 
 const projectedJapan = [
-  ['Aries Cup', 'Kyoto', 3200, 'Turf', 'Right', 'Spring', 'Sunny', 'Firm'],
   ['MILE', 'Tokyo', 1600, 'Turf', 'Left', 'Spring', 'Rainy', 'Heavy'],
   ['DIRT', 'Funabashi', 1600, 'Dirt', 'Left', 'Summer', 'Sunny', 'Firm'],
   ['CLASSIC', 'Longchamp', 2400, 'Turf', 'Right', 'Fall', 'Rainy', 'Soft'],
@@ -66,22 +70,50 @@ export const CM_EDITIONS = [
     ...(number === 23 ? { leagueSelection: '2026-12-14T22:00:00Z', notice: CM_OFFICIAL_PISCES, noticeMirror: CM_PISCES_NOTICE } : {}),
     region: 'global',
   })),
+  // The start, selection and conditions are official. The full schedule is pending.
+  {
+    ...race(24, 'Aries Cup', 'Kyoto', 3200, 'Turf', 'Right', 'Spring', 'Sunny', 'Firm'),
+    region: 'global', courseId: '10811', courseLayout: 'Outer', timeOfDay: 'Afternoon',
+    leagueSelection: '2027-01-04T22:00:00Z', start: '2027-01-07T22:00:00Z',
+    estimatedEnd: '2027-01-13T21:59:00Z', scheduleComplete: false,
+    notice: CM_OFFICIAL_ARIES, noticeMirror: CM_ARIES_NOTICE, estimateSource: CM_ARIES_ESTIMATE_SOURCE,
+  },
   ...projectedJapan.map(([name, track, meters, surface = 'Turf', ...conditions], i) => ({
-    ...race(24 + i, name, track, meters, surface, ...conditions),
+    ...race(25 + i, name, track, meters, surface, ...conditions),
     region: 'jp',
   })),
 ];
 
+// Merge only announced Global editions from validated refreshed data; keep historical
+// editions and JP projections as fallback rather than deleting them on partial feeds.
+export function resolveCmEditions(snapshot = null) {
+  const result = new Map(CM_EDITIONS.map(edition => [edition.number, edition]));
+  const sources = [bundledCalendar, snapshot].filter(data=>validateRuntimeDataset('championsCalendar', data))
+    .sort((a,b)=>Date.parse(a.updatedAt)-Date.parse(b.updatedAt));
+  for (const data of sources) {
+    for (const event of data.editions) {
+      const old = result.get(event.number);
+      const entry = { ...old, ...event, region:'global', distance:cmDistance(event.meters),
+        mapUrl: 'https://mihonostudios.com/pt-br/champions-meeting/' + event.number };
+      // A confirmed finish from a prior valid dataset must not be downgraded to an estimate.
+      if (old?.end && !event.end && old.region === 'global') entry.end = old.end;
+      if (entry.end) { delete entry.estimatedEnd; entry.scheduleComplete = true; }
+      result.set(event.number,entry);
+    }
+  }
+  return [...result.values()].sort((a,b)=>a.number-b.number);
+}
+
 export function cmBucket(edition, now) {
   if (edition.region === 'jp') return 'projection';
-  if (now >= Date.parse(edition.end)) return 'history';
+  if (now >= Date.parse(edition.end || edition.estimatedEnd)) return 'history';
   return 'upcoming';
 }
 
 export function cmStatus(edition, now) {
   const bucket = cmBucket(edition, now);
   if (bucket === 'projection') return 'Projeção pelo JP';
-  if (bucket === 'history') return 'Encerrada';
+  if (bucket === 'history') return edition.end ? 'Encerrada' : 'Encerramento estimado';
   if (now >= Date.parse(edition.start)) return 'Em disputa';
   if (edition.leagueSelection && now >= Date.parse(edition.leagueSelection)) return 'Seleção de liga aberta';
   return 'Confirmada no Global';

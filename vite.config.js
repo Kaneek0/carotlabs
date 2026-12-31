@@ -1,11 +1,12 @@
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
+import { runtimeDataPlugin } from './scripts/runtime-data.mjs';
 import { guidePages } from './scripts/guide-pages.mjs';
 
 // https://vite.dev/config/
 export default defineConfig({
   base: './',
-  plugins: [react(), guidePages()],
+  plugins: [react(), guidePages(), runtimeDataPlugin()],
   resolve: {
     dedupe: ['react', 'react-dom'],
   },

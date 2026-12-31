@@ -4,13 +4,16 @@ import { Button, Panel, StatChip } from './ui';
 import { UmaAvatar } from './GameVisuals';
 
 import ChampionsInheritancePlan from './ChampionsInheritancePlan';
+import DynamicChampionsGuide from './DynamicChampionsGuide';
+import { CmAptitudeRanks } from './CmEssentialPlan';
+import { createCmRacePreset } from '../engine/cmRacePreset';
 import { PISCES_SKILL_BUILDS } from '../data/championsPiscesRecipes';
 import { CmDebuffSkillPlan, CmDebuffTargetSkills, CmDeckRecipes, CmSkillsNotes, CmTrackSkills } from './ChampionsBuildDetails';
 import { CourseMapInspector } from './ChampionsCourseMap';
 import { findUmalatorCourse } from '../engine/umalatorRace';
 import { PISCES_BUILDS, PISCES_DEBUFFS } from '../data/championsMeetingBuilds';
 import {
-  CM_CALENDAR_SOURCE, CM_EDITIONS, CM_GUIDE_SOURCE, CM_PLANS, CM_STYLES,
+  CM_CALENDAR_SOURCE, resolveCmEditions, CM_GUIDE_SOURCE, CM_PLANS, CM_STYLES,
   cmBucket, cmStatus, getCmRecommendations,
 } from '../data/championsMeetingEditions';
 
@@ -22,10 +25,16 @@ const FILTERS = [
 const dateFormat = new Intl.DateTimeFormat('pt-BR', {
   day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC',
 });
+const brazilTimeFormat = new Intl.DateTimeFormat('pt-BR', {
+  day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit',
+  hourCycle: 'h23', timeZone: 'America/Sao_Paulo',
+});
 const conditionFields = [
-  ['turn', 'Sentido'], ['season', 'Estação'], ['weather', 'Clima'], ['condition', 'Condição'],
+  ['turn', 'Sentido'], ['courseLayout', 'Traçado'], ['season', 'Estação'],
+  ['weather', 'Clima'], ['condition', 'Condição'], ['timeOfDay', 'Período'],
 ];
 const direction = { Left: 'Anti-horário', Right: 'Horário' };
+const conditionLabel = { Outer: 'Externo', Afternoon: 'Tarde' };
 
 function SourceLink({ href, children }) {
   return <a href={href} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-sm font-bold text-turf hover:underline editorial-accent">
@@ -67,15 +76,19 @@ function UmaList({ list, label, empty, builds = {}, skillBuilds = {}, inheritanc
   </div>;
 }
 
-function EditionDetail({ edition, now, style, setStyle, allMasterUmas, ownedUmas, allMasterCards, ownedCards, onOpenBuild, onOpenRaceLab }) {
-  const [deckFocus, setDeckFocus] = useState(null);
+function EditionDetail({ repo, edition, now, style, setStyle, allMasterUmas, ownedUmas, allMasterCards, ownedCards, ownedParents, onOpenRaceLab, restore }) {
+  const [deckFocus, setDeckFocus] = useState(restore?.umaId ? {umaId:restore.umaId,mode:style} : null);
   const deckArea = React.useRef(null);
   const focusDeck = (umaId, mode = style) => {
     setDeckFocus({ umaId, mode });
     deckArea.current?.focus({ preventScroll: true });
     deckArea.current?.scrollIntoView({ block: 'start' });
   };
-  const chooseRace = (umaId, selectedStyle = style, role = 'race') => onOpenRaceLab({ editionNumber: edition.number, umaId, style: selectedStyle, role });
+  const chooseRace = (umaId, selectedStyle = style, role = 'race', preset = null) => {
+    const uma=allMasterUmas.find(u=>u.id===umaId);
+    const prepared=preset || (uma&&CM_PLANS[edition.number] ? createCmRacePreset({repo,edition,uma,style:selectedStyle,role,ownedUmas,ownedCards,ownedParents}) : null);
+    onOpenRaceLab({ editionNumber: edition.number, umaId, style: selectedStyle, role, ...(prepared?{preset:prepared}:{}) });
+  };
   const plan = CM_PLANS[edition.number];
   const match = findUmalatorCourse(edition);
   const training = plan?.byStyle[style];
@@ -94,20 +107,39 @@ function EditionDetail({ edition, now, style, setStyle, allMasterUmas, ownedUmas
         <p className="text-sm font-bold text-ink-secondary">CM {edition.number} · {cmStatus(edition, now)}</p>
         <h3 className="font-display text-xl font-extrabold text-ink">{edition.name}</h3>
         <p className="text-sm text-ink-secondary">{edition.track} · {edition.meters} m · {edition.surface} · {edition.distance}</p>
-        {edition.start && <p className="text-xs text-ink-muted">{dateFormat.format(Date.parse(edition.start))} a {dateFormat.format(Date.parse(edition.end))} (UTC)</p>}
+        {edition.start && edition.end && <p className="text-xs text-ink-muted">{dateFormat.format(Date.parse(edition.start))} a {dateFormat.format(Date.parse(edition.end))} (UTC)</p>}
       </div>
       <div className="flex flex-wrap gap-2">
         {match && <Button variant="primary" className="theme-action" onClick={() => chooseRace(null)}>Simular nesta pista <ArrowRight className="size-4" aria-hidden="true" /></Button>}
-        <Button variant="tertiary" onClick={() => onOpenBuild(edition, style)}>Abrir Simulador de Builds</Button>
       </div>
     </div>
+    {edition.region === 'global' && edition.scheduleComplete === false && (
+      <Panel as="section" variant="subpanel" className="p-3 space-y-2" aria-label="Calendário anunciado">
+        <h4 className="font-extrabold text-ink">Calendário anunciado · horário de Brasília</h4>
+        <dl className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm">
+          <div className="rounded-control border border-line bg-surface p-2">
+            <dt className="text-xs font-bold text-ink-secondary">Seleção de liga</dt>
+            <dd className="font-extrabold text-ink">{brazilTimeFormat.format(Date.parse(edition.leagueSelection))}</dd>
+          </div>
+          <div className="rounded-control border border-line bg-surface p-2">
+            <dt className="text-xs font-bold text-ink-secondary">Round 1</dt>
+            <dd className="font-extrabold text-ink">{brazilTimeFormat.format(Date.parse(edition.start))}</dd>
+          </div>
+        </dl>
+        {edition.estimatedEnd && !edition.end && <p className="text-xs text-ink-secondary">
+          Encerramento estimado: {brazilTimeFormat.format(Date.parse(edition.estimatedEnd))}. Não confirmado pela Cygames.
+          {edition.estimateSource && <> <SourceLink href={edition.estimateSource}>Fonte da estimativa</SourceLink></>}
+        </p>}
+        <p className="text-xs text-ink-secondary">O calendário completo das próximas rodadas ainda será divulgado.</p>
+      </Panel>
+    )}
     {edition.region === 'jp' && <p className="rounded-control border border-line bg-subsurface p-3 text-sm text-ink-secondary">
       Referência do Japão. Pista e formato podem mudar no Global; ainda sem data confirmada.
     </p>}
     <div className="flex flex-wrap items-center gap-2 text-xs">
       {conditionFields.filter(([field]) => edition[field]).map(([field, label]) => (
         <span key={field} className="rounded-chip border border-line bg-subsurface px-2 py-1 text-ink-secondary">
-          <strong className="text-ink">{label}:</strong> {field === 'turn' ? direction[edition[field]] : edition[field]}
+          <strong className="text-ink">{label}:</strong> {field === 'turn' ? direction[edition[field]] : conditionLabel[edition[field]] || edition[field]}
         </span>
       ))}
     </div>
@@ -118,7 +150,7 @@ function EditionDetail({ edition, now, style, setStyle, allMasterUmas, ownedUmas
         </details>)}
     <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
       {edition.notice && <SourceLink href={edition.notice}>Aviso oficial da Cygames</SourceLink>}
-      {edition.noticeMirror && <SourceLink href={edition.noticeMirror}>Aviso com horários das rodadas</SourceLink>}
+      {edition.noticeMirror && <SourceLink href={edition.noticeMirror}>{edition.scheduleComplete === false ? 'Espelho do anúncio de horários confirmados' : 'Aviso com horários das rodadas'}</SourceLink>}
       <SourceLink href={edition.mapUrl}>Ficha e mapa da prova</SourceLink>
     </div>
     <div className="space-y-2">
@@ -126,8 +158,9 @@ function EditionDetail({ edition, now, style, setStyle, allMasterUmas, ownedUmas
       <div role="group" aria-label="Estilo de corrida" className="flex flex-wrap gap-2">
         {CM_STYLES.map(([key, label]) => <Button key={key} variant="tertiary" className="theme-choice" aria-pressed={style === key} onClick={() => { setDeckFocus(null); setStyle(key); }}>{label}</Button>)}
       </div>
-      <p className="text-xs text-ink-muted">O Simulador de Builds usa piso, distância e estilo. O Simulador de Corridas usa o traçado e as condições da edição.</p>
+      <p className="text-xs text-ink-muted">O Simulador de Corridas usa o traçado, as condições e o estilo escolhido para esta edição.</p>
     </div>
+    {(training || cmBucket(edition, now) === 'history') && <CmAptitudeRanks edition={edition} style={style} uma={training && deckStyle!=='debuff' ? deckUma : undefined}/>}
     {training ? <>
       <section className="space-y-2">
         <h4 className="font-extrabold text-ink">Treino · {plan.label}</h4>
@@ -155,8 +188,8 @@ function EditionDetail({ edition, now, style, setStyle, allMasterUmas, ownedUmas
       </section>
       {edition.number === 23 && <div ref={deckArea} tabIndex={-1} className="min-w-0 scroll-mt-28 space-y-2">
         {deckStyle === 'debuff' && <Button size="xs" variant="tertiary" onClick={() => setDeckFocus(null)}>Voltar aos decks de corrida</Button>}
-        <CmDeckRecipes key={deckStyle} style={deckStyle} uma={deckUma} eligibleUmas={deckUmas}
-          onPickUma={(umaId) => setDeckFocus({ umaId, mode: deckStyle })} cards={allMasterCards} ownedCards={ownedCards} />
+        <CmDeckRecipes repo={repo} edition={edition} key={deckStyle} style={deckStyle} uma={deckUma} eligibleUmas={deckUmas}
+          onPickUma={(umaId) => setDeckFocus({ umaId, mode: deckStyle })} cards={allMasterCards} ownedCards={ownedCards} ownedUmas={ownedUmas} ownedParents={ownedParents} onUseBuild={chooseRace} />
       </div>}
       <details className="group min-w-0 rounded-card border border-line bg-subsurface">
         <summary className="flex min-h-[44px] cursor-pointer list-none items-center gap-2.5 rounded-control px-3 py-2.5 marker:hidden [&::-webkit-details-marker]:hidden sm:px-4">
@@ -197,16 +230,20 @@ function EditionDetail({ edition, now, style, setStyle, allMasterUmas, ownedUmas
         </div>
       </details>
       <SourceLink href={CM_GUIDE_SOURCE}>Referência de treino e do traçado</SourceLink>
-    </> : <p className="rounded-control border border-line bg-subsurface p-3 text-sm text-ink-secondary">
-      {edition.region === 'global' ? 'Ficha histórica da corrida. Sem ranking de Umas da época verificado aqui; o catálogo atual não substitui a lista disponível naquela edição.' : 'Treino e Umas recomendadas entram depois de confirmar as condições e o elenco disponíveis no Global.'}
+    </> : cmBucket(edition, now) !== 'history' && repo ? <DynamicChampionsGuide key={edition.number} repo={repo} edition={edition} style={style} ownedUmas={ownedUmas} ownedCards={ownedCards} ownedParents={ownedParents} allMasterUmas={allMasterUmas} onUseUma={match ? chooseRace : null} restore={restore} /> : <p className="rounded-control border border-line bg-subsurface p-3 text-sm text-ink-secondary">
+      {edition.region === 'jp' ? 'Treino e Umas recomendadas entram depois de confirmar as condições e o elenco disponíveis no Global.'
+        : cmBucket(edition, now) === 'history' ? 'Ficha histórica da corrida. Sem ranking de Umas da época verificado aqui; o catálogo atual não substitui a lista disponível naquela edição.'
+        : 'Pista e condições confirmadas. Você já pode consultar o traçado ou testar a corrida. O guia de builds, habilidades e Umas será incluído quando houver curadoria verificada para esta edição.'}
     </p>}
   </Panel>;
 }
 
-export default function ChampionsMeetingEditionsPanel({ allMasterUmas = [], ownedUmas = [], allMasterCards = [], ownedCards = [], onOpenBuild, onOpenRules, onOpenRaceLab, restore }) {
+export default function ChampionsMeetingEditionsPanel({ repo, allMasterUmas = [], ownedUmas = [], allMasterCards = [], ownedCards = [], ownedParents = [], onOpenRules, onOpenRaceLab, onOpenCalendar, restore }) {
+  const calendar = repo?.getDataSnapshot?.('championsCalendar') || null;
+  const editions = React.useMemo(()=>resolveCmEditions(calendar),[calendar]);
   const [now, setNow] = useState(() => Date.now());
   const [filter, setFilter] = useState(() => {
-    const previous = CM_EDITIONS.find((edition) => edition.number === restore?.editionNumber);
+    const previous = editions.find((edition) => edition.number === restore?.editionNumber);
     return previous ? cmBucket(previous, now) : 'upcoming';
   });
   const [selected, setSelected] = useState(restore?.editionNumber ?? null);
@@ -216,8 +253,10 @@ export default function ChampionsMeetingEditionsPanel({ allMasterUmas = [], owne
     const timer = window.setInterval(() => setNow(Date.now()), 60_000);
     return () => window.clearInterval(timer);
   }, []);
-  const subset = CM_EDITIONS.filter((edition) => cmBucket(edition, now) === filter);
-  const visible = filter === 'history' ? subset.filter((edition) => year === 'all' || edition.start.startsWith(year)).reverse() : subset;
+  const selectedEdition = editions.find(e=>e.number===selected);
+  const activeFilter = selectedEdition ? cmBucket(selectedEdition,now) : filter;
+  const subset = editions.filter(edition=>cmBucket(edition,now)===activeFilter);
+  const visible = activeFilter === 'history' ? subset.filter(edition=>year==='all' || edition.start.startsWith(year)).reverse() : subset;
   const edition = visible.find((item) => item.number === selected) || visible[0];
   const id = 'cm-edition-detail';
   return <div className="space-y-4" data-scenario="scenario_grandmasters">
@@ -227,17 +266,18 @@ export default function ChampionsMeetingEditionsPanel({ allMasterUmas = [], owne
           <h2 className="flex items-center gap-2 text-xl font-display font-extrabold text-ink"><Trophy className="editorial-icon size-5 text-turf" aria-hidden="true" /> Champions Meeting · Edições</h2>
           <p className="text-sm text-ink-secondary">Consulte pistas, escolha o que treinar e compare as Umas que você tem.</p>
         </div>
-        <Button variant="tertiary" onClick={onOpenRules}>Como funciona o modo</Button>
+        <div className="flex flex-wrap gap-1.5"><Button variant="tertiary" onClick={onOpenRules}>Como funciona o modo</Button>{onOpenCalendar && <Button variant="tertiary" onClick={onOpenCalendar}>Calendário Global</Button>}</div>
       </div>
       <div role="group" aria-label="Calendário de Champions Meeting" className="flex flex-wrap gap-2">
         {FILTERS.map(([key, label]) => <Button key={key} variant="tertiary" className="theme-choice"
-          aria-pressed={filter === key} onClick={() => { setFilter(key); setSelected(null); }}>{label} ({CM_EDITIONS.filter((item) => cmBucket(item, now) === key).length})</Button>)}
+          aria-pressed={activeFilter === key} onClick={() => { setFilter(key); setSelected(null); }}>{label} ({editions.filter((item) => cmBucket(item, now) === key).length})</Button>)}
       </div>
       <SourceLink href={CM_CALENDAR_SOURCE}>Fonte do calendário e das pistas</SourceLink>
+      {calendar?.updatedAt && <p className="text-xs text-ink-muted">Calendário sincronizado: {dateFormat.format(Date.parse(calendar.updatedAt))}. Projeções do JP continuam separadas.</p>}
     </Panel>
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] items-start">
       <Panel as="section" accent="none" className="p-3 space-y-2" aria-label="Lista de edições">
-        {filter === 'history' && <label className="flex flex-wrap items-center gap-2 text-sm font-bold text-ink">
+        {activeFilter === 'history' && <label className="flex flex-wrap items-center gap-2 text-sm font-bold text-ink">
           Ano <select value={year} onChange={(event) => { setYear(event.target.value); setSelected(null); }} className="rounded-control border border-line bg-surface p-1 text-ink">
             <option value="all">Todos</option>
             {[...new Set(subset.map((item) => item.start.slice(0, 4)))].sort().reverse().map((value) => <option key={value}>{value}</option>)}
@@ -262,7 +302,7 @@ export default function ChampionsMeetingEditionsPanel({ allMasterUmas = [], owne
         </ul>
       </Panel>
       <div id={id} tabIndex={-1} className="min-w-0 scroll-mt-24">
-        {edition && <EditionDetail key={edition.number} edition={edition} now={now} allMasterCards={allMasterCards} ownedCards={ownedCards} style={style} setStyle={setStyle} allMasterUmas={allMasterUmas} ownedUmas={ownedUmas} onOpenBuild={onOpenBuild} onOpenRaceLab={onOpenRaceLab} />}
+        {edition && <EditionDetail repo={repo} key={edition.number} edition={edition} now={now} restore={restore?.editionNumber===edition.number ? restore : null} allMasterCards={allMasterCards} ownedCards={ownedCards} ownedParents={ownedParents} style={style} setStyle={setStyle} allMasterUmas={allMasterUmas} ownedUmas={ownedUmas} onOpenRaceLab={onOpenRaceLab} />}
       </div>
     </div>
   </div>;

@@ -365,11 +365,9 @@ export default function ArenaTab({
           {metaBenchmark ? (
             <>
               <p className="text-xs text-ink-secondary">
-                <strong className="text-ink">Seu time: {metaBenchmark.totalUserScore.toLocaleString('pt-BR')} pts.</strong>
-                {' '}Referência calculada: {metaBenchmark.metaTotalScore.toLocaleString('pt-BR')} pts
-                {' '}({metaBenchmark.overallMetaPercent}% da referência). Não é o ranking Global.
+                <strong className="text-ink">Seu time: {metaBenchmark.divisionComparisons.reduce((n, div) => n + div.slotsCount, 0)}/15 Umas.</strong>
+                {' '}Confira a sinergia de cada Uma e seus decks em Escalação e Comparar decks. A referência não é o ranking Global.
               </p>
-              <p className="text-xs text-ink-secondary">{metaBenchmark.tierProjection}</p>
               {arenaTeam?.recommendations?.length > 0 && (
                 <ul className="space-y-1.5 text-xs text-ink-secondary list-disc pl-4">
                   {arenaTeam.recommendations.map((rec) => <li key={rec}>{rec}</li>)}

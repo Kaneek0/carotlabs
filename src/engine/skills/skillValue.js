@@ -450,6 +450,11 @@ export function evaluateSkillValue(meta, context = {}) {
     if (meta?.role === 'Tática / Debuff') {
       score += tt.debuffAdjustment ?? -6;
     }
+  } else if (goalMode === 'champions_meeting') {
+    if (meta?.role === 'Aceleração') score *= 1.10;
+    if (meta?.role === 'Velocidade') score *= 1.05;
+    if (meta?.role === 'Recuperação' && staminaDetails?.needsRecovery) score *= 1.08;
+    // No Team Trials activation-count bonus: effective conditions and role matter.
   } else {
     const car = goalCfg.career || {};
     if (meta?.role === 'Recuperação' && staminaDetails?.needsRecovery) {

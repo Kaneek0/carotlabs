@@ -3,9 +3,13 @@ import { ShieldCheck, CheckCircle2, AlertCircle, Star, Sparkles } from 'lucide-r
 import { getAptitudeBadgeStyle } from '../gameVisualHelpers';
 import SectionDrawer from '../SectionDrawer';
 import { Panel, formatSkillRoleLabel } from '../ui';
+import { describeDeckSynergy, synergyToneClass } from '../../engine/synergyPresentation';
 
 export default function BuildUmaWorkspace({
   buildParams,
+  repo,
+  targetMaster,
+  activeScenario,
   setBuildParams,
   setSelectedDeckIndex,
   setExpandedSwapSlot,
@@ -29,6 +33,7 @@ export default function BuildUmaWorkspace({
             const isBestStyle = rep.id === activeAnalysis.verdict.bestFit.style;
             const repVerdict = rep.analysis.verdict;
             const repStyle = verdictStyles[repVerdict.level] || verdictStyles.good;
+            const deckFit=describeDeckSynergy(rep.primaryDeck,{repo,uma:targetMaster,scenario:activeScenario,distance:buildParams.distance,style:rep.id,surface:buildParams.surface,goalMode:buildParams.goalMode});
 
             return (
               <button
@@ -72,14 +77,14 @@ export default function BuildUmaWorkspace({
                     <span
                       className={`text-2xs font-black px-1.5 py-0.5 tabular-nums ${repStyle.badge}`}
                     >
-                      {repVerdict.score}%
+                      {repStyle.label}
                     </span>
                   </div>
                 </div>
                 <div className="text-2xs text-ink-secondary font-medium">
                   {rep.primaryDeck.ratioSummary} · Deck{' '}
-                  <span className="font-extrabold editorial-accent tabular-nums">
-                    {rep.primaryDeck.deckScore} pts
+                  <span className={'font-extrabold ' + synergyToneClass(deckFit.tone)}>
+                    {deckFit.label === 'Sem perfil' ? 'Sem perfil' : 'Sinergia ' + deckFit.label.toLowerCase()}
                   </span>{' '}
                   · {rep.analysis.matchingCount}/{rep.analysis.totalSkillsCount} skills da Uma
                 </div>

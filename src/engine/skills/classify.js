@@ -32,7 +32,7 @@ export function loadSkillMetaData() {
   if (!skillMetaLoadPromise) {
     skillMetaLoadPromise = import('../../data/skill_meta.json').then((mod) => {
       const resolved = mod.default || mod || {};
-      setSkillMetaData(resolved);
+      if (Object.keys(skillMetaById).length === 0) setSkillMetaData(resolved);
       return resolved;
     });
   }
@@ -367,6 +367,15 @@ export function evaluateSkillFit(
   if (!skillName || isNonSkillStatHint(skillName)) return null;
 
   const meta = classifySkill(skillName, isGoldHint, isEvolvedHint);
+
+  // Curated tactical preferences may narrow a profile, but cannot override a
+  // genuine activation restriction in the game data when exact fit is requested.
+  if (strictDistance) {
+    const raw = lookupSkillMeta(skillName);
+    if (raw?.distances?.length && !raw.distances.includes(distance)) return null;
+    if (raw?.styles?.length && !raw.styles.includes(style)) return null;
+    if (raw?.surface && raw.surface !== surface) return null;
+  }
 
   let distanceMatch = { exact: true, partial: false, neighborDistance: null, weight: 1.0 };
   if (meta.distances && !meta.distances.includes(distance)) {

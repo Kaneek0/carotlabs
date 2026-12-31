@@ -4,7 +4,7 @@ import { ArrowLeft, Flag } from 'lucide-react';
 import ChampionsRaceReplay from './ChampionsRaceReplay';
 import { Button, Panel } from './ui';
 import { CM_PLANS } from '../data/championsMeetingEditions';
-import { getRaceLabEdition, RACE_LAB_EDITIONS, FREE_RACE_TRACKS, FREE_RACE_CONDITIONS, getFreeRaceEdition } from '../engine/raceLabFlow';
+import { getRaceLabEdition, getRaceLabEditions, FREE_RACE_TRACKS, FREE_RACE_CONDITIONS, getFreeRaceEdition } from '../engine/raceLabFlow';
 
 const formatEdition = (edition) => 'CM ' + edition.number + ' · ' + edition.name + ' · ' + edition.track + ' ' + edition.meters + ' m';
 
@@ -16,8 +16,10 @@ const formatLayout = (layout) => {
   return distance + ' m · ' + surface + (translated ? ' · ' + translated : '');
 };
 
-export default function RaceSimulatorGuidePanel({ setup, allMasterUmas = [], ownedUmas = [], onChange, onChangeFree, onBack }) {
-  const cmEdition = getRaceLabEdition(setup.editionNumber);
+export default function RaceSimulatorGuidePanel({ repo, setup, allMasterUmas = [], ownedUmas = [], onChange, onChangeFree, onBack }) {
+  const data = repo?.getDataSnapshot?.('championsCalendar') || null;
+  const editions = React.useMemo(()=>getRaceLabEditions(data),[data]);
+  const cmEdition = getRaceLabEdition(setup.editionNumber, editions);
   const freeEdition = getFreeRaceEdition(setup.courseId, setup.freeConditions);
   const edition = freeEdition || cmEdition;
   const freeTrack = freeEdition && FREE_RACE_TRACKS.find((track) => track.track === freeEdition.track);
@@ -42,7 +44,7 @@ export default function RaceSimulatorGuidePanel({ setup, allMasterUmas = [], own
       {selected && <div className="rounded-control border border-line bg-subsurface p-2.5 text-sm text-ink-secondary">
         <p><strong className="text-ink">Enviada do Champions Meeting:</strong> {selected.name} · {selected.title}
           {setup.role === 'debuff' ? ' · Build de debuff' : ''}.</p>
-        <p className="text-xs">A Uma entra na posição A. Os atributos são referências de treino, não os stats de uma Veterana. Ajuste-os para testar sua build real.</p>
+        <p className="text-xs">{setup.preset ? 'A corredora A recebeu as metas de atributos, aptidões-alvo e skills do CM. É um plano hipotético de treino, não a sua Veterana real.' : 'A Uma entra na posição A. Os atributos são referências de treino, não os stats de uma Veterana. Ajuste-os para testar sua build real.'}</p>
       </div>}
       <div className="flex flex-wrap gap-2" role="group" aria-label="Origem do percurso">
         <Button size="sm" variant="tertiary" className="theme-choice" aria-pressed={!freeEdition}
@@ -94,16 +96,16 @@ export default function RaceSimulatorGuidePanel({ setup, allMasterUmas = [], own
       </div> : <label className="block text-sm font-bold text-ink">Pista da edição
         <AnimatedSelect aria-label="Pista da edição" className="w-full" value={edition.number} onChange={(event) => onChange(Number(event.target.value))}>
           <optgroup label="Edições do Global">
-            {RACE_LAB_EDITIONS.filter((item) => item.region === 'global').map((item) => <option key={item.number} value={item.number}>{formatEdition(item)}</option>)}
+            {editions.filter((item) => item.region === 'global').map((item) => <option key={item.number} value={item.number}>{formatEdition(item)}</option>)}
           </optgroup>
           <optgroup label="Referências do Japão, sem confirmação no Global">
-            {RACE_LAB_EDITIONS.filter((item) => item.region === 'jp').map((item) => <option key={item.number} value={item.number}>{formatEdition(item)}</option>)}
+            {editions.filter((item) => item.region === 'jp').map((item) => <option key={item.number} value={item.number}>{formatEdition(item)}</option>)}
           </optgroup>
         </AnimatedSelect>
       </label>}
     </Panel>
-    <ChampionsRaceReplay key={(edition.courseId || edition.number) + ':' + setup.revision} edition={edition} allMasterUmas={allMasterUmas}
+    <ChampionsRaceReplay key={[edition.courseId || edition.number, edition.track, edition.meters, edition.surface, edition.condition, edition.weather, edition.season, setup.revision].join(':')} edition={edition} allMasterUmas={allMasterUmas}
       seedUmas={seeds} initialStyle={style} forcedUmaId={setup.umaId} forcedStarCount={forcedStarCount}
-      presetRole={setup.role} draftSlots={setup.draftSlots} onDraftChange={setup.onDraftChange} />
+      presetRole={setup.role} recommendedPreset={setup.preset} draftSlots={setup.draftSlots} onDraftChange={setup.onDraftChange} />
   </div>;
 }

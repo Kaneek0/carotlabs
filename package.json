@@ -21,7 +21,8 @@
     "build:skill-meta": "node scripts/build-skill-meta.mjs",
     "calibrate:engine": "node scripts/calibrate-engine.mjs",
     "preview": "vite preview",
-    "test:arena-theme": "node scripts/test-arena-guide-theme.mjs"
+    "test:arena-theme": "node scripts/test-arena-guide-theme.mjs",
+    "test:sync-live": "node scripts/test-live-sync.mjs"
   },
   "dependencies": {
     "lucide-react": "^1.88.0",

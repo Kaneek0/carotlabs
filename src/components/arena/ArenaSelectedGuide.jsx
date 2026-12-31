@@ -6,6 +6,7 @@ import SectionDrawer from '../SectionDrawer';
 import { Panel, Button, formatStatLabel } from '../ui';
 import { TargetStatsBar } from '../GameVisuals';
 import ArenaParentsSparksSection from './ArenaParentsSparksSection';
+import { describeCardSynergy, describeDeckSynergy, synergyToneClass } from '../../engine/synergyPresentation';
 
 export default function ArenaSelectedGuide({
   repo,
@@ -25,6 +26,11 @@ export default function ArenaSelectedGuide({
   setActiveTab,
 }) {
   if (!selectedArenaSlot || !selectedArenaMaster) return null;
+  const context = { repo, uma: selectedArenaMaster, scenario: activeArenaScenario,
+    scenarioId: arenaScenarioId, distance: selectedArenaSlot.distance,
+    style: selectedArenaSlot.assignedStyle, surface: selectedArenaSlot.surface,
+    goalMode: 'team_trials' };
+  const deckSynergy = describeDeckSynergy(selectedArenaSlot, context);
 
   return (
     <div ref={arenaDetailRef} data-testid="arena-selected-guide">
@@ -66,8 +72,7 @@ export default function ArenaSelectedGuide({
                 >
                   {selectedArenaSlot.styleRank}
                 </span>
-                ) · Formato: {selectedArenaSlot.ratioSummary} · Deck Score{' '}
-                <span className="editorial-accent font-extrabold">{selectedArenaSlot.deckScore}</span>
+                ) · Formato: {selectedArenaSlot.ratioSummary} · Sinergia do deck: <span className={`font-extrabold ${synergyToneClass(deckSynergy.tone)}`}>{deckSynergy.label}</span>
               </div>
             </div>
           </div>
@@ -97,6 +102,7 @@ export default function ArenaSelectedGuide({
                   distance: selectedArenaSlot.distance,
                   style: selectedArenaSlot.assignedStyle,
                   sourceMode: 'owned',
+                  goalMode: 'team_trials',
                 }));
                 setSelectedDeckIndex(0);
                 setActiveTab('build');
@@ -178,8 +184,7 @@ export default function ArenaSelectedGuide({
                 Comparação Rápida com {selectedArenaSlot.metaComparison.sourceLabel || 'Referência ideal do app'} ({selectedArenaSlot.divisionLabel})
               </div>
               <div className="text-2xs text-ink-secondary">
-                Seu Deck ({selectedArenaSlot.deckScore} pts) vs {selectedArenaSlot.metaComparison.sourceLabel || 'Referência ideal do app'} MLB (
-                {selectedArenaSlot.metaComparison.metaDeckScore} pts) ·{' '}
+                Seu deck: sinergia {deckSynergy.label} · {selectedArenaSlot.metaComparison.sourceLabel || 'Referência ideal do app'} MLB ·{' '}
                 {selectedArenaSlot.metaComparison.matchedMetaCardsCount}/6 cartas de referência presentes
                 · Uma referência:{' '}
                 <span className="text-gold-text font-bold">
@@ -210,12 +215,8 @@ export default function ArenaSelectedGuide({
             variant="inline"
             defaultOpen={false}
             title="Por que essa escalação & Cobertura de Papéis"
-            subtitle="Decomposição da pontuação na divisão e alternativas da reserva"
-            summary={
-              selectedArenaSlot.explanation?.breakdown?.totalScore
-                ? `${selectedArenaSlot.explanation.breakdown.totalScore.toLocaleString()} pts`
-                : null
-            }
+            subtitle="Sinergia com a Uma, papéis das skills e alternativas da reserva"
+            summary={`Sinergia ${deckSynergy.label}`}
             accentClass="text-sky"
           >
             <div className="space-y-3 text-2xs">
@@ -241,42 +242,12 @@ export default function ArenaSelectedGuide({
                 </div>
               )}
 
-              {selectedArenaSlot.explanation?.breakdown && (
-                <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
-                  <Panel variant="subpanel" className="p-2">
-                    <div className="text-ink-muted font-bold">Aptidão</div>
-                    <div className="font-black text-ink tabular-nums">
-                      {selectedArenaSlot.explanation.breakdown.suitability}
-                    </div>
-                  </Panel>
-                  <Panel variant="subpanel" className="p-2">
-                    <div className="text-ink-muted font-bold">Contrib. Deck</div>
-                    <div className="font-black editorial-accent tabular-nums">
-                      {selectedArenaSlot.explanation.breakdown.deckContrib}
-                    </div>
-                  </Panel>
-                  <Panel variant="subpanel" className="p-2">
-                    <div className="text-ink-muted font-bold">Bônus Gold</div>
-                    <div className="font-black text-gold-text tabular-nums">
-                      {selectedArenaSlot.explanation.breakdown.goldBonus}
-                    </div>
-                  </Panel>
-                  <Panel variant="subpanel" className="p-2">
-                    <div className="text-ink-muted font-bold">Fator Estilo</div>
-                    <div className="font-black text-sky tabular-nums">
-                      ×{selectedArenaSlot.explanation.breakdown.styleFactor ?? 1}
-                    </div>
-                  </Panel>
-                  <Panel variant="subpanel" className="p-2">
-                    <div className="text-ink-muted font-bold">Cobertura</div>
-                    <div className="font-black text-ink tabular-nums">
-                      {selectedArenaSlot.explanation.breakdown.portfolioNet >= 0
-                        ? `+${selectedArenaSlot.explanation.breakdown.portfolioNet}`
-                        : selectedArenaSlot.explanation.breakdown.portfolioNet}
-                    </div>
-                  </Panel>
-                </div>
-              )}
+              <Panel variant="subpanel" className="p-3 space-y-1">
+                <div className={`font-black ${synergyToneClass(deckSynergy.tone)}`}>Sinergia {deckSynergy.label}</div>
+                {deckSynergy.reasons?.slice(0, 4).map((reason) => <p key={reason} className="text-ink-secondary">{reason}</p>)}
+                {!deckSynergy.reasons?.length && <p className="text-ink-secondary">{deckSynergy.reason}</p>}
+                {deckSynergy.cautions?.slice(0, 3).map((reason) => <p key={reason} className="text-gold-text">{reason}</p>)}
+              </Panel>
 
               {selectedArenaSlot.explanation?.topSwaps?.length > 0 && (
                 <div className="space-y-1.5">
@@ -293,7 +264,7 @@ export default function ArenaSelectedGuide({
                               sw.deltaPoints >= 0 ? 'editorial-accent' : 'text-sakura'
                             }`}
                           >
-                            {sw.deltaPoints >= 0 ? `+${sw.deltaPoints}` : sw.deltaPoints} pts
+                            {sw.deltaPoints > 0 ? 'Alternativa promissora' : sw.deltaPoints === 0 ? 'Equivalente' : 'Menos adequada'}
                           </span>
                         </div>
                         <div className="text-ink-secondary">{sw.reason}</div>
@@ -368,6 +339,7 @@ export default function ArenaSelectedGuide({
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             {(selectedArenaSlot.recommendedDeck || []).map((item, idx) => {
               const cardMaster = repo.getSupportCard(item.cardId);
+              const cardSynergy = describeCardSynergy({ ...item, master: cardMaster }, context);
               return (
                 <div
                   key={`${item.cardId}-${idx}`}
@@ -408,9 +380,10 @@ export default function ArenaSelectedGuide({
                       </div>
                     </div>
                   </div>
-                  {item.reason && (
-                    <div className="text-2xs text-ink-secondary leading-snug">{item.reason}</div>
-                  )}
+                  <div className="space-y-0.5">
+                    <div className={`text-2xs font-black ${synergyToneClass(cardSynergy.tone)}`}>Sinergia {cardSynergy.label}</div>
+                    <div className="text-2xs text-ink-secondary leading-snug">{cardSynergy.reason}</div>
+                  </div>
                   {(() => {
                     const details =
                       item.matchedHintDetails && item.matchedHintDetails.length > 0

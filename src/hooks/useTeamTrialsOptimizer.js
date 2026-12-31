@@ -57,8 +57,9 @@ export function useTeamTrialsOptimizer({
       scenarioId,
       styleOverrides,
       manualSeq,
+      engine,
     }),
-    [ownedUmas, ownedCards, ownedParents, scenarioId, styleOverrides, manualSeq]
+    [ownedUmas, ownedCards, ownedParents, scenarioId, styleOverrides, manualSeq, engine]
   );
 
   useEffect(() => {
@@ -125,7 +126,9 @@ export function useTeamTrialsOptimizer({
     workerState.failedJob !== activeJob;
 
   return {
-    arenaTeam: hasWorkerSupport ? workerState.team : syncTeam,
+    arenaTeam: hasWorkerSupport
+      ? (workerState.completedJob?.engine === engine ? workerState.team : null)
+      : syncTeam,
     isArenaOptimizing,
     optimizeNow,
   };

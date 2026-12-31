@@ -7,7 +7,8 @@ import {
 } from '../GameVisuals';
 import SectionDrawer from '../SectionDrawer';
 import { getSupportCardLevel } from '../gameVisualHelpers';
-import { Panel, ProgressTrack } from '../ui';
+import { Panel } from '../ui';
+import { describeCardSynergy, describeDeckSynergy, synergyToneClass } from '../../engine/synergyPresentation';
 
 const MATCH_STATUS_BADGE = {
   exact_mlb: {
@@ -49,6 +50,13 @@ export default function ArenaMetaCompareTab({
   metaCardsComparison,
   styleLabelMap,
 }) {
+  const contextFor = (division, slot = division?.mySlots?.[0]) => ({
+    repo, scenarioId: arenaScenarioId, distance: division?.distance,
+    surface: division?.surface, style: slot?.assignedStyle || division?.metaUmas?.[0]?.assignedStyle,
+    uma: slot?.umaInstance?.umaId ? repo.getUma(slot.umaInstance.umaId) : division?.metaUmas?.[0]?.uma,
+    goalMode: 'team_trials',
+  });
+  const deckFit = (division, slot) => describeDeckSynergy(slot, contextFor(division, slot));
   return (
     <div className="space-y-6">
       <Panel scenarioId={arenaScenarioId} accent="scenario" className="p-3 sm:p-5 space-y-4">
@@ -80,18 +88,11 @@ export default function ArenaMetaCompareTab({
                 <div className="flex items-center justify-between gap-1">
                   <span className="text-xs font-extrabold text-ink truncate">{divComp.label}</span>
                   <span className="text-2xs font-black font-mono text-sakura editorial-accent shrink-0 tabular-nums">
-                    {divComp.divMetaPercent}%
+                    {divComp.mySlots[0]?.metaComparison?.matchedMetaCardsCount ?? 0}/6 cartas
                   </span>
                 </div>
-                <ProgressTrack
-                  value={divComp.divMetaPercent}
-                  className="theme-arena-progress"
-                  max={100}
-                  label={`Força ${divComp.label}`}
-                  showHeader={false}
-                />
                 <div className="text-2xs text-ink-secondary flex justify-between font-semibold">
-                  <span>Deck: {divComp.deckMetaPercent}%</span>
+                  <span>{divComp.mySlots.length ? '1ª Uma: ' + deckFit(divComp, divComp.mySlots[0]).label : 'Sem deck'}</span>
                   <span>{divComp.slotsCount}/3 Umas</span>
                 </div>
               </button>
@@ -108,8 +109,7 @@ export default function ArenaMetaCompareTab({
                     Sua Build Atual ({activeMetaDiv.label})
                   </span>
                   <span className="text-xs font-black text-ink tabular-nums">
-                    {activeMetaDiv.myDivScore.toLocaleString()} pts · Deck{' '}
-                    {activeMetaDiv.myAvgDeckScore}
+                    {activeMetaDiv.mySlots.length}/3 Umas
                   </span>
                 </div>
                 <div className="text-xs text-ink-secondary">
@@ -141,7 +141,7 @@ export default function ArenaMetaCompareTab({
                             </span>
                           </div>
                           <span className="text-2xs font-extrabold text-turf editorial-accent shrink-0">
-                            Afinidade {sl.suitabilityScore}%
+                            Afinidade {sl.suitabilityScore}% · Sinergia {deckFit(activeMetaDiv, sl).label}
                           </span>
                         </div>
                       );
@@ -156,8 +156,7 @@ export default function ArenaMetaCompareTab({
                     {activeMetaDiv.sourceLabel || 'Referência ideal do app'} ({activeMetaDiv.label})
                   </span>
                   <span className="text-xs font-black text-gold-text tabular-nums theme-warning-copy">
-                    {activeMetaDiv.metaDivScore.toLocaleString()} pts · Deck{' '}
-                    {activeMetaDiv.metaDeckScore}
+                    {activeMetaDiv.metaDeck.length} cartas
                   </span>
                 </div>
                 <div className="text-xs text-gold-text theme-warning-copy">
@@ -192,7 +191,7 @@ export default function ArenaMetaCompareTab({
               title="Comparação Slot a Slot: Meu Deck vs Deck Meta MLB"
               summary={
                 activeMetaDiv.mySlots[0]?.metaComparison
-                  ? `${activeMetaDiv.mySlots[0].metaComparison.matchedMetaCardsCount}/6 cartas meta · ${activeMetaDiv.deckMetaPercent}%`
+                  ? `${activeMetaDiv.mySlots[0].metaComparison.matchedMetaCardsCount}/6 cartas meta`
                   : null
               }
               accentClass="text-sakura"
@@ -211,6 +210,9 @@ export default function ArenaMetaCompareTab({
                   }))
                 ).map((pair) => {
                   const badge = MATCH_STATUS_BADGE[pair.matchStatus] || MATCH_STATUS_BADGE.different;
+                  const context = contextFor(activeMetaDiv);
+                  const myFit = pair.myCard?.master ? describeCardSynergy(pair.myCard, context) : null;
+                  const metaFit = pair.metaCard?.master ? describeCardSynergy(pair.metaCard, context) : null;
                   return (
                     <Panel key={pair.slotIndex} variant="subpanel" className="p-3 space-y-2.5">
                       <div className="flex items-center justify-between gap-2">
@@ -259,8 +261,9 @@ export default function ArenaMetaCompareTab({
                                             : `${pair.myCard.uncapLevel}LB`;
                                         return level < lbCap ? `${lbLabel} Lv${level}` : lbLabel;
                                       })()}{' '}
-                                  · {pair.myCard.trainingScore} pts
+                                  {myFit && myFit.label !== 'Sem perfil' && <span className={synergyToneClass(myFit.tone)}> · Sinergia {myFit.label}</span>}
                                 </div>
+                                {myFit?.reason && <p className="text-2xs text-ink-secondary break-words">{myFit.reason}</p>}
                               </div>
                             </>
                           ) : (
@@ -284,9 +287,10 @@ export default function ArenaMetaCompareTab({
                                   {pair.metaCard.master.name}
                                 </div>
                                 <div className="text-2xs text-gold-text">
-                                  {pair.metaCard.master.cardType} · {pair.metaCard.trainingScore}{' '}
-                                  pts
+                                  {pair.metaCard.master.cardType}
+                                  {metaFit && metaFit.label !== 'Sem perfil' && <span className={synergyToneClass(metaFit.tone)}> · Sinergia {metaFit.label}</span>}
                                 </div>
+                                {metaFit?.reason && <p className="text-2xs text-ink-secondary break-words">{metaFit.reason}</p>}
                               </div>
                             </>
                           )}
@@ -401,7 +405,7 @@ export default function ArenaMetaCompareTab({
                       <div className="text-2xs text-ink-secondary flex items-center gap-1.5">
                         <SupportTypeIcon type={mc.master.cardType} size="2xs" />
                         <span>
-                          {mc.master.cardType} · Meta Power {mc.metaPowerScore} ·{' '}
+                          {mc.master.cardType} ·{' '}
                           {mc.divisionsCount}{' '}
                           {mc.divisionsCount === 1 ? 'divisão' : 'divisões'}
                         </span>
@@ -422,8 +426,7 @@ export default function ArenaMetaCompareTab({
                   {mc.exactOwned ? (
                     <span className="font-bold text-turf">
                       {mc.master.name} (
-                      {mc.exactOwned.uncapLevel === 4 ? 'MLB' : `${mc.exactOwned.uncapLevel}LB`}) ·{' '}
-                      {mc.powerPercent}% do Meta
+                      {mc.exactOwned.uncapLevel === 4 ? 'MLB' : `${mc.exactOwned.uncapLevel}LB`})
                     </span>
                   ) : mc.bestOwnedAlternative ? (
                     <span className="font-bold text-sky truncate">
@@ -431,11 +434,11 @@ export default function ArenaMetaCompareTab({
                       {mc.bestOwnedAlternative.uncapLevel === 4
                         ? 'MLB'
                         : `${mc.bestOwnedAlternative.uncapLevel}LB`}
-                      ) · {mc.powerPercent}% do Meta
+                      )
                     </span>
                   ) : (
                     <span className="font-bold text-sakura">
-                      Sem carta {mc.master.cardType} no inventário (0%)
+                      Sem carta {mc.master.cardType} no inventário
                     </span>
                   )}
                 </div>

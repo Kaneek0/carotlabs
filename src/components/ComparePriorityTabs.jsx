@@ -318,7 +318,7 @@ export function CompareTab(props) {
         ) : compareMode === 'champions_meeting' ? (
           <ChampionsMeetingPanel onOpenSimulator={onOpenSimulator} onOpenCmEditions={onOpenCmEditions} />
         ) : compareMode === 'race_simulator' ? (
-          <RaceSimulatorGuidePanel setup={props.raceLabSetup} allMasterUmas={props.allMasterUmas} ownedUmas={props.ownedUmas}
+          <RaceSimulatorGuidePanel repo={props.repo} setup={props.raceLabSetup} allMasterUmas={props.allMasterUmas} ownedUmas={props.ownedUmas}
             onChange={props.onChangeRaceEdition} onChangeFree={props.onChangeFreeRace} onBack={props.onBackToCmEdition} />
         ) : compareMode === 'tierlist' ? (
           <MetaTierList {...props} tierMode={tierMode} setTierMode={setTierMode} cardTierMode={cardTierMode} setCardTierMode={setCardTierMode} />

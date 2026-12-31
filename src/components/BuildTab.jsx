@@ -5,8 +5,13 @@ import { getRatioPresetsForScenario } from '../data/deckRatios';
 import { recommendSkillsForBuild } from '../engine/SkillRecommender';
 import { buildSimulatorSkillPlan } from '../engine/skills/purchasePlan';
 import { cardConflictsWithUsedChars, getUmaCharacterKey } from '../engine/cardScoring';
+import { resolveTeamTrialsDeckMeta } from '../engine/teamTrialsDeckMeta';
+import bundledDeckSnapshot from '../data/team_trials_deck_usage.json';
+import bundledCareerSnapshot from '../data/community_support_usage.json';
+import { resolveCareerUsagePrior } from '../engine/careerUsagePrior';
 import { findExplicitMetaEntry } from '../engine/metaCompare';
-import { scoreDeckComponents } from '../engine/deckScore';
+import { scoreDeckComponents, deckCardAdjustment } from '../engine/deckScore';
+import { computeTargetStatsForBuild } from '../engine/deckBuilder';
 import UmaMoeParentsPanel from './UmaMoeParentsPanel';
 import { Panel, Button, SakuraPetals, Tabs } from './ui';
 import BuildConfigSidebar from './build/BuildConfigSidebar';
@@ -55,7 +60,7 @@ export default function BuildTab({
   ownedParents = [],
   allMasterUmas,
   allScenarios,
-  buildParams,
+  buildParams: inputBuildParams,
   setBuildParams,
   buildDetailTab,
   setBuildDetailTab,
@@ -65,6 +70,8 @@ export default function BuildTab({
   setSkillRoleFilter,
   handleSelectBuildUma,
 }) {
+  // A previously opened local build may still have the retired objective cached.
+  const buildParams = inputBuildParams.goalMode === 'champions_meeting' ? { ...inputBuildParams, goalMode: 'career' } : inputBuildParams;
   const [expandedSwapSlot, setExpandedSwapSlot] = useState(null);
 
   const ownedUmaMap = useMemo(() => new Map(ownedUmas.map((u) => [u.umaId, u])), [ownedUmas]);
@@ -154,6 +161,10 @@ export default function BuildTab({
     ]
   );
 
+  const observedDeckSnapshot = repo.getDataSnapshot?.('teamTrialsDeckUsage', bundledDeckSnapshot) || bundledDeckSnapshot;
+  const careerUsageSnapshot = repo.getDataSnapshot?.('communitySupportUsage', bundledCareerSnapshot) || bundledCareerSnapshot;
+  const metaDeckSnapshot = repo.getDataSnapshot?.('metaDecks') || null;
+
   const activeBuildBundle = useMemo(
     () =>
       targetMaster && activeUmaId
@@ -165,7 +176,7 @@ export default function BuildTab({
             buildParams.style,
             buildParams.surface,
             buildParams.goalMode || 'career',
-            { preferCurated: true, parentFocusStat: buildParams.parentFocusStat, parentGoal }
+            { preferCurated: true, observedTeamTrials: true, observedDeckSnapshot, observedCareer: true, careerUsageSnapshot, metaDeckSnapshot, parentFocusStat: buildParams.parentFocusStat, parentGoal }
           )
         : null,
     [
@@ -178,6 +189,7 @@ export default function BuildTab({
       buildParams.style,
       buildParams.surface,
       buildParams.goalMode,
+      observedDeckSnapshot, careerUsageSnapshot, metaDeckSnapshot,
       buildParams.parentFocusStat,
       parentGoal,
     ]
@@ -211,7 +223,7 @@ export default function BuildTab({
         st.id,
         buildParams.surface,
         buildParams.goalMode || 'career',
-        { parentFocusStat: buildParams.parentFocusStat, parentGoal }
+        { preferCurated: true, observedTeamTrials: true, observedDeckSnapshot, observedCareer: true, careerUsageSnapshot, metaDeckSnapshot, parentFocusStat: buildParams.parentFocusStat, parentGoal }
       );
       return {
         ...st,
@@ -224,6 +236,7 @@ export default function BuildTab({
   }, [
     targetMaster,
     normalizedDetailTab,
+    observedDeckSnapshot, careerUsageSnapshot, metaDeckSnapshot,
     strategyDefs,
     buildParams.style,
     buildParams.surface,
@@ -258,7 +271,7 @@ export default function BuildTab({
             buildParams.surface,
             buildParams.goalMode || 'career',
             ownedCards,
-            { umaInstance: effectiveInstance, preferCurated: true, parentFocusStat: buildParams.parentFocusStat, parentGoal }
+            { umaInstance: effectiveInstance, preferCurated: true, observedTeamTrials: true, observedDeckSnapshot, observedCareer: true, careerUsageSnapshot, metaDeckSnapshot, parentFocusStat: buildParams.parentFocusStat, parentGoal }
           )
         : null,
     [
@@ -270,6 +283,7 @@ export default function BuildTab({
       buildParams.style,
       buildParams.surface,
       buildParams.goalMode,
+      observedDeckSnapshot, careerUsageSnapshot, metaDeckSnapshot,
       buildParams.parentFocusStat,
       parentGoal,
       ownedCards,
@@ -307,23 +321,23 @@ export default function BuildTab({
     [scenarioRatioPresets, selectedPresetId]
   );
 
-  const explicitMetaGuideEntry = useMemo(
-    () =>
-      findExplicitMetaEntry({
-        scenarioId: buildParams.scenarioId,
-        distance: buildParams.distance,
-        style: buildParams.style,
-        goalMode: buildParams.goalMode || 'career',
-        umaId: activeUmaId,
-      }),
-    [
-      buildParams.scenarioId,
-      buildParams.distance,
-      buildParams.style,
-      buildParams.goalMode,
-      activeUmaId,
-    ]
-  );
+  const explicitMetaGuideEntry = useMemo(() => {
+    const context = { scenarioId: buildParams.scenarioId, distance: buildParams.distance,
+      style: buildParams.style, surface: buildParams.surface, goalMode: buildParams.goalMode || 'career', umaId: activeUmaId, source: metaDeckSnapshot };
+    if (context.goalMode === 'team_trials') return resolveTeamTrialsDeckMeta(context, observedDeckSnapshot);
+    if (context.goalMode === 'career') {
+      const prior = resolveCareerUsagePrior(context, careerUsageSnapshot);
+      const editorial = findExplicitMetaEntry({ ...context, exactContext: true });
+      return prior ? { ...prior, ratio: editorial?.ratio || null } : editorial ? { ratio: editorial.ratio } : null;
+    }
+    return findExplicitMetaEntry(context);
+  }, [buildParams.scenarioId, buildParams.distance, buildParams.style, buildParams.surface, buildParams.goalMode,
+    activeUmaId, observedDeckSnapshot, careerUsageSnapshot, metaDeckSnapshot]);
+
+  const scoreTargetStamina = activeScenario ? computeTargetStatsForBuild({
+    scenario: activeScenario, distance: buildParams.distance, style: buildParams.style,
+    goalMode: buildParams.goalMode || 'career', parentFocusStat: buildParams.parentFocusStat,
+  }).Stamina : undefined;
 
   const customPresetDeck = useMemo(() => {
     if (!selectedRatioPreset || !targetMaster || !activeScenario) return null;
@@ -339,6 +353,7 @@ export default function BuildTab({
           goalMode: buildParams.goalMode || 'career',
           parentGoal,
           scenarioId: buildParams.scenarioId,
+          targetStamina: scoreTargetStamina,
         });
       })
       .filter(Boolean);
@@ -381,6 +396,7 @@ export default function BuildTab({
     effectiveInstance,
     effectiveInventory,
     explicitMetaGuideEntry,
+    scoreTargetStamina,
   ]);
 
   const effectiveActiveDeck = customPresetDeck || activeDeck;
@@ -408,6 +424,7 @@ export default function BuildTab({
           goalMode: buildParams.goalMode || 'career',
           parentGoal,
           scenarioId: buildParams.scenarioId,
+          targetStamina: scoreTargetStamina,
         });
         return {
           cardId: sc.instance.cardId,
@@ -417,6 +434,8 @@ export default function BuildTab({
           trainingScore: sc.trainingScore || 0,
           cardStats: sc.cardStats,
           synergyScore: sc.synergyScore || 0,
+          eventAdjustment: sc.eventAdjustment ?? 0,
+          aptitudeBonus: sc.aptitudeBonus ?? 0,
           score: sc.score || 0,
           goldTradeoff: sc.goldTradeoff,
           goldSummary: sc.goldSummary,
@@ -437,6 +456,7 @@ export default function BuildTab({
     buildParams.goalMode,
     parentGoal,
     buildParams.scenarioId,
+    scoreTargetStamina,
   ]);
 
   const allUsableRentalCards = useMemo(() => {
@@ -456,6 +476,7 @@ export default function BuildTab({
           goalMode: buildParams.goalMode || 'career',
           parentGoal,
           scenarioId: buildParams.scenarioId,
+          targetStamina: scoreTargetStamina,
         });
         return {
           cardId: sc.instance.cardId,
@@ -465,6 +486,8 @@ export default function BuildTab({
           trainingScore: sc.trainingScore || 0,
           cardStats: sc.cardStats,
           synergyScore: sc.synergyScore || 0,
+          eventAdjustment: sc.eventAdjustment ?? 0,
+          aptitudeBonus: sc.aptitudeBonus ?? 0,
           score: sc.score || 0,
           goldTradeoff: sc.goldTradeoff,
           goldSummary: sc.goldSummary,
@@ -489,6 +512,7 @@ export default function BuildTab({
     parentGoal,
     buildParams.scenarioId,
     activeScenario?.linkCardId,
+    scoreTargetStamina,
   ]);
 
   const displayedDeck = useMemo(() => {
@@ -585,6 +609,7 @@ export default function BuildTab({
               style: buildParams.style,
               surface: buildParams.surface,
               goalMode: buildParams.goalMode || 'career',
+              targetStamina: scoreTargetStamina,
             })
           : null
         : effectiveActiveDeck?.harmonySummary || null,
@@ -602,8 +627,19 @@ export default function BuildTab({
       buildParams.surface,
       buildParams.goalMode,
       effectiveActiveDeck,
+      scoreTargetStamina,
     ]
   );
+
+  const skillHarmony = useMemo(() => {
+    if (normalizedDetailTab !== 'skills' || !parentGoal || !targetMaster || !activeScenario) return activeHarmony;
+    return engine.analyzeDeckHarmony({
+      uma: targetMaster, umaInstance: effectiveInstance, scenario: activeScenario,
+      deckCards: displayedDeck.map(c => ({ ...c, master: repo.getSupportCard(c.cardId) })),
+      distance: parentGoal.distance, style: parentGoal.style, surface: parentGoal.surface,
+      goalMode: 'parents',
+    });
+  }, [normalizedDetailTab, parentGoal, targetMaster, activeScenario, engine, effectiveInstance, displayedDeck, repo, activeHarmony]);
 
   const displayedPortfolio = isManualMode
     ? activeHarmony?.portfolio || null
@@ -623,31 +659,6 @@ export default function BuildTab({
             effectiveActiveDeck?.explanation?.breakdown?.scenarioLinkBonus ??
             0
         );
-  const displayedMetaBonus =
-    hasSlotOverrides || isManualMode
-      ? (() => {
-          const keySet = new Set(
-            effectiveActiveDeck?.metaGuideKeyCardIds?.length
-              ? effectiveActiveDeck.metaGuideKeyCardIds
-              : explicitMetaGuideEntry?.keyCardIds || []
-          );
-          const altSet = new Set(
-            effectiveActiveDeck?.metaGuideAltCardIds?.length
-              ? effectiveActiveDeck.metaGuideAltCardIds
-              : explicitMetaGuideEntry?.alternativeCardIds || []
-          );
-          const keyB = Number(metaWeights.deckSearch?.metaGuidance?.keyCardBonus ?? 28);
-          const altB = Number(metaWeights.deckSearch?.metaGuidance?.alternativeCardBonus ?? 14);
-          return displayedDeck.reduce(
-            (acc, c) => acc + (keySet.has(c.cardId) ? keyB : altSet.has(c.cardId) ? altB : 0),
-            0
-          );
-        })()
-      : Number(
-          effectiveActiveDeck?.metaGuidanceBonus ??
-            effectiveActiveDeck?.explanation?.breakdown?.metaGuidanceBonus ??
-            0
-        );
   const displayedDeckScore =
     isManualMode && displayedDeck.length === 0
       ? 0
@@ -655,7 +666,7 @@ export default function BuildTab({
         ? scoreDeckComponents({
             training: displayedTotalTraining, synergy: displayedTotalSynergy,
             coverage: displayedPortfolio?.netAdjustment, link: displayedLinkBonus,
-            meta: displayedMetaBonus, synergyWeight: synergyDeckWeight,
+            adjustment: deckCardAdjustment(displayedDeck), synergyWeight: synergyDeckWeight,
           })
         : effectiveActiveDeck?.deckScore || 0;
 
@@ -787,7 +798,7 @@ export default function BuildTab({
     if (normalizedDetailTab !== 'skills' || !targetMaster) return null;
     const context = {
       distance: parentGoal?.distance || buildParams.distance, style: parentGoal?.style || buildParams.style, surface: parentGoal?.surface || buildParams.surface,
-      parentGoal, goalMode: buildParams.goalMode || 'career', targetStamina: effectiveActiveDeck?.targetStats?.Stamina,
+      parentGoal, goalMode: buildParams.goalMode || 'career', targetStamina: scoreTargetStamina,
     };
     const { prioritySkills } = recommendSkillsForBuild({
       ...context, includeAllCandidates: true, uma: targetMaster, umaInstance: effectiveInstance,
@@ -795,7 +806,7 @@ export default function BuildTab({
     });
     return buildSimulatorSkillPlan(prioritySkills, context);
   }, [normalizedDetailTab, targetMaster, buildParams.distance, buildParams.style, buildParams.surface,
-    buildParams.goalMode, parentGoal, effectiveActiveDeck?.targetStats?.Stamina, effectiveInstance, displayedDeck, repo]);
+    buildParams.goalMode, parentGoal, scoreTargetStamina, effectiveInstance, displayedDeck, repo]);
   const roleTabs = [
     'ALL',
     'Velocidade',
@@ -859,14 +870,6 @@ export default function BuildTab({
 
   return (
     <div data-scenario={buildParams.scenarioId} className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-      {buildParams.cmRace && buildParams.surface === buildParams.cmRace.surface && buildParams.distance === buildParams.cmRace.distance && (
-        <aside className="lg:col-span-3 rounded-card border border-line bg-surface p-3 text-sm text-ink-secondary flex flex-wrap items-center justify-between gap-2" aria-label="Pista do Champions Meeting">
-          <p><strong className="text-ink">{buildParams.cmRace.label} · {buildParams.cmRace.track} · {buildParams.cmRace.meters} m</strong>
-            {' · '}{buildParams.cmRace.surface}{buildParams.cmRace.projected ? ' · Projeção JP' : ''}. Referência da prova; o Simulador usa a faixa de distância, não o traçado.
-            {buildParams.cmRace.requestedStyle === 'Runaway' && ' A sugestão de deck usa a base de Front Runner. Teste Runaway no Simulador de Corridas.'}</p>
-          <button type="button" className="font-bold text-turf hover:underline" onClick={() => setBuildParams((prev) => ({ ...prev, cmRace: null }))}>Limpar pista de referência</button>
-        </aside>
-      )}
       <BuildConfigSidebar
         repo={repo}
         ownedUmas={ownedUmas}
@@ -952,10 +955,6 @@ export default function BuildTab({
                 selectedDeckIndex={selectedDeckIndex}
                 setSelectedDeckIndex={setSelectedDeckIndex}
                 sixDeckSlots={sixDeckSlots}
-                displayedTotalTraining={displayedTotalTraining}
-                displayedTotalSynergy={displayedTotalSynergy}
-                displayedLinkBonus={displayedLinkBonus}
-                displayedMetaBonus={displayedMetaBonus}
                 displayedDeckScore={displayedDeckScore}
                 displayedPortfolio={displayedPortfolio}
                 hasSlotOverrides={hasSlotOverrides}
@@ -967,10 +966,12 @@ export default function BuildTab({
                   surface: buildParams.surface,
                   goalMode: buildParams.goalMode || 'career',
                   parentGoal,
+                  targetStamina: scoreTargetStamina,
                   linkCardId: activeScenario?.linkCardId,
                   linkBonus: Number(linkBonusMap[activeScenario?.id] ?? linkBonusMap.default ?? 120),
                   metaKeyIds: effectiveActiveDeck?.metaGuideKeyCardIds?.length ? effectiveActiveDeck.metaGuideKeyCardIds : explicitMetaGuideEntry?.keyCardIds || [],
                   metaAltIds: effectiveActiveDeck?.metaGuideAltCardIds?.length ? effectiveActiveDeck.metaGuideAltCardIds : explicitMetaGuideEntry?.alternativeCardIds || [],
+                  metaCardBonuses: effectiveActiveDeck?.metaGuideCardBonuses || explicitMetaGuideEntry?.cardBonuses || null,
                   metaKeyBonus: Number(metaWeights.deckSearch?.metaGuidance?.keyCardBonus ?? 28),
                   metaAltBonus: Number(metaWeights.deckSearch?.metaGuidance?.alternativeCardBonus ?? 14),
                   synergyWeight: synergyDeckWeight,
@@ -980,6 +981,8 @@ export default function BuildTab({
                 handleSwapSlotCard={handleSwapSlotCard}
                 handleResetSlotCard={handleResetSlotCard}
                 handleResetAllSlots={handleResetAllSlots}
+                observedMeta={buildParams.goalMode === 'team_trials' ? explicitMetaGuideEntry : null}
+                careerMeta={(buildParams.goalMode || 'career') === 'career' ? explicitMetaGuideEntry : null}
                 metaReferenceDeck={metaReferenceDeck}
                 metaComparison={metaComparison}
                 isManualMode={isManualMode}
@@ -995,7 +998,7 @@ export default function BuildTab({
 
             {normalizedDetailTab === 'skills' && (
               <BuildSkillsWorkspace
-                activeHarmony={activeHarmony}
+                activeHarmony={skillHarmony}
                 roleTabs={roleTabs}
                 skillRoleFilter={skillRoleFilter}
                 setSkillRoleFilter={setSkillRoleFilter}
@@ -1016,6 +1019,9 @@ export default function BuildTab({
             {normalizedDetailTab === 'uma' && (
               <BuildUmaWorkspace
                 buildParams={buildParams}
+                repo={repo}
+                targetMaster={targetMaster}
+                activeScenario={activeScenario}
                 setBuildParams={setBuildParams}
                 setSelectedDeckIndex={setSelectedDeckIndex}
                 setExpandedSwapSlot={setExpandedSwapSlot}

@@ -48,7 +48,6 @@ const TYPE_OPTIONS = [
 
 export default function InventoryCardsTray({
   repo,
-  engine,
   ownedCards,
   filteredOwnedCards,
   normalizedCardSearch,
@@ -534,28 +533,13 @@ export default function InventoryCardsTray({
                           </div>
                         </div>
 
-                        {(() => {
-                          const cardPower = engine
-                            ? engine.calculateCardPowerScore(
-                                {
-                                  cardId: c.cardId,
-                                  uncapLevel: c.uncapLevel,
-                                  cardLevel: level,
-                                },
-                                'Medium'
-                              )
-                            : null;
-                          return (
-                            <SupportCardStatsStrip
-                              master={master}
-                              stats={lbStats}
-                              uncapLevel={c.uncapLevel}
-                              className="inventory-card-stats"
-                              powerScore={cardPower}
-                              variant="grid"
-                            />
-                          );
-                        })()}
+                        <SupportCardStatsStrip
+                          master={master}
+                          stats={lbStats}
+                          uncapLevel={c.uncapLevel}
+                          className="inventory-card-stats"
+                          variant="grid"
+                        />
 
                         <div className="flex flex-wrap justify-between items-center pt-2.5 mt-auto border-t border-line gap-2">
                           <span

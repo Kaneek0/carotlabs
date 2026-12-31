@@ -13,8 +13,10 @@ export function findExplicitMetaEntry({
   umaId = null,
   surface = null,
   exactContext = false,
+  source = null,
 } = {}) {
-  const entries = Array.isArray(metaDecksData?.entries) ? metaDecksData.entries : [];
+  const dataset = source || metaDecksData;
+  const entries = Array.isArray(dataset?.entries) ? dataset.entries : [];
   if (entries.length === 0) return null;
   if (exactContext) {
     const matching = entries.filter((e) =>
@@ -105,7 +107,7 @@ export function compareToMeta(deck, explicitMetaOrContext = null, options = {}) 
     ? null
     : looksLikeExplicitEntry
       ? explicitMetaOrContext
-      : findExplicitMetaEntry({ scenarioId, distance, style, goalMode, umaId });
+      : findExplicitMetaEntry({ scenarioId, distance, style, goalMode, umaId, surface, source: repo?.getDataSnapshot?.('metaDecks') });
 
   let sourceMode = 'explicit_meta';
   let sourceLabel = explicitEntry?.sourceLabel || 'Meta de referência';
@@ -136,6 +138,8 @@ export function compareToMeta(deck, explicitMetaOrContext = null, options = {}) 
       );
     }
   }
+
+  if (!explicitEntry && referenceDeck?.sample && referenceDeck?.sourceLabel) sourceLabel = referenceDeck.sourceLabel;
 
   const keyCardIds = explicitEntry
     ? Array.isArray(explicitEntry.keyCardIds) && explicitEntry.keyCardIds.length > 0
@@ -325,8 +329,8 @@ export function compareToMeta(deck, explicitMetaOrContext = null, options = {}) 
 
   const rawScoreDelta =
     referenceDeckScore > 0 ? Math.round(deckScore - referenceDeckScore) : 0;
-  const scoreDelta =
-    sourceMode === 'app_ideal_fallback' ? Math.min(0, rawScoreDelta) : rawScoreDelta;
+  const scoreDelta = !options.fixedReference && sourceMode === 'app_ideal_fallback'
+    ? Math.min(0, rawScoreDelta) : rawScoreDelta;
 
   const rawMetaPercent =
     referenceDeckScore > 0
@@ -336,7 +340,7 @@ export function compareToMeta(deck, explicitMetaOrContext = null, options = {}) 
         : 100;
 
   // Nunca exibir 100% junto com cartas-chave ausentes contra a referência ideal do app
-  const metaPercent =
+  const metaPercent = options.fixedReference ? (resolvedKeyCount > 0 ? Math.round(100 * resolvedMatchedCards.length / resolvedKeyCount) : 0) :
     sourceMode === 'app_ideal_fallback' && resolvedMissingCards.length > 0 && rawMetaPercent >= 100
       ? 99
       : sourceMode === 'app_ideal_fallback'
@@ -349,8 +353,9 @@ export function compareToMeta(deck, explicitMetaOrContext = null, options = {}) 
     sourceLabel,
     sourceMeta: {
       title: resolvedTitle,
-      source: explicitEntry?.source || 'Cálculo interno do app',
-      updatedAt: explicitEntry?.updatedAt || null,
+      source: explicitEntry?.source || referenceDeck?.source || 'Cálculo interno do app',
+      updatedAt: explicitEntry?.updatedAt || referenceDeck?.updatedAt || null,
+      sample: referenceDeck?.sample || null,
       ratioSummary,
     },
     userDeckScore: roundedUserScore,

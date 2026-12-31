@@ -104,7 +104,6 @@ export function SupportCardStatsStrip({
   master = null,
   stats = null,
   uncapLevel = 4,
-  powerScore = null,
   variant = 'chips',
   className = '',
 }) {
@@ -162,6 +161,14 @@ export function SupportCardStatsStrip({
     ([, val]) => (Number(val) || 0) > 0
   );
 
+  const initialEntries = Object.entries(lbStats.initialStats || {}).filter(([, val]) => Number(val) > 0);
+  const initialTotal = initialEntries.reduce((n, [, val]) => n + Number(val), 0);
+  const startingStats = initialTotal > 0 ? (
+    <span title={initialEntries.map(([stat, val]) => `${stat === 'Wisdom' ? 'Wit' : stat} +${val}`).join(' · ') + ' (máximo do LB)'} className="text-2xs text-ink-secondary font-bold rounded-chip border border-line px-1.5 py-0.5">
+      Iniciais +{initialTotal}
+    </span>
+  ) : null;
+
   if (variant === 'grid') {
     const cells = [
       { label: 'FRIEND', value: `+${friend}%`, active: friend > 0, cls: 'text-sakura' },
@@ -191,19 +198,15 @@ export function SupportCardStatsStrip({
           ))}
         </div>
 
+        {startingStats && <div className="flex flex-wrap items-center gap-1">{startingStats}</div>}
+
         {(statBonusEntries.length > 0 ||
           sp > 0 ||
           energyRed > 0 ||
           eventRec > 0 ||
           failProt > 0 ||
-          witRec > 0 ||
-          powerScore !== null) && (
+          witRec > 0) && (
           <div className="support-card-stat-pills theme-stat-pills flex flex-wrap items-center gap-1 text-2xs font-bold tabular-nums">
-            {powerScore !== null && (
-              <span className="px-1.5 py-0.5 rounded-chip bg-gold-bg text-gold-text border border-gold-solid font-black support-power-score">
-                Poder {powerScore} pts
-              </span>
-            )}
             {statBonusEntries.map(([st, val]) => (
               <SupportAttributeBonus key={st} stat={st} value={val} />
             ))}
@@ -252,6 +255,7 @@ export function SupportCardStatsStrip({
         {race > 0 && <span className="text-turf">Race {race}%</span>}
         {fan > 0 && <span className="text-stat-stamina-text">Fan {fan}%</span>}
         {sp > 0 && <span className="text-sky">SP +{sp}</span>}
+        {startingStats}
         {statBonusEntries.map(([st, val]) => (
           <SupportAttributeBonus key={st} stat={st} value={val} inline />
         ))}
@@ -316,6 +320,7 @@ export function SupportCardStatsStrip({
           SP +{sp}
         </span>
       )}
+      {startingStats}
       {statBonusEntries.map(([st, val]) => (
         <SupportAttributeBonus key={st} stat={st} value={val} />
       ))}

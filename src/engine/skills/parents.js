@@ -37,6 +37,7 @@ export function buildCoreParentRecommendations({
   ownedParents = [],
   allCards = [],
   goalMode = 'career',
+  parentUsageSnapshot,
 }) {
   const cardById = new Map((allCards || []).map((c) => [c.id, c]));
   const ownedByUmaId = new Map((ownedUmas || []).map((u) => [u.umaId, u]));
@@ -85,7 +86,7 @@ export function buildCoreParentRecommendations({
   const optionalWhiteIds = whiteSparkPlan.optionalWhiteFactorIds || [];
 
   const isTeamTrials = goalMode === 'team_trials';
-  const observedContext = isTeamTrials ? resolveTeamTrialsParentMeta({ uma, surface, distance, style }) : null;
+  const observedContext = isTeamTrials ? resolveTeamTrialsParentMeta({ uma, surface, distance, style }, parentUsageSnapshot) : null;
   const candidateEntries = observedContext ? rankTeamTrialsParentEntries(observedContext, { surface, distance, style }) : TEAM_TRIALS_ULTIMATE_CATALOG;
   const scoredUltimates = [];
   const seenBaseNames = new Set([uma.name]);

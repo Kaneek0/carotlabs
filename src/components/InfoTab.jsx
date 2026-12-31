@@ -7,6 +7,8 @@ import {
   ExternalLink,
   ArrowRight,
   Clock,
+  CalendarDays,
+  Trophy,
   CheckCircle2,
   ShieldAlert,
 } from 'lucide-react';
@@ -147,6 +149,10 @@ const APP_MODULES = [
     description:
       'Compare cartas lado a lado por LB, pesquise skills de meta, compare duas skills e veja o plano de prioridade de Limit Break e Potential.',
   },
+  { tabId:'calendar',title:'Calendário Global',icon:CalendarDays,
+    description:'Linha do tempo de banners, eventos e Champions Meeting, separando confirmações e estimativas.' },
+  { tabId:'champions',title:'Champions Meeting',icon:Trophy,
+    description:'Edições, pistas, guias e simulação própria do modo competitivo.' },
   {
     tabId: 'scenarios',
     title: 'Guia de Cenários',
@@ -175,10 +181,12 @@ export default function InfoTab({
   ownedCards,
   ownedParents,
   isSyncing,
+  syncStatus,
   handleSyncRemote,
   setActiveTab,
 }) {
   const hasRemoteSync = Boolean(dbMeta?.syncedAt);
+  const coverage = dbMeta?.syncCoverage;
 
   useEffect(() => {
     if (window.location.hash === '#fontes-metadados') {
@@ -274,7 +282,7 @@ export default function InfoTab({
               </h3>
             </div>
             <p className="text-xs text-ink-secondary leading-relaxed">
-              Atualiza localmente o catálogo de Umas, Cartas de Suporte, títulos, skills e versão do servidor Global diretamente das fontes de dados configuradas. Seu inventário pessoal e parentes permanecem intactos no navegador.
+              O CarotLabs verifica atualizações automaticamente ao abrir, em segundo plano. As alterações ficam disponíveis em todas as abas sem recarregar. Seu inventário pessoal e Parents permanecem intactos no navegador. Use o botão apenas se quiser forçar uma nova consulta. No Pages, o calendário e os snapshots de uso têm atualização agendada a cada seis horas, além das publicações.
             </p>
           </div>
 
@@ -290,13 +298,40 @@ export default function InfoTab({
           </Button>
         </div>
 
+        {syncStatus?.state && <Panel variant="subpanel" data-testid="auto-sync-status" className="p-3 text-xs text-ink-secondary space-y-1">
+          <div className="font-extrabold text-ink">Verificação automática {syncStatus.state==='checking' ? 'em andamento' : syncStatus.state==='current' ? 'concluída' : syncStatus.state==='partial' ? 'parcial' : syncStatus.state==='offline' ? 'indisponível no momento' : 'habilitada'}</div>
+          {syncStatus.checkedAt && <div>Última consulta: {formatDatePtBr(syncStatus.checkedAt)}</div>}
+          {['partial','offline'].includes(syncStatus.state) && <div>Fontes indisponíveis mantêm os últimos dados válidos. Nenhum item pessoal é removido.</div>}
+        </Panel>}
+        {coverage && (
+          <Panel variant="subpanel" className="p-3.5 space-y-1 text-xs" data-testid="sync-coverage">
+            <div className="font-bold text-ink">Cobertura da última sincronização</div>
+            <p className="text-2xs text-ink-secondary">
+              Catálogo: {coverage.catalog === 'online' ? 'consultado online' : coverage.catalog === 'cached' ? 'verificado recentemente' : coverage.catalog === 'partial' ? 'verificação parcial' : 'última base válida mantida'}.
+            </p>
+            <p className="text-2xs text-ink-secondary">
+              Skills: {coverage.skills === 'online' ? 'fonte online consultada' : coverage.skills === 'cached' ? 'verificadas recentemente' : 'última base válida mantida'} ({coverage.skillCount} registros).
+            </p>
+            <p className="text-2xs text-ink-secondary">
+              Calendário Global, Champions Meeting, eventos, evoluções e snapshots: {coverage.published === 'published' ? 'versão publicada conferida' : coverage.published === 'partial' ? 'atualização parcial; dados anteriores preservados' : 'última versão disponível mantida'}.
+              {' '}Estatísticas observadas seguem a data de coleta em cada referência; não são dados ao vivo.
+            </p>
+            {coverage.publishedRevision && (
+              <p className="text-2xs text-ink-muted font-mono">Revisão dos dados: {coverage.publishedRevision.slice(0, 12)}</p>
+            )}
+            {coverage.failedDatasets?.length > 0 && (
+              <p className="text-2xs text-ink-muted">{coverage.failedDatasets.length} pacote(s) indisponível(is) ou incompatível(is).</p>
+            )}
+          </Panel>
+        )}
+
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
           <Panel variant="subpanel" className="p-3.5 flex items-start gap-2.5">
             <CheckCircle2 className="w-4 h-4 editorial-icon mt-0.5 shrink-0" />
             <div className="space-y-0.5 text-xs">
               <div className="font-bold text-ink">O que é atualizado na sincronização</div>
               <p className="text-2xs text-ink-secondary leading-relaxed">
-                Novas Umas lançadas no Global, novas cartas de suporte, atributos por Limit Break, eventos/hints e versão atualizada do jogo.
+                Catálogo, atributos por Limit Break, hints, títulos e dados de skills são consultados online. Os calendários Global e Champions Meeting e snapshots de uso são conferidos na versão publicada; os demais pacotes incluem eventos, evoluções e referências editoriais disponíveis. Guias editoriais, regras e assets que não têm fonte estruturada exigem uma nova versão do aplicativo.
               </p>
             </div>
           </Panel>

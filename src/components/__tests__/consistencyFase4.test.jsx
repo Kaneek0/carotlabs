@@ -82,7 +82,7 @@ describe('Fase 4 — Consistência, copy pt-BR, pluralização e proporções de
     unmount();
   });
 
-  it('exibe Power (Geral) quando distância é ALL, Power (Mile) quando Mile e analisa somente uma carta', () => {
+  it('exibe dados reais sem pontos artificiais quando distância é ALL ou Mile e analisa somente uma carta', () => {
     const cards = repo.getAllSupportCards();
     const { container, unmount } = mount(
       <CompareCardsPanel
@@ -101,7 +101,8 @@ describe('Fase 4 — Consistência, copy pt-BR, pluralização e proporções de
       />
     );
 
-    expect(container.textContent).toContain('Power (Geral)');
+    expect(container.textContent).not.toContain('Power (Geral)');
+    expect(container.textContent).toContain('A sinergia completa depende da Uma');
     expect(container.textContent).not.toContain('Power (Mile)');
     expect(container.querySelectorAll('[data-testid=card-analysis-panel]')).toHaveLength(1);
     const catalog = container.querySelector('[aria-label="Catálogo de cartas"]');
@@ -134,7 +135,8 @@ describe('Fase 4 — Consistência, copy pt-BR, pluralização e proporções de
         onOpenScenarioGuide={() => {}}
       />
     );
-    expect(mileContainer.textContent).toContain('Power (Mile)');
+    expect(mileContainer.textContent).not.toContain('Power (Mile)');
+    expect(mileContainer.textContent).toContain('A sinergia completa depende da Uma');
     unmountMile();
   });
 

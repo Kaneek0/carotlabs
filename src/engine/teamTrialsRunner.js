@@ -76,10 +76,9 @@ export async function executeTeamTrialsJob(payload) {
   activeCustomCards = Array.isArray(customCards) ? customCards : [];
 
   const overlaySig = JSON.stringify({
-    u: activeCustomUmas.length,
-    c: activeCustomCards.length,
-    su: activeSyncedData?.synced_umas?.length || 0,
-    sc: activeSyncedData?.synced_cards?.length || 0,
+    customUmas: activeCustomUmas,
+    customCards: activeCustomCards,
+    syncedData: activeSyncedData,
   });
 
   if (!workerRepoInstance) {
@@ -93,6 +92,7 @@ export async function executeTeamTrialsJob(payload) {
   } else if (overlaySig !== lastOverlaySig) {
     workerRepoInstance._syncedCache = activeSyncedData;
     workerRepoInstance.loadData(activeSyncedData);
+    workerEngineInstance = new RecommendationEngine(workerRepoInstance);
     lastOverlaySig = overlaySig;
   }
 

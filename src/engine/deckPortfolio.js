@@ -39,11 +39,19 @@ export function buildCardPortfolioProfile(
   const goldSkills = Array.isArray(cardMaster.goldSkillInfo?.goldSkills)
     ? cardMaster.goldSkillInfo.goldSkills
     : [];
-  const goldSet = new Set(goldSkills);
+  const normalizeSkillName = (name) => String(name || '').trim().toLowerCase();
+  const goldSet = new Set(goldSkills.map(normalizeSkillName).filter(Boolean));
+  const goldInfo = cardMaster.goldSkillInfo || {};
+  // "guaranteed" describes the event reward conditional on completing its chain.
+  // The source does not provide individual branch probabilities. Multiple Gold
+  // alternatives cannot be treated as simultaneous rewards without explicit proof.
+  const goldAvailable = goldInfo.goldSkillStatus === 'guaranteed' &&
+    !goldInfo.isGoldRng && !goldInfo.chainBreakRisk && goldSet.size === 1;
+  const conditionalRoles = new Set();
 
   const registerSkill = (skillName, isGold) => {
     if (!skillName || isNonSkillStatHint(skillName)) return;
-    const norm = String(skillName).trim().toLowerCase();
+    const norm = normalizeSkillName(skillName);
     if (seenSkillNames.has(norm)) return;
     seenSkillNames.add(norm);
 
@@ -59,10 +67,15 @@ export function buildCardPortfolioProfile(
     });
     if (!fit) return;
 
+    const conditional = isGold && !goldAvailable;
     if (ALL_TRACKED_ROLES.includes(fit.role)) {
-      rolesSet.add(fit.role);
+      (conditional ? conditionalRoles : rolesSet).add(fit.role);
     }
     skills.push({
+      conditional,
+      conditionalReason: conditional
+        ? goldSet.size > 1 ? 'alternative_gold_reward' : 'uncertain_gold_reward'
+        : null,
       skillName: fit.skillName,
       normalizedName: norm,
       groupId: fit.groupId || null,
@@ -74,12 +87,13 @@ export function buildCardPortfolioProfile(
   };
 
   goldSkills.forEach((g) => registerSkill(g, true));
-  hints.forEach((h) => registerSkill(h, goldSet.has(h)));
+  hints.forEach((h) => registerSkill(h, goldSet.has(normalizeSkillName(h))));
 
   return {
     cardId: cardMaster.id,
     cardName: cardMaster.name || cardMaster.id,
     roles: Array.from(rolesSet),
+    conditionalRoles: Array.from(conditionalRoles),
     skills,
   };
 }
@@ -223,6 +237,8 @@ export function analyzeDeckPortfolio({
   const roleCounts = Object.fromEntries(ALL_TRACKED_ROLES.map((r) => [r, 0]));
   const coveredSet = new Set();
   const collisionBuckets = new Map();
+  const conditionalSkills = [];
+  const conditionalRoleSet = new Set();
 
   const trackSourceSkills = (sourceName, profile) => {
     (profile?.roles || []).forEach((r) => {
@@ -231,6 +247,13 @@ export function analyzeDeckPortfolio({
       }
     });
     (profile?.skills || []).forEach((sk) => {
+      if (sk.conditional) {
+        conditionalSkills.push({ ...sk, sourceName });
+        if (sk.role in roleCounts) conditionalRoleSet.add(sk.role);
+        // No certainty: never claim coverage or penalize a Gold collision
+        // for a reward that may not be obtained.
+        return;
+      }
       if (sk.role in roleCounts) {
         roleCounts[sk.role] += 1;
         coveredSet.add(sk.role);
@@ -331,6 +354,8 @@ export function analyzeDeckPortfolio({
     covered,
     missing,
     requiredRoles,
+    conditionalSkills,
+    conditionalRoles: ALL_TRACKED_ROLES.filter((r) => conditionalRoleSet.has(r) && !coveredSet.has(r)),
     duplicates,
     roleCounts,
     coverageScore,

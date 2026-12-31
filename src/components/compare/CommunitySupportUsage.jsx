@@ -1,6 +1,6 @@
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import { BarChart3 } from 'lucide-react';
-import snapshot from '../../data/community_support_usage.json';
+import bundledSnapshot from '../../data/community_support_usage.json';
 import { buildCommunitySupportRows } from '../../engine/metaTierLists';
 import { useInventoryPagination } from '../../hooks/useInventoryPagination';
 import { SupportCardThumb, SupportTypeIcon } from '../GameVisuals';
@@ -15,14 +15,17 @@ const NUMBER = new Intl.NumberFormat('pt-BR');
 const SHARE = new Intl.NumberFormat('pt-BR', { style: 'percent', maximumFractionDigits: 2 });
 const date = (stamp) => stamp.slice(0, 10).split('-').reverse().join('/');
 
-export default function CommunitySupportUsage({ allMasterCards, onInspectCardInCompare }) {
+export default function CommunitySupportUsage({ repo, allMasterCards, onInspectCardInCompare }) {
+  const snapshot = repo?.getDataSnapshot?.('communitySupportUsage', bundledSnapshot) || bundledSnapshot;
   const [scenario, setScenario] = useState('all');
   const [sample, setSample] = useState('careers');
+  const [days, setDays] = useState('30');
   const isTeamTrials = sample === 'teamTrials';
-  const window = snapshot.periods['30'][scenario];
+  const period = snapshot.periods[days] ? days : '30';
+  const window = snapshot.periods[period][scenario];
   const bucket = window[sample];
-  const rows = useMemo(() => buildCommunitySupportRows(allMasterCards, bucket), [allMasterCards, bucket]);
-  const pagination = useInventoryPagination(rows, scenario + ':' + sample);
+  const rows = buildCommunitySupportRows(allMasterCards, bucket);
+  const pagination = useInventoryPagination(rows, scenario + ':' + sample + ':' + period);
   const source = new URL(snapshot.source);
   if (scenario !== 'all') source.searchParams.set('scen', scenario);
 
@@ -33,7 +36,7 @@ export default function CommunitySupportUsage({ allMasterCards, onInspectCardInC
           <BarChart3 className="size-4 editorial-icon" aria-hidden="true" /> Cartas mais usadas
         </h3>
         <p className="text-xs text-ink-secondary">
-          Global · Janela de 30 dias · Dados de {date(window.updated)}.{' '}
+          Global · Janela de {period} dias · Dados de {date(window.updated)}.{' '}
           <a className="underline editorial-accent" href={source.href} target="_blank" rel="noreferrer">Data: umas.gg</a>
         </p>
       </div>
@@ -44,6 +47,9 @@ export default function CommunitySupportUsage({ allMasterCards, onInspectCardInC
               aria-pressed={sample === key} onClick={() => setSample(key)}>{label}</Button>
           ))}
         </div>
+        <Select className="w-auto max-w-full text-xs" value={period} aria-label="Período das cartas mais usadas" onChange={(event) => setDays(event.target.value)}>
+          {Object.keys(snapshot.periods).map(value => <option key={value} value={value}>{value} dias</option>)}
+        </Select>
         <Select className="w-auto max-w-full text-xs" value={scenario} aria-label="Cenário das cartas mais usadas"
           onChange={(event) => setScenario(event.target.value)}>
           {SCENARIOS.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
@@ -54,7 +60,7 @@ export default function CommunitySupportUsage({ allMasterCards, onInspectCardInC
           {!isTeamTrials && bucket.from && bucket.to && <> Período: {date(bucket.from)} a {date(bucket.to)}.</>}
         </p>
         <p>{isTeamTrials
-          ? 'Decks de treino das Umas escaladas em Team Trials: Top 100 oficial e outros times monitorados. O filtro usa o cenário em que a Uma foi treinada.'
+          ? 'Decks de treino das Umas escaladas em Team Trials: Top 100 oficial e outros times monitorados. É uma amostra agregada, não um ranking Top 500. O filtro usa o cenário em que a Uma foi treinada.'
           : 'Decks das carreiras de veteranas emprestadas. A amostra tende a destacar as melhores carreiras, não todas as jogadas.'}</p>
         {bucket.decks > 0 && bucket.decks < 50 && <p className="font-semibold theme-warning-copy">Amostra pequena: poucas carreiras podem mudar bastante a ordem.</p>}
         <p>A porcentagem indica a presença da carta nos decks, não taxa de vitória nem nota técnica.</p>

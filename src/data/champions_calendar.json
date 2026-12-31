@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "region": "Global",
+  "updatedAt": "2026-12-31T06:58:00Z",
+  "editions": [
+    {
+      "number": 24,
+      "name": "Aries Cup",
+      "region": "global",
+      "track": "Kyoto",
+      "meters": 3200,
+      "surface": "Turf",
+      "turn": "Right",
+      "season": "Spring",
+      "weather": "Sunny",
+      "condition": "Firm",
+      "courseId": "10811",
+      "courseLayout": "Outer",
+      "timeOfDay": "Afternoon",
+      "leagueSelection": "2027-01-04T22:00:00Z",
+      "start": "2027-01-07T22:00:00Z",
+      "estimatedEnd": "2027-01-13T21:59:00Z",
+      "scheduleComplete": false,
+      "notice": "https://umamusume.com/news/1237/",
+      "noticeMirror": "https://umamusume.gg/the-race-event-champions-meeting-aries-cup-is-coming-in-mid-april/",
+      "estimateSource": "https://mihonostudios.com/database/events"
+    }
+  ]
+}

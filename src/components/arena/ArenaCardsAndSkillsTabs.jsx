@@ -11,8 +11,7 @@ export function ArenaBestCardsTab({ bestCardsRanking }) {
           Melhores Cartas do Seu Inventário para Team Trials
         </h3>
         <p className="text-xs text-ink-secondary">
-          Ranqueadas pelo seu Limit Break atual, poder de treino e quantas divisões do seu time
-          usam cada carta.
+          Ordenadas conforme seu Limit Break, rendimento estimado e uso nas builds atuais. A sinergia específica está no guia de cada Uma.
         </p>
       </div>
 
@@ -56,7 +55,7 @@ export function ArenaBestCardsTab({ bestCardsRanking }) {
                     </div>
                   </div>
                   <span className="text-xs font-black text-turf editorial-accent shrink-0 tabular-nums">
-                    {cardItem.arenaCardScore} pts
+                    {cardItem.divisionsCount > 0 ? 'Em uso' : 'Reserva'}
                   </span>
                 </div>
 

@@ -1,6 +1,8 @@
 import metaWeights from '../data/meta_weights.json';
 import { formatDeckRatio } from '../data/deckRatios';
-import { scoreDeckComponents } from './deckScore';
+import { resolveTeamTrialsDeckMeta, getMetaCardGuidanceBonus, applyObservedArchetypes } from './teamTrialsDeckMeta';
+import { resolveCareerUsagePrior } from './careerUsagePrior';
+import { scoreDeckComponents, cardTechnicalPoints, deckCardAdjustment } from './deckScore';
 import {
   buildBuildParentRecommendations,
   evaluateCardGoldSkillsForBuild,
@@ -40,7 +42,7 @@ function getEngineMemoCache(engineCtx, explicitCache = null) {
   return engineCtx._memoCache;
 }
 
-function computeTargetStatsForBuild({ scenario, distance, style, goalMode, parentFocusStat }) {
+export function computeTargetStatsForBuild({ scenario, distance, style, goalMode, parentFocusStat }) {
   if (goalMode === 'parents') return parentTargetStats(scenario, distance, parentFocusStat);
   const cap = scenario?.statCap || {};
   const clampStat = (stat, value) => (cap[stat] ? Math.min(value, cap[stat]) : value);
@@ -65,7 +67,7 @@ function computeTargetStatsForBuild({ scenario, distance, style, goalMode, paren
   const styleWisdomAdj =
     (style === 'FrontRunner' ? 100 : 0) + (goalMode === 'team_trials' ? 150 : 0);
   const careerStaminaBuffer =
-    goalMode === 'career' && (distance === 'Medium' || distance === 'Long') ? 50 : 0;
+    (goalMode === 'career' || goalMode === 'champions_meeting') && (distance === 'Medium' || distance === 'Long') ? 50 : 0;
   const arenaGutsAdj = goalMode === 'team_trials' ? 100 : 0;
 
   return {
@@ -141,9 +143,9 @@ function generateFlexibleRatios(
   return Array.from(seen.values()).slice(0, 10);
 }
 
-function getCuratedReference(repo, { scenarioId, distance, style, goalMode, uma, surface }) {
-  const entry = findExplicitMetaEntry({ scenarioId, distance, style, goalMode,
-    umaId: uma.id, surface, exactContext: true });
+function getCuratedReference(repo, { scenarioId, distance, style, goalMode, uma, surface }, entryOverride = null) {
+  const entry = entryOverride || findExplicitMetaEntry({ scenarioId, distance, style, goalMode,
+    umaId: uma.id, surface, exactContext: true, source: repo.getDataSnapshot?.('metaDecks') });
   const cards = (entry?.keyCardIds || []).map((id) => repo.getSupportCard(id));
   if (cards.length !== 6 || new Set(entry.keyCardIds).size !== 6) return null;
   const trained = getUmaCharacterKey(uma);
@@ -173,13 +175,11 @@ export function assembleDeckFromStrategy({
   style,
   surface,
   rentalMode = 'auto',
-  prioritizeSkills = false,
   inventory,
   goalMode = 'career',
   scoredCatalogCards = null,
   targetStamina = null,
   opponentContext = null,
-  umaSuitabilityScore = null,
   searchContext = null,
   parentGoal = null,
   referenceMode = false,
@@ -196,36 +196,15 @@ export function assembleDeckFromStrategy({
   const metaAltCardBonus = Number(metaGuidanceCfg.alternativeCardBonus ?? 14);
   const metaKeyCardSet = new Set(metaGuideEntry?.keyCardIds || []);
   const metaAltCardSet = new Set(metaGuideEntry?.alternativeCardIds || []);
-  const getMetaCardBonus = (cardId) =>
-    metaKeyCardSet.has(cardId)
-      ? metaKeyCardBonus
-      : metaAltCardSet.has(cardId)
-        ? metaAltCardBonus
-        : 0;
+  const getMetaCardBonus = (cardId) => getMetaCardGuidanceBonus(cardId, metaGuideEntry, metaKeyCardBonus, metaAltCardBonus);
   const synergyDeckWeight = searchCfg.synergyDeckWeight ?? 0.9;
   const topNPerType = searchOverrides?.topNPerType ?? searchCfg.topNPerType ?? 8;
   const beamWidth = searchOverrides?.beamWidth ?? searchCfg.beamWidth ?? 14;
   const maxRatioFlexDelta = searchOverrides?.maxRatioFlexDelta ?? searchCfg.maxRatioFlexDelta ?? 1;
   const maxSupportCards = searchCfg.maxSupportCards ?? 1;
-  const strategyProfiles = searchCfg.strategyProfiles || {};
-  const profileKey = id in strategyProfiles ? id : prioritizeSkills ? 'skill_synergy' : 'meta_primary';
-  const profileWeights = strategyProfiles[profileKey] || {
-    trainingWeight: 1.0,
-    synergyWeight: 0.9,
-    coverageWeight: 0.85,
-    suitabilityWeight: 0.25,
-    ratioAdherenceBonus: 20,
-  };
-
-  const skillSynergyWeight = metaWeights.deckStrategy?.prioritizeSkillsSynergyWeight ?? 1.7;
-  const sortCards = (a, b) => {
-    if (prioritizeSkills) {
-      const aVal = a.synergyScore * skillSynergyWeight + a.trainingScore;
-      const bVal = b.synergyScore * skillSynergyWeight + b.trainingScore;
-      return bVal - aVal;
-    }
-    return b.score - a.score;
-  };
+  const sortCards = (a, b) =>
+    cardTechnicalPoints(b, synergyDeckWeight) - cardTechnicalPoints(a, synergyDeckWeight) ||
+    getMetaCardBonus(b.instance.cardId) - getMetaCardBonus(a.instance.cardId);
 
   const resolvedTargetStats =
     searchContext?.targetStats ||
@@ -264,7 +243,6 @@ export function assembleDeckFromStrategy({
   const linkEligible = Boolean(
     linkMaster && !cardConflictsWithUsedChars(linkMaster, umaCharSet)
   );
-  const linkCardOwned = linkEligible ? ownedCardsById.get(scenario.linkCardId) : null;
   const overrideRentalId = lockedMetaRentalId || inventory.rentalCardOverride?.cardId || null;
 
   const wantsLinkCard =
@@ -297,16 +275,6 @@ export function assembleDeckFromStrategy({
       targetStamina: effectiveTargetStamina,
       opponentContext,
     });
-
-  const effectiveSuitability =
-    umaSuitabilityScore ??
-    calculateUmaSuitabilityBreakdown.call(
-      this,
-      umaInstance || { umaId: uma.id, starUnlock: uma.baseRarity || 3, potentialLevel: 5 },
-      surface,
-      distance,
-      style
-    ).totalScore;
 
   // 1. Poda do pool por tipo (top-N por tipo + carta Link + melhor Recovery em Long/Medium)
   const prunedByType = new Map();
@@ -354,70 +322,39 @@ export function assembleDeckFromStrategy({
     .sort(sortCards);
 
   // 2. Pool de candidatos para Empréstimo (Baia 6)
-  const getRentalEffectiveScore = (item) => {
-    const base =
-      rentalMode === 'skill_ssr'
-        ? item.synergyScore * 1.6 + item.trainingScore
-        : item.score;
-    if (referenceMode) return base;
-    const owned = ownedCardsById.get(item.instance.cardId);
-    if (!owned) return base;
-    const ownedLb = Number(owned.uncapLevel) || 0;
-    return ownedLb >= 2 ? base - 85 : base - 25;
-  };
-  const sortRentalCandidates = (a, b) => getRentalEffectiveScore(b) - getRentalEffectiveScore(a);
-
+  const sortRentalCandidates = sortCards;
   const rentalCandidates = [];
   const seenRentalIds = new Set();
-  const pushRental = (scoredItem) => {
-    if (!scoredItem) return;
-    if (seenRentalIds.has(scoredItem.instance.cardId)) return;
-    if (cardConflictsWithUsedChars(scoredItem.master, umaCharSet)) return;
-    seenRentalIds.add(scoredItem.instance.cardId);
-    rentalCandidates.push(scoredItem);
+  const pushRental = (item) => {
+    if (!item || seenRentalIds.has(item.instance.cardId) ||
+        cardConflictsWithUsedChars(item.master, umaCharSet)) return;
+    seenRentalIds.add(item.instance.cardId);
+    rentalCandidates.push(item);
   };
-
-  if (overrideRentalId && !referenceMode) {
-    const overrideScored = catalogScoredPool.find((c) => c.instance.cardId === overrideRentalId);
-    if (overrideScored) pushRental(overrideScored);
-  }
-  if (rentalCandidates.length === 0) {
-    const shouldSkipOwnedLinkRental = Boolean(
-      !referenceMode && linkCardOwned && Number(linkCardOwned.uncapLevel) >= 2
-    );
-    if (wantsLinkCard && linkEligible && !shouldSkipOwnedLinkRental) {
-      const linkScored = catalogScoredPool.find((c) => c.instance.cardId === scenario.linkCardId);
-      if (linkScored) pushRental(linkScored);
-    }
-    if (metaKeyCardSet.size > 0) {
-      catalogScoredPool
-        .filter(
-          (c) =>
-            metaKeyCardSet.has(c.instance.cardId) &&
-            (referenceMode || !ownedCardIds.has(c.instance.cardId))
-        )
-        .slice(0, 3)
-        .forEach(pushRental);
-    }
-    const sortedCatalogRentals = catalogScoredPool
-      .filter((item) => item.master.rarity === 'SSR')
-      .slice()
-      .sort(sortRentalCandidates);
-
-    const unownedRentals = referenceMode
-      ? sortedCatalogRentals
-      : sortedCatalogRentals.filter((c) => !ownedCardIds.has(c.instance.cardId));
-    const rentalSource = unownedRentals.length > 0 ? unownedRentals : sortedCatalogRentals;
-    // Garante diversidade entre tipos no empréstimo (Link/Friend, Speed, Stamina/Recovery, Wisdom)
-    allCardTypes.forEach((t) => {
-      const bestOfType = rentalSource.find((c) => c.master.cardType === t);
-      if (bestOfType) pushRental(bestOfType);
-    });
-    rentalSource.slice(0, 6).forEach(pushRental);
-    if (rentalCandidates.length === 0) {
-      catalogScoredPool.slice().sort(sortRentalCandidates).slice(0, 4).forEach(pushRental);
+  const forcedRental = Boolean(overrideRentalId && !referenceMode);
+  const sortedCatalogRentals = catalogScoredPool.filter(c => c.master.rarity === 'SSR').slice().sort(sortCards);
+  const rentalPool = sortedCatalogRentals.length ? sortedCatalogRentals : catalogScoredPool.slice().sort(sortCards);
+  if (forcedRental) {
+    pushRental(catalogScoredPool.find(c => c.instance.cardId === overrideRentalId));
+  } else {
+    if (linkEligible) pushRental(catalogScoredPool.find(c => c.instance.cardId === scenario.linkCardId));
+    const quickSearch = referenceMode || beamWidth <= 5;
+    for (const type of allCardTypes) {
+      const candidates = rentalPool.filter(c => c.master.cardType === type);
+      candidates.slice(0, quickSearch ? 2 : 4).forEach(pushRental);
+      if (!referenceMode) {
+        // A low-LB owned copy may be worth replacing with MLB. Rank by actual gain.
+        candidates.filter(c => ownedCardsById.has(c.instance.cardId))
+          .sort((a, b) => {
+            const gain = c => cardTechnicalPoints(c, synergyDeckWeight) -
+              cardTechnicalPoints(scoredUserCards.find(x => x.instance.cardId === c.instance.cardId) || c, synergyDeckWeight);
+            return gain(b) - gain(a);
+          }).slice(0, quickSearch ? 1 : 2).forEach(pushRental);
+      }
+      candidates.filter(c => metaKeyCardSet.has(c.instance.cardId)).slice(0, 1).forEach(pushRental);
     }
   }
+  rentalCandidates.sort(sortRentalCandidates);
 
   const maxOwnedSlots = Math.min(5, eligibleOwned.length);
 
@@ -521,12 +458,7 @@ export function assembleDeckFromStrategy({
             .map((x) => x.instance.cardId)
             .sort()
             .join(',');
-          const stepVal =
-            (prioritizeSkills
-              ? cand.synergyScore * skillSynergyWeight + cand.trainingScore
-              : cand.trainingScore * profileWeights.trainingWeight +
-                cand.synergyScore * profileWeights.synergyWeight) +
-            getMetaCardBonus(cand.instance.cardId);
+          const stepVal = cardTechnicalPoints(cand, synergyDeckWeight);
           const prevExisting = nextStatesMap.get(sig);
           const totalApprox = state.scoreApprox + stepVal;
           if (!prevExisting || totalApprox > prevExisting.scoreApprox) {
@@ -568,14 +500,12 @@ export function assembleDeckFromStrategy({
   const candidateDecks = [];
   const evaluatedDeckSignatures = new Set();
 
-  const topRentalsToTry =
-    overrideRentalId && !referenceMode
-      ? rentalCandidates.slice(0, 1)
-      : rentalCandidates.slice(0, referenceMode ? 6 : 4);
+  const topRentalsToTry = rentalCandidates;
+  const ownedCharacterKeys = new Set(eligibleOwned.flatMap(c => getCardCharacterKeys(c.master)));
 
   const beamCache = new Map();
 
-  flexibleRatios.forEach(({ ratio: flexRatio, isBase }) => {
+  flexibleRatios.forEach(({ ratio: flexRatio }) => {
     const tryWithRental = (rentalCand) => {
       const ownedTarget = { ...flexRatio };
       if (rentalCand && (ownedTarget[rentalCand.master.cardType] || 0) > 0) {
@@ -584,15 +514,10 @@ export function assembleDeckFromStrategy({
           delete ownedTarget[rentalCand.master.cardType];
         }
       }
-      const reserveRental = rentalCand && (lockedMetaRentalId || rentalCand.instance.cardId === scenario.linkCardId);
-      const reserveSupport = Boolean(reserveRental &&
+      const reserveSupport = Boolean(rentalCand &&
         (rentalCand.master.cardType === 'Friend' || rentalCand.master.cardType === 'Group'));
-      const reserveChars =
-        reserveRental
-          ? new Set(getCardCharacterKeys(rentalCand.master))
-          : new Set();
-
-      const beamCacheKey = `${ratioSignature(ownedTarget)}|${Array.from(reserveChars).sort().join(',')}`;
+      const reserveChars = new Set(rentalCand ? getCardCharacterKeys(rentalCand.master).filter(k => ownedCharacterKeys.has(k)) : []);
+      const beamCacheKey = `${ratioSignature(ownedTarget)}|${Number(reserveSupport)}|${Array.from(reserveChars).sort().join(',')}`;
       let ownedBeams = beamCache.get(beamCacheKey);
       if (!ownedBeams) {
         ownedBeams = expandBeamForRatio(ownedTarget, reserveChars, reserveSupport);
@@ -600,51 +525,10 @@ export function assembleDeckFromStrategy({
       }
       ownedBeams.slice(0, 3).forEach((beamState) => {
         // Verifica se rentalCand conflita com beamState (usando apenas cartas próprias + Uma, sem rejeitar a própria reserva do Link)
-        let chosenRental = rentalCand;
-        const rentalUsedChars = beamState.ownedUsedChars || beamState.usedChars;
-        const rentalHasSupport = Boolean(beamState.ownedHasSupport);
-        if (
-          !chosenRental ||
-          beamState.usedIds.has(chosenRental.instance.cardId) ||
-          cardConflictsWithUsedChars(chosenRental.master, rentalUsedChars) ||
-          (rentalHasSupport &&
-            (chosenRental.master.cardType === 'Friend' ||
-              chosenRental.master.cardType === 'Group'))
-        ) {
-          chosenRental =
-            (rentalCand &&
-              (rentalCandidates.find(
-                (rc) =>
-                  rc.master.cardType === rentalCand.master.cardType &&
-                  !beamState.usedIds.has(rc.instance.cardId) &&
-                  !cardConflictsWithUsedChars(rc.master, rentalUsedChars) &&
-                  !(
-                    rentalHasSupport &&
-                    (rc.master.cardType === 'Friend' || rc.master.cardType === 'Group')
-                  )
-              ) ||
-                catalogScoredPool.find(
-                  (rc) =>
-                    rc.master.cardType === rentalCand.master.cardType &&
-                    !beamState.usedIds.has(rc.instance.cardId) &&
-                    !cardConflictsWithUsedChars(rc.master, rentalUsedChars)
-                ))) ||
-            rentalCandidates.find(
-              (rc) =>
-                !beamState.usedIds.has(rc.instance.cardId) &&
-                !cardConflictsWithUsedChars(rc.master, rentalUsedChars) &&
-                !(
-                  rentalHasSupport &&
-                  (rc.master.cardType === 'Friend' || rc.master.cardType === 'Group')
-                )
-            ) ||
-            catalogScoredPool.find(
-              (rc) =>
-                !beamState.usedIds.has(rc.instance.cardId) &&
-                !cardConflictsWithUsedChars(rc.master, rentalUsedChars)
-            ) ||
-            null;
-        }
+        const chosenRental = rentalCand;
+        if (chosenRental && (beamState.usedIds.has(chosenRental.instance.cardId) ||
+          cardConflictsWithUsedChars(chosenRental.master, beamState.ownedUsedChars) ||
+          (beamState.ownedHasSupport && (chosenRental.master.cardType === 'Friend' || chosenRental.master.cardType === 'Group')))) return;
 
         const sig = `${beamState.cards
           .map((c) => c.instance.cardId)
@@ -682,30 +566,9 @@ export function assembleDeckFromStrategy({
           (acc, c) => acc + getMetaCardBonus(c.instance.cardId),
           0
         );
-        const linkPresentBonus = wantsLinkCard && hasScenarioLinkInDeck ? 22 : 0;
-        const rentalPenaltyIfOwnedHighLb =
-          !referenceMode &&
-          chosenRental &&
-          ownedCardsById.has(chosenRental.instance.cardId) &&
-          Number(ownedCardsById.get(chosenRental.instance.cardId).uncapLevel || 0) >= 2 &&
-          chosenRental.instance.cardId !== overrideRentalId
-            ? -30
-            : 0;
-
-        const objectiveScore =
-          trainingSum * (profileWeights.trainingWeight ?? 1.0) +
-          synergySum * (profileWeights.synergyWeight ?? 0.9) +
-          portfolio.netAdjustment * (profileWeights.coverageWeight ?? 0.85) +
-          effectiveSuitability * (profileWeights.suitabilityWeight ?? 0.25) +
-          (isBase ? profileWeights.ratioAdherenceBonus ?? 20 : 0) +
-          scenarioLinkBonus +
-          metaGuidanceBonus +
-          linkPresentBonus +
-          rentalPenaltyIfOwnedHighLb;
-
         const deckScore = scoreDeckComponents({
           training: trainingSum, synergy: synergySum, coverage: portfolio.netAdjustment,
-          link: scenarioLinkBonus, meta: metaGuidanceBonus, synergyWeight: synergyDeckWeight,
+          link: scenarioLinkBonus, adjustment: deckCardAdjustment(allItems), synergyWeight: synergyDeckWeight,
         });
 
         candidateDecks.push({
@@ -715,28 +578,25 @@ export function assembleDeckFromStrategy({
           trainingSum,
           synergySum,
           deckScore,
-          objectiveScore,
+          metaGuidanceBonus,
           parentCoverage: parentCoverageCount(allItems, parentGoal),
         });
       });
     };
 
     if (topRentalsToTry.length > 0) {
-      topRentalsToTry.forEach(tryWithRental);
+      const matching = topRentalsToTry.filter(c => flexRatio[c.master.cardType] > 0);
+      (forcedRental || matching.length === 0 ? topRentalsToTry : matching).forEach(tryWithRental);
     } else {
       tryWithRental(null);
     }
   });
 
-  candidateDecks.sort((a, b) => {
-    if (parentGoal?.skills?.length && b.parentCoverage !== a.parentCoverage) return b.parentCoverage - a.parentCoverage;
-    if (referenceMode) {
-      if (b.deckScore !== a.deckScore) return b.deckScore - a.deckScore;
-      return b.objectiveScore - a.objectiveScore;
-    }
-    if (b.objectiveScore !== a.objectiveScore) return b.objectiveScore - a.objectiveScore;
-    return b.deckScore - a.deckScore;
-  });
+  candidateDecks.sort((a, b) =>
+    (b.ownedCards.length + Number(Boolean(b.rentalCard))) - (a.ownedCards.length + Number(Boolean(a.rentalCard))) ||
+    (parentGoal?.skills?.length ? b.parentCoverage - a.parentCoverage : 0) ||
+    b.deckScore - a.deckScore || b.metaGuidanceBonus - a.metaGuidanceBonus
+  );
 
   const bestCandidate = candidateDecks[0] || {
     ownedCards: [],
@@ -757,7 +617,7 @@ export function assembleDeckFromStrategy({
     trainingSum: 0,
     synergySum: 0,
     deckScore: 0,
-    objectiveScore: 0,
+    metaGuidanceBonus: 0,
   };
 
   // Monta array final (5 próprias + 1 empréstimo) mantendo ordem legível por tipo/baia
@@ -777,6 +637,8 @@ export function assembleDeckFromStrategy({
       trainingScore: picked.trainingScore,
       cardStats: picked.cardStats,
       synergyScore: picked.synergyScore,
+      eventAdjustment: picked.eventAdjustment ?? picked.explanation?.breakdown?.events ?? 0,
+      aptitudeBonus: picked.aptitudeBonus ?? 0,
       goldTradeoff: picked.goldTradeoff,
       goldSummary: picked.goldSummary,
       matchedHints: (picked.matchedHints || []).map((h) => h.skillName),
@@ -807,6 +669,8 @@ export function assembleDeckFromStrategy({
       trainingScore: rentalScored.trainingScore || 0,
       cardStats: rentalScored.cardStats,
       synergyScore: rentalScored.synergyScore || 0,
+      eventAdjustment: rentalScored.eventAdjustment ?? rentalScored.explanation?.breakdown?.events ?? 0,
+      aptitudeBonus: rentalScored.aptitudeBonus ?? 0,
       goldTradeoff: rentalScored.goldTradeoff,
       goldSummary: rentalScored.goldSummary,
       matchedHints: (rentalScored.matchedHints || []).map((h) => h.skillName),
@@ -833,6 +697,8 @@ export function assembleDeckFromStrategy({
     trainingScore: scoredItem.trainingScore || 0,
     cardStats: scoredItem.cardStats,
     synergyScore: scoredItem.synergyScore || 0,
+    eventAdjustment: scoredItem.eventAdjustment ?? scoredItem.explanation?.breakdown?.events ?? 0,
+    aptitudeBonus: scoredItem.aptitudeBonus ?? 0,
     score: scoredItem.score || 0,
     goldTradeoff: scoredItem.goldTradeoff,
     goldSummary: scoredItem.goldSummary,
@@ -855,6 +721,8 @@ export function assembleDeckFromStrategy({
     });
 
     const slotType = slotItem.master?.cardType;
+    const otherHasSupport = selectedDeck.some(d => d.cardId !== slotItem.cardId && ['Friend','Group'].includes(d.master?.cardType));
+    const legalSupport = item => !otherHasSupport || !['Friend','Group'].includes(item.master.cardType);
     const alternatives = [];
     const addedAltIds = new Set([slotItem.cardId]);
 
@@ -863,7 +731,7 @@ export function assembleDeckFromStrategy({
         (item) =>
           !addedAltIds.has(item.instance.cardId) &&
           !otherUsedCardIds.has(item.instance.cardId) &&
-          !cardConflictsWithUsedChars(item.master, otherUsedCharKeys)
+          legalSupport(item) && !cardConflictsWithUsedChars(item.master, otherUsedCharKeys)
       );
       const ssrRentals = eligibleRentals.filter((item) => item.master.rarity === 'SSR');
       const pool = ssrRentals.length >= 3 ? ssrRentals : eligibleRentals;
@@ -904,7 +772,7 @@ export function assembleDeckFromStrategy({
             item.master.cardType === slotType &&
             !addedAltIds.has(item.instance.cardId) &&
             !otherUsedCardIds.has(item.instance.cardId) &&
-            !cardConflictsWithUsedChars(item.master, otherUsedCharKeys)
+            legalSupport(item) && !cardConflictsWithUsedChars(item.master, otherUsedCharKeys)
         )
         .sort(sortCards);
 
@@ -920,7 +788,7 @@ export function assembleDeckFromStrategy({
               item.master.cardType !== slotType &&
               !addedAltIds.has(item.instance.cardId) &&
               !otherUsedCardIds.has(item.instance.cardId) &&
-              !cardConflictsWithUsedChars(item.master, otherUsedCharKeys)
+              legalSupport(item) && !cardConflictsWithUsedChars(item.master, otherUsedCharKeys)
           )
           .sort(sortCards);
 
@@ -959,7 +827,7 @@ export function assembleDeckFromStrategy({
         ? Number(swapLinkMap[scenario.id] ?? swapLinkMap.default ?? 120) : 0;
       const swappedScore = scoreDeckComponents({
         training: swappedTraining, synergy: swappedSynergy, coverage: swappedPortfolio.netAdjustment,
-        link: swapLink, meta: swappedDeck.reduce((sum, c) => sum + getMetaCardBonus(c.cardId), 0),
+        link: swapLink, adjustment: deckCardAdjustment(swappedDeck),
         synergyWeight: synergyDeckWeight,
       });
       const deltaPoints = swappedScore - bestCandidate.deckScore;
@@ -1010,7 +878,7 @@ export function assembleDeckFromStrategy({
   );
   const totalDeckScore = scoreDeckComponents({
     training: totalTrainingScore, synergy: totalSynergyScore, coverage: portfolio.netAdjustment,
-    link: finalScenarioLinkBonus, meta: finalMetaGuidanceBonus, synergyWeight: synergyDeckWeight,
+    link: finalScenarioLinkBonus, adjustment: deckCardAdjustment(selectedDeck), synergyWeight: synergyDeckWeight,
   });
 
   const actualRatioCounts = {};
@@ -1043,6 +911,7 @@ export function assembleDeckFromStrategy({
   const parentRecommendations = skipParents
     ? []
     : buildBuildParentRecommendations({
+        parentUsageSnapshot: this.repo.getDataSnapshot?.('teamTrialsParentUsage') || undefined,
         uma,
         umaInstance,
         scenario,
@@ -1090,9 +959,8 @@ export function assembleDeckFromStrategy({
       goldExpected: harmonySummary.compatibleGolds.length,
       recovery: portfolio.roleCounts['Recuperação'] || 0,
       debuff: portfolio.roleCounts['Tática / Debuff'] || 0,
-      aptitude: Math.round(
-        effectiveSuitability * (profileWeights.suitabilityWeight ?? 0.25)
-      ),
+      adjustment: deckCardAdjustment(selectedDeck),
+      aptitude: selectedDeck.reduce((n,c) => n + (c.aptitudeBonus || 0), 0),
       staminaMargin: portfolio.staminaMargin,
     },
     topSwaps: topDeckSwaps,
@@ -1115,9 +983,11 @@ export function assembleDeckFromStrategy({
     trainingScore: Math.round(totalTrainingScore),
     skillSynergyScore: Math.round(totalSynergyScore),
     scenarioLinkBonus: finalScenarioLinkBonus,
+    cardAdjustment: deckCardAdjustment(selectedDeck),
     metaGuidanceBonus: finalMetaGuidanceBonus,
     metaGuideKeyCardIds: Array.from(metaKeyCardSet),
     metaGuideAltCardIds: Array.from(metaAltCardSet),
+    metaGuideCardBonuses: metaGuideEntry?.cardBonuses || null,
     recommendedDeck: selectedDeck.map(({ master: _m, ...rest }) => rest),
     targetStats: resolvedTargetStats,
     prioritySkills,
@@ -1127,6 +997,8 @@ export function assembleDeckFromStrategy({
     portfolio: {
       covered: portfolio.covered,
       missing: portfolio.missing,
+      conditionalSkills: portfolio.conditionalSkills,
+      conditionalRoles: portfolio.conditionalRoles,
       duplicates: portfolio.duplicates,
       roleCounts: portfolio.roleCounts,
       coverageScore: portfolio.coverageScore,
@@ -1165,20 +1037,15 @@ export function analyzeDeckHarmony({
         : umaEvolutions.filter(
             (ev) => ev.potentialLevel === sk.potentialLevel || ev.baseSkillName === sk.skillName
           );
-    const primaryEvo = matchedEvos[0] || null;
-    const fit =
-      (primaryEvo &&
-        evaluateSkillFit(primaryEvo.name, {
-          distance,
-          style,
-          surface,
-          isGoldHint: true,
-          isEvolvedHint: true,
-          goalMode,
-          targetStamina,
-          opponentContext,
-          strictDistance: true,
-        })) ||
+    const compatibleEvolution = matchedEvos.map(evo => ({
+      evo,
+      fit: evaluateSkillFit(evo.name, {
+        distance, style, surface, isGoldHint: true, isEvolvedHint: true,
+        goalMode, targetStamina, opponentContext, strictDistance: true,
+      }),
+    })).find(item => item.fit);
+    const primaryEvo = compatibleEvolution?.evo || null;
+    const fit = compatibleEvolution?.fit ||
       evaluateSkillFit(sk.skillName, {
         distance,
         style,
@@ -1459,11 +1326,12 @@ function buildGame8DeckArchetypes({
   return {
     primary: {
       id: 'meta_primary',
-      title: goalMode === 'team_trials' ? `Arena Meta (${primaryLabel})` : `Meta (${primaryLabel})`,
+      title: goalMode === 'team_trials' ? `Arena Meta (${primaryLabel})` : goalMode === 'champions_meeting' ? `Champions Meeting (${primaryLabel})` : `Meta (${primaryLabel})`,
       badge: 'RECOMENDADO',
       description:
         goalMode === 'team_trials'
           ? `Estrutura recomendada estilo Game8 (${primaryLabel}) em ${scenario.name} focada em consistência e Gold Skills no Team Trials.`
+          : goalMode === 'champions_meeting' ? `Composição para a distância e estratégia selecionadas em ${scenario.name}, com foco em aceleração, velocidade e stamina suficiente.`
           : `Estrutura recomendada estilo Game8 (${primaryLabel}) em ${scenario.name}, adaptada às melhores cartas do seu inventário.`,
       ratio: primaryRatio,
       rentalMode: 'auto',
@@ -1490,6 +1358,13 @@ function buildGame8DeckArchetypes({
   };
 }
 
+function careerReferenceGuide(context, source, metaDecks) {
+  const prior = resolveCareerUsagePrior(context, source);
+  // Keep only an exact editorial structure as a possible archetype, not a fixed six-card deck.
+  const editorial = findExplicitMetaEntry({ ...context, exactContext: true, source: metaDecks });
+  return prior ? { ...prior, ratio: editorial?.ratio || null }
+    : editorial ? { ratio: editorial.ratio } : null;
+}
 export function generateBestDecks(
   inventory,
   umaId,
@@ -1521,12 +1396,17 @@ export function generateBestDecks(
   const isEndurance = distance === 'Medium' || distance === 'Long';
   const primaryRatioEntry =
     (isEndurance && scenario.recommendedDeckRatios[1]) || scenario.recommendedDeckRatios[0];
-  const metaGuideEntry = findExplicitMetaEntry({
+  const observedMode = goalMode === 'team_trials' && options.observedTeamTrials === true;
+  const careerMode = goalMode === 'career' && options.observedCareer === true;
+  const metaGuideEntry = observedMode
+    ? resolveTeamTrialsDeckMeta({ scenarioId, distance, style, surface }, options.observedDeckSnapshot)
+    : careerMode ? careerReferenceGuide({ scenarioId, distance, style, surface, goalMode, umaId }, options.careerUsageSnapshot, options.metaDeckSnapshot || this.repo.getDataSnapshot?.('metaDecks'))
+    : findExplicitMetaEntry({
     scenarioId,
     distance,
     style,
     goalMode,
-    umaId,
+    umaId, surface, source: options.metaDeckSnapshot || this.repo.getDataSnapshot?.('metaDecks'),
   });
   const useCuratedRatioInPrimary =
     metaWeights.deckSearch?.metaGuidance?.useCuratedRatioInPrimary ?? true;
@@ -1630,14 +1510,14 @@ export function generateBestDecks(
     ? this.repo.getSupportCard(scenario.linkCardId)
     : null;
   const linkTypeForRatio = linkMasterForRatio?.cardType || null;
-  const archetypes = buildGame8DeckArchetypes({
+  const archetypes = applyObservedArchetypes(buildGame8DeckArchetypes({
     scenario,
     distance,
     goalMode,
     primaryRatio,
     linkType: linkTypeForRatio,
     parentFocusStat: options?.parentFocusStat,
-  });
+  }), observedMode ? metaGuideEntry : null);
   const strictArchetypeOverrides = {
     ...(searchOverrides || {}),
     maxRatioFlexDelta: parentGoal?.skills?.length ? 1 : 0,
@@ -1690,6 +1570,7 @@ export function generateBestDecks(
     }),
     this.assembleDeckFromStrategy({
       ...archetypes.third,
+      metaGuideEntry: observedMode || careerMode ? metaGuideEntry : null,
       scoredUserCards,
       scoredCatalogCards,
       scenario,
@@ -1711,7 +1592,7 @@ export function generateBestDecks(
     }),
   ];
 
-  const metaBuild = options.preferCurated && !inventory.rentalCardOverride
+  const metaBuild = goalMode !== 'champions_meeting' && !observedMode && !careerMode && options.preferCurated && !inventory.rentalCardOverride
     ? getCuratedReference(this.repo, { scenarioId, distance, style, goalMode, uma, surface })
     : null;
   let preferredDeck = null;
@@ -1767,10 +1648,12 @@ export function generateBestDecks(
   });
 
   uniqueDecks.sort((a, b) => {
+    if (b.recommendedDeck.length !== a.recommendedDeck.length) return b.recommendedDeck.length - a.recommendedDeck.length;
     if (preferredDeck && a.id === preferredDeck.id) return -1;
     if (preferredDeck && b.id === preferredDeck.id) return 1;
     if (parentGoal?.skills?.length && b.parentCoverage !== a.parentCoverage) return b.parentCoverage - a.parentCoverage;
     if (b.deckScore !== a.deckScore) return b.deckScore - a.deckScore;
+    if (b.metaGuidanceBonus !== a.metaGuidanceBonus) return (b.metaGuidanceBonus || 0) - (a.metaGuidanceBonus || 0);
     if (a.id === 'meta_primary') return -1;
     if (b.id === 'meta_primary') return 1;
     return 0;
@@ -1794,9 +1677,7 @@ export function generateBestDecks(
     targetDistance: distance,
     targetStyle: style,
     rankingMetric: preferredDeck ? 'curated_then_score' : 'deckScore',
-    rankingRule: preferredDeck
-      ? 'Meta adaptado ao inventário primeiro; demais opções por Score Total.'
-      : 'Ordenado pelo Score Total (Treino + Sinergia ×0,9 + Cobertura)',
+    rankingRule: preferredDeck ? 'Meta adaptado solicitado; demais opções por score técnico.' : 'Deck completo primeiro; score técnico (treino + sinergia ×0,9 + cobertura + Link + ajustes). Meta apenas no desempate.',
     umaAptitudes: {
       surface,
       surfaceRank: uma.surfaceAptitude?.[surface] || 'G',
@@ -1878,8 +1759,18 @@ export function generateMetaReferenceDeck(
   const targetStats = computeTargetStatsForBuild({ scenario, distance, style, goalMode, parentFocusStat: options?.parentFocusStat });
   const targetStamina = options?.targetStamina ?? targetStats.Stamina;
 
-  if (options.preferCurated) {
-    const curated = getCuratedReference(this.repo, { scenarioId, distance, style, goalMode, uma, surface });
+  const observedMode = goalMode === 'team_trials' && options.observedTeamTrials === true;
+  const careerMode = goalMode === 'career' && options.observedCareer === true;
+  const careerGuide = careerMode ? careerReferenceGuide({ scenarioId, distance, style, surface, goalMode, umaId }, options.careerUsageSnapshot, options.metaDeckSnapshot || this.repo.getDataSnapshot?.('metaDecks')) : null;
+  const observedGuide = observedMode ? resolveTeamTrialsDeckMeta({ scenarioId, distance, style, surface }, options.observedDeckSnapshot) : null;
+  if (observedMode || (options.preferCurated && !careerMode && goalMode !== 'champions_meeting')) {
+    const refContext = { scenarioId, distance, style, goalMode, uma, surface };
+    const curated = observedMode
+      ? observedGuide?.deckCandidates.map(candidate => getCuratedReference(this.repo, refContext, {
+          ...observedGuide, keyCardIds: candidate.cardIds, observedDeckCount: candidate.count,
+          title: 'Deck observado mais frequente elegível',
+        })).find(Boolean)
+      : getCuratedReference(this.repo, refContext);
     if (curated) {
       const { entry, cards: curatedCards, ratio } = curated;
       const context = { distance, style, surface, uma, goalMode, scenarioId, targetStamina, opponentContext };
@@ -1893,9 +1784,22 @@ export function generateMetaReferenceDeck(
         uma, umaInstance: resolvedUmaInstance, deckCards: cards, distance, style, surface,
         goalMode, targetStamina, opponentContext,
       });
+      const trainingScore = cards.reduce((n, c) => n + c.trainingScore, 0);
+      const skillSynergyScore = cards.reduce((n, c) => n + c.synergyScore, 0);
+      const linkMap = metaWeights.deckSearch?.scenarioLinkDeckBonusByScenario || {};
+      const scenarioLinkBonus = cards.some(c => c.isScenarioLink)
+        ? Number(linkMap[scenario.id] ?? linkMap.default ?? 120) : 0;
+      const deckScore = scoreDeckComponents({ training: trainingScore, synergy: skillSynergyScore,
+        coverage: portfolio.netAdjustment, link: scenarioLinkBonus, adjustment: deckCardAdjustment(cards),
+        synergyWeight: metaWeights.deckSearch?.synergyDeckWeight ?? 0.9 });
       return {
         ...entry, cards, portfolio, ratio, ratioSummary: formatDeckRatio(ratio),
-        sourceMode: 'explicit_meta', sourceLabel: 'Meta Global de referência',
+        deckScore, trainingScore, skillSynergyScore, scenarioLinkBonus, cardAdjustment: deckCardAdjustment(cards),
+        sourceMode: 'explicit_meta',
+        ...(careerMode && careerGuide?.sample ? { sample: careerGuide.sample, source: careerGuide.source, sourceUrl: careerGuide.sourceUrl, updatedAt: careerGuide.updatedAt } : {}),
+    sourceLabel: careerMode ? (careerGuide?.sourceLabel || 'Referência calculada: amostra insuficiente') : observedMode ? 'Deck observado · avaliação MLB' : 'Meta Global de referência',
+        ...(observedMode ? { keySkills: cards.flatMap(card => card.goldSummary?.allGolds
+          ?.filter(g => g.compatible).map(g => g.skillName) || []) } : {}),
         ownedCount: cards.filter((c) => c.ownedInstance).length,
       };
     }
@@ -1953,23 +1857,15 @@ export function generateMetaReferenceDeck(
   });
   const searchContext = { targetStats, cardProfilesById, umaProfile };
 
-  const umaSuitabilityScore = calculateUmaSuitabilityBreakdown.call(
-    this,
-    resolvedUmaInstance,
-    surface,
-    distance,
-    style
-  ).totalScore;
-
   const isEndurance = distance === 'Medium' || distance === 'Long';
   const primaryRatioEntry =
     (isEndurance && scenario.recommendedDeckRatios[1]) || scenario.recommendedDeckRatios[0];
-  const refMetaGuideEntry = findExplicitMetaEntry({
+  const refMetaGuideEntry = observedMode ? observedGuide : careerMode ? careerGuide : findExplicitMetaEntry({
     scenarioId,
     distance,
     style,
     goalMode,
-    umaId,
+    umaId, surface, source: options.metaDeckSnapshot || this.repo.getDataSnapshot?.('metaDecks'),
   });
   const useCuratedRatioRef =
     metaWeights.deckSearch?.metaGuidance?.useCuratedRatioInPrimary ?? true;
@@ -1982,14 +1878,14 @@ export function generateMetaReferenceDeck(
     ? this.repo.getSupportCard(scenario.linkCardId)
     : null;
   const refLinkType = refLinkMaster?.cardType || null;
-  const refArchetypes = buildGame8DeckArchetypes({
+  const refArchetypes = applyObservedArchetypes(buildGame8DeckArchetypes({
     scenario,
     distance,
     goalMode,
     primaryRatio,
     linkType: refLinkType,
     parentFocusStat: options?.parentFocusStat,
-  });
+  }), observedGuide);
   const refStrictOverrides = {
     ...(options?.searchOverrides || {}),
     maxRatioFlexDelta: parentGoal?.skills?.length ? 1 : 0,
@@ -2012,20 +1908,20 @@ export function generateMetaReferenceDeck(
       goalMode,
       targetStamina,
       opponentContext,
-      umaSuitabilityScore,
       searchContext,
       parentGoal,
       referenceMode: true,
       searchOverrides: refStrictOverrides,
       skipAlternatives: true,
       skipParents: true,
-      metaGuideEntry: cfg.id === 'alt_balance' ? null : refMetaGuideEntry,
+      metaGuideEntry: observedMode ? observedGuide : careerMode ? careerGuide : cfg.id === 'alt_balance' ? null : refMetaGuideEntry,
     })
   );
 
   candidateDecks.sort((a, b) => {
     if (parentGoal?.skills?.length && b.parentCoverage !== a.parentCoverage) return b.parentCoverage - a.parentCoverage;
     if (b.deckScore !== a.deckScore) return b.deckScore - a.deckScore;
+    if (b.metaGuidanceBonus !== a.metaGuidanceBonus) return (b.metaGuidanceBonus || 0) - (a.metaGuidanceBonus || 0);
     if (a.id === 'meta_primary') return -1;
     if (b.id === 'meta_primary') return 1;
     return 0;
@@ -2044,6 +1940,8 @@ export function generateMetaReferenceDeck(
       trainingScore: dc.trainingScore,
       cardStats: dc.cardStats,
       synergyScore: dc.synergyScore,
+      eventAdjustment: dc.eventAdjustment,
+      aptitudeBonus: dc.aptitudeBonus,
       goldTradeoff: dc.goldTradeoff,
       goldSummary: dc.goldSummary,
       matchedHints: dc.matchedHints || [],
@@ -2057,7 +1955,8 @@ export function generateMetaReferenceDeck(
     id: bestDeck.id,
     title: bestDeck.title,
     sourceMode: 'app_ideal_fallback',
-    sourceLabel: goalMode === 'parents' ? 'Referência de Parents calculada pelo app' : 'Referência ideal do app',
+    ...(careerMode && careerGuide?.sample ? { sample: careerGuide.sample, source: careerGuide.source, sourceUrl: careerGuide.sourceUrl, updatedAt: careerGuide.updatedAt } : {}),
+    sourceLabel: careerMode ? (careerGuide?.sourceLabel || 'Referência calculada: amostra insuficiente') : observedMode ? (observedGuide ? 'Referência calculada com uso observado' : 'Referência calculada: amostra insuficiente') : goalMode === 'parents' ? 'Referência de Parents calculada pelo app' : goalMode === 'champions_meeting' ? 'Referência calculada para Champions Meeting' : 'Referência ideal do app',
     ratioSummary: bestDeck.ratioSummary,
     deckScore: bestDeck.deckScore,
     trainingScore: bestDeck.trainingScore,

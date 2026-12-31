@@ -1,7 +1,8 @@
-import { CM_EDITIONS } from '../data/championsMeetingEditions';
+import { resolveCmEditions } from '../data/championsMeetingEditions';
 import { findUmalatorCourse, FREE_RACE_LAYOUTS } from './umalatorRace';
 
-export const RACE_LAB_EDITIONS = CM_EDITIONS.filter((edition) => findUmalatorCourse(edition));
+export const getRaceLabEditions = snapshot => resolveCmEditions(snapshot).filter(edition=>findUmalatorCourse(edition));
+export const RACE_LAB_EDITIONS = getRaceLabEditions();
 const FREE_LAYOUTS_BY_ID = new Map(FREE_RACE_LAYOUTS.map((layout) => [layout.id, layout]));
 const TRACKS_BY_NAME = new Map();
 for (const layout of FREE_RACE_LAYOUTS) {
@@ -29,8 +30,6 @@ export function getFreeRaceEdition(courseId, conditions = {}) {
     turn: TURN[course.turn], ...preset };
 }
 
-const DEFAULT_EDITION = RACE_LAB_EDITIONS.findLast((edition) => edition.region === 'global');
-
-export function getRaceLabEdition(number) {
-  return RACE_LAB_EDITIONS.find((edition) => edition.number === number) || DEFAULT_EDITION;
+export function getRaceLabEdition(number, editions = RACE_LAB_EDITIONS) {
+  return editions.find(edition=>edition.number===number) || editions.findLast(edition=>edition.region==='global') || editions[0];
 }

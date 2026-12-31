@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Trophy } from 'lucide-react';
-import snapshot from '../../data/team_trials_global_usage.json';
+import bundledSnapshot from '../../data/team_trials_global_usage.json';
 import { buildObservedUmaTiers, buildSupportCardTiers } from '../../engine/metaTierLists';
 import { useInventoryPagination } from '../../hooks/useInventoryPagination';
 import { SupportCardThumb, SupportTypeIcon, UmaAvatar } from '../GameVisuals';
@@ -18,7 +18,6 @@ const DIVISIONS = [
   ['turfShort', 'Turf · Sprint'], ['turfMile', 'Turf · Mile'], ['turfMedium', 'Turf · Medium'],
   ['turfLong', 'Turf · Long'], ['dirt', 'Dirt · Mile'],
 ];
-const BAND_TEXT = 'Faixas em relação à líder da lista: SS ≥ 95%, S ≥ 85%, A ≥ 70%, B ≥ 55%, C abaixo de 55%.';
 
 function TierBadge({ tier }) {
   return <span className={`rounded-chip border px-1.5 py-0.5 text-2xs font-black ${tierStyle(tier)}`}>Tier {tier}</span>;
@@ -43,10 +42,8 @@ function SupportTierList({ engine, allMasterCards, compareDistance, compareStyle
       <div className="space-y-1">
         <Title>Tier List de Cartas</Title>
         <p className="text-xs text-ink-secondary">
-          Nota técnica do CarotLabs: treino, skills e eventos. Compare só cartas do mesmo tipo, no mesmo Limit Break.
-          A distância e a estratégia acima alteram a nota. Não mede popularidade.
+          Ranking técnico do CarotLabs: treino, skills e eventos. Compare cartas do mesmo tipo, no mesmo Limit Break. A distância e a estratégia acima alteram a ordem. A sinergia com uma Uma e seu deck é avaliada no Simulador; não é popularidade.
         </p>
-        <p className="text-2xs text-ink-muted">{BAND_TEXT}</p>
       </div>
       <div className="flex flex-wrap gap-2">
         <Select aria-label="Tipo de carta na Tier List" value={type} className="w-auto text-xs"
@@ -77,14 +74,11 @@ function SupportTierList({ engine, allMasterCards, compareDistance, compareStyle
                   </div>
                 </div>
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs font-bold text-ink tabular-nums">{row.overallScore} pts</span>
                   <Button type="button" size="xs" variant="tertiary"
                     aria-label={'Analisar carta: ' + row.master.name + ', posição ' + row.rank}
                     onClick={() => onInspectCardInCompare(row.cardId)}>Analisar carta</Button>
                 </div>
-                <p className="text-2xs text-ink-secondary">
-                  Treino {row.explanation.breakdown.training} · Skills {row.explanation.breakdown.skills} · Eventos {row.explanation.breakdown.events}
-                </p>
+
               </Panel>
             </li>
           ))}
@@ -96,28 +90,34 @@ function SupportTierList({ engine, allMasterCards, compareDistance, compareStyle
 }
 
 function UmaTierList({ repo }) {
+  const snapshot = repo.getDataSnapshot?.('teamTrialsGlobalUsage', bundledSnapshot) || bundledSnapshot;
   const [division, setDivision] = useState('turfShort');
-  const entries = useMemo(() => buildObservedUmaTiers(repo, snapshot, division), [repo, division]);
+  const entries = useMemo(() => buildObservedUmaTiers(repo, snapshot, division), [repo, snapshot, division]);
+  const pagination = useInventoryPagination(entries, division);
+  const period = snapshot.weeks?.length ? snapshot.termStart.split('-').reverse().join('/') + ' a ' + snapshot.term.split('-').reverse().join('/') : snapshot.term.split('-').reverse().join('/');
+  const omitted = (snapshot.divisions[division] || []).length - entries.length;
   return (
     <Panel accent="theme" className="p-3 sm:p-5 space-y-3 min-w-0">
       <div className="space-y-1">
         <Title>Tier List de Umas</Title>
         <p className="text-xs text-ink-secondary">
-          Team Trials Global · {snapshot.teams} equipes da Classe 6 · semana de {snapshot.term.split('-').reverse().join('/')}.
+          Team Trials Global · {snapshot.teams} equipes-semana · {snapshot.weeks?.length || 1} semanas do Top 100 oficial ({period}).
           {' '}<a href={snapshot.sourceUrl} target="_blank" rel="noreferrer" className="underline editorial-accent">Fonte: umas.gg</a>
         </p>
         <p className="text-xs text-ink-secondary">
-          Ranking por aparições nessa amostra, por versão da Uma. Não mede taxa de vitória nem vale como ranking de Champions Meeting.
-          Versões fora do recorte não recebem nota.
+          A mesma equipe pode aparecer em várias semanas; não é um ranking de 600 jogadores distintos. Ranking por presença de cada versão na divisão (não taxa de vitória ou Champions Meeting).
+          {snapshot.distinctTrainers ? ' ' + snapshot.distinctTrainers + ' treinadores distintos na coleta.' : ''} Versões sem presença registrada não recebem nota.
+          {omitted > 0 && ' ' + omitted + ' versões observadas ainda não constam no catálogo local.'}
         </p>
-        <p className="text-2xs text-ink-muted">{BAND_TEXT}</p>
+        <p className="text-2xs text-ink-muted">Faixas de presença em relação à líder da lista: SS ≥ 95%, S ≥ 85%, A ≥ 70%, B ≥ 55%, C abaixo de 55%.</p>
       </div>
       <div role="group" aria-label="Divisão de Team Trials" className="flex flex-wrap gap-1.5">
         {DIVISIONS.map(([id, label]) => <Button key={id} type="button" size="sm" variant="tertiary" className="theme-choice"
           aria-pressed={division === id} onClick={() => setDivision(id)}>{label}</Button>)}
       </div>
-      <ol aria-label="Umas por frequência de uso" className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
-        {entries.map((row) => <li key={row.umaId} className="min-w-0">
+      <InventoryPagination label="Umas na Tier List" pagination={pagination} />
+      <ol start={pagination.start + 1} aria-label="Umas por frequência de uso" className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
+        {pagination.items.map((row) => <li key={row.umaId} className="min-w-0">
           <Panel variant="subpanel" className="h-full flex items-center gap-2 p-2.5 min-w-0">
             <UmaAvatar master={row.master} size="sm" />
             <div className="min-w-0 space-y-1">
@@ -125,13 +125,14 @@ function UmaTierList({ repo }) {
               {row.master.title && <p className="text-2xs text-ink-secondary break-words">{row.master.title}</p>}
               <div className="flex flex-wrap items-center gap-1.5 text-2xs text-ink-secondary">
                 <TierBadge tier={row.tier} />
-                <strong className="tabular-nums">{row.teams}/{snapshot.teams} equipes</strong>
-                {row.style && <span>{row.style}</span>}
+                <strong className="tabular-nums">{row.teams}/{snapshot.teams} equipes-semana · {(row.teams / snapshot.teams * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%</strong>
+                {row.style && <span>Estilo mais usado: {row.style}{row.styleCount != null ? ' (' + row.styleCount + '/' + row.teams + ')' : ''}</span>}
               </div>
             </div>
           </Panel>
         </li>)}
       </ol>
+      <InventoryPagination label="Umas na Tier List" pagination={pagination} bottom />
       {!entries.length && <p role="status" className="text-xs text-ink-secondary">Sem dados nesta divisão.</p>}
     </Panel>
   );
@@ -148,7 +149,7 @@ export default function MetaTierList({ tierMode, setTierMode, cardTierMode, setC
       </Panel>
       {tierMode === 'cards' ? (<>
         <div role="group" aria-label="Visão da Tier List de Cartas" className="flex flex-wrap gap-2">
-          {[['usage', 'Mais usadas'], ['technical', 'Nota técnica']].map(([key, label]) => (
+          {[['usage', 'Mais usadas'], ['technical', 'Ranking técnico']].map(([key, label]) => (
             <Button key={key} type="button" size="sm" variant="tertiary" className="theme-choice"
               aria-pressed={cardTierMode === key} onClick={() => setCardTierMode(key)}>{label}</Button>
           ))}

@@ -56,7 +56,7 @@ export default function BuildSkillsWorkspace({
           ))}
         </div>
         <p className="text-xs text-ink-secondary">
-          A lista curta considera a build atual e evita repetir skills da mesma linha. SP é o custo base, antes dos descontos de Hint.
+          As listas respeitam a distância, a estratégia e a pista da build. As prioridades evitam repetir skills da mesma linha. SP é o custo base, antes dos descontos de Hint.
         </p>
         {skillPlan?.needsRecovery && (
           <Panel variant="subpanel" className="p-2.5 text-xs text-ink-secondary">
@@ -108,7 +108,7 @@ export default function BuildSkillsWorkspace({
                     {sk.sourceText && <span>{sk.sourceText}</span>}
                     {goalMode === 'parents' && sk.sparkChance != null && <span>{sk.sparkChance}% base de gerar Spark ao aprender</span>}
                     {goalMode === 'parents' && sk.selectedSpark && <span className="text-sakura">White Spark desejado</span>}
-                    {sk.partialDistance && <span>Compatibilidade parcial ou condicional</span>}
+                    {sk.conditionalEvolution && <span>Somente após evoluir: {sk.baseSkillName}</span>}
                   </div>
                   {view === 'priority' && sk.priorityReason && (
                     <div className="text-xs font-bold">{sk.priorityReason}</div>

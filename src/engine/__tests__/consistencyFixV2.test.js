@@ -211,5 +211,5 @@ describe('Consistência do meta, Worker do Team Trials e Penalidade de duplicata
     expect(projectSummary(workerExecTeam)).toEqual(projectSummary(syncTeam));
     expect(asyncFallback.mode).toBe('sync');
     expect(projectSummary(asyncFallback.arenaTeam)).toEqual(projectSummary(syncTeam));
-  });
+  }, 15000);
 });

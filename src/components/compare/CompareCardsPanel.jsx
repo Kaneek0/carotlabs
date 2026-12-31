@@ -60,8 +60,6 @@ export default function CompareCardsPanel({
     setCompareCard1(cardId);
     setSimulation(null);
   };
-  const distanceForPower = compareDistance === 'ALL' ? 'Mile' : compareDistance;
-  const distanceLabel = compareDistance === 'ALL' ? 'Geral' : compareDistance;
   const master = repo.getSupportCard(compareCard1);
   const sa = analyzeCardBestSkills(master, { distance: compareDistance, style: compareStyle });
   const cardEval = engine.evaluateCardComplete(compareCard1, {
@@ -79,28 +77,6 @@ export default function CompareCardsPanel({
       ? owned.uncapLevel
       : 4;
   const effectiveLevel = hasOverride ? undefined : owned?.cardLevel;
-  const score = master
-    ? engine.calculateCardPowerScore(
-        {
-          cardId: compareCard1,
-          uncapLevel: effectiveUncap,
-          cardLevel: effectiveLevel,
-        },
-        distanceForPower
-      )
-    : 0;
-  const score0LB = master
-    ? engine.calculateCardPowerScore(
-        { cardId: compareCard1, uncapLevel: 0 },
-        distanceForPower
-      )
-    : 0;
-  const scoreMLB = master
-    ? engine.calculateCardPowerScore(
-        { cardId: compareCard1, uncapLevel: 4 },
-        distanceForPower
-      )
-    : 0;
   const stats0LB = master?.effectsByLB?.['0'] || {};
   const statsMLB = master?.effectsByLB?.['4'] || {};
   const lbStats =
@@ -116,7 +92,7 @@ export default function CompareCardsPanel({
       >
         <div ref={pickerRef} tabIndex={-1} className="space-y-2 scroll-mt-36">
           <h3 className="font-display text-lg font-extrabold text-ink">Análise individual da carta</h3>
-          <p className="text-xs text-ink-secondary">Escolha uma carta do catálogo para ver seus atributos, bônus, skills e eventos.</p>
+          <p className="text-xs text-ink-secondary">Escolha uma carta do catálogo para ver atributos, bônus, skills e eventos. A sinergia completa depende da Uma, cenário e composição do deck no Simulador.</p>
           <SupportCardDropdown
             value={compareCard1}
             onChange={selectCard}
@@ -246,9 +222,7 @@ export default function CompareCardsPanel({
               >
                 <div className="flex items-center justify-between gap-1">
                   <span className="font-extrabold text-ink">0LB (Sem MLB)</span>
-                  <span className="font-mono font-black text-ink-secondary tabular-nums">
-                    {score0LB} pts
-                  </span>
+
                 </div>
                 <div className="text-ink-muted font-mono tabular-nums mt-0.5 truncate">
                   Fr {stats0LB.friendshipBonus || 0}% · SP {stats0LB.specialtyRate || 0} · TE{' '}
@@ -267,10 +241,7 @@ export default function CompareCardsPanel({
               >
                 <div className="flex items-center justify-between gap-1">
                   <span className="font-extrabold editorial-accent">MLB (4LB)</span>
-                  <span className="font-mono font-black editorial-accent tabular-nums">
-                    {scoreMLB} pts{' '}
-                    {scoreMLB > score0LB ? `(+${scoreMLB - score0LB})` : ''}
-                  </span>
+
                 </div>
                 <div className="text-ink-muted font-mono tabular-nums mt-0.5 truncate">
                   Fr {statsMLB.friendshipBonus || 0}% · SP {statsMLB.specialtyRate || 0} · TE{' '}
@@ -364,12 +335,8 @@ export default function CompareCardsPanel({
               </span>
             </div>
             <div>
-              <span className="text-ink-muted font-bold block">
-                Power ({distanceLabel})
-              </span>
-              <span className="font-black editorial-accent tabular-nums">
-                {score} pts
-              </span>
+              <span className="text-ink-muted font-bold block">Skills compatíveis</span>
+              <span className="font-black editorial-accent tabular-nums">{sa ? `${sa.compatibleCount}/${sa.totalSkills}` : '—'}</span>
             </div>
           </div>
         </Panel>
@@ -395,16 +362,10 @@ export default function CompareCardsPanel({
                       goldBadgeFor(cardEval.eventEval).cls
                     }`}
                   >
-                    {goldBadgeFor(cardEval.eventEval).label} (
-                    {cardEval.eventEval.goldSkillScoreDelta > 0
-                      ? `+${cardEval.eventEval.goldSkillScoreDelta}`
-                      : cardEval.eventEval.goldSkillScoreDelta}{' '}
-                    pts)
+                    {goldBadgeFor(cardEval.eventEval).label}
                   </span>
                 )}
-                <span className="text-2xs font-black editorial-accent tabular-nums">
-                  {cardEval.eventEval.eventEnergyScore} pts
-                </span>
+
               </div>
             </div>
 
@@ -412,7 +373,7 @@ export default function CompareCardsPanel({
               <div className="px-2.5 py-2 rounded-control border theme-card-note text-2xs font-bold flex items-start gap-2">
                 <Scale className="w-3.5 h-3.5 editorial-icon shrink-0 mt-0.5" />
                 <span>
-                  Vale colocar na balança: {cardEval.goldTradeoff.verdictNote}
+                  Gold útil, mas depende de RNG. Considere os bônus de treino, as skills e o risco dos eventos.
                 </span>
               </div>
             )}
@@ -507,7 +468,7 @@ export default function CompareCardsPanel({
                     <span className="editorial-accent font-bold">
                       •
                     </span>
-                    <span>{hl}</span>
+                    <span>{hl.replace(/\s*\([^)]*\bpts\)/gi, '')}</span>
                   </li>
                 ))}
               </ul>
